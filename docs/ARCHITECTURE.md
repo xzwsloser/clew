@@ -153,3 +153,9 @@ The main reader normalizes a browser Range into one-based lines and optional zer
 The client projects an immutable trace into All, Neighbors or Path before ELK layout. A search keeps one-hop context. The SVG renderer rounds the worker's orthogonal bends and retains original endpoints. Larger results (over six nodes) initially show an available model path, then a direct neighborhood when possible. All remains accessible. Scope affects presentation only.
 
 Repository tours use the indexed root README and deduplicated overview candidates, up to six files. The call tour chooses a continuous run of source-verified calls from the selected model path or a bounded static walk when no eligible path edge exists. It alternates definition and call-site locations, stops at cycles and caps the tour at nine stops. Reading suggestions are local. Only explicit submission invokes existing DSH analysis. Navigation reuses the reader, graph selection and exploration trail.
+
+## Logic walkthrough and appearance
+
+The existing DSH analysis request includes indexed symbol names and numbered excerpts. It asks for ordered descriptions independently of the directed call path. The host validates each optional step against a bounded schema, a supplied symbol excerpt and a non-empty numbered line. Location validation does not establish semantic truth. The client labels AI interpretations, never adds edges from their order, and falls back to verified static call sites when steps are unavailable.
+
+The DSH global storage domain holds a validated theme identifier. Only built-in palettes can be selected. The client stores panel geometry and visibility in a local reducer, with separate state for wide and single-panel layouts. Dismissing a narrow drawer does not remove the assistant or explorer from the React tree.

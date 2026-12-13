@@ -88,3 +88,13 @@ Chromium with an isolated DSH profile and DeepSeek Flash. Tested light Chinese o
 - [Expanded graph](screenshots/graph-expanded-en.png) — the Clew canvas grew from 642 to 1160 px after viewport resizing. Escape restored its width. Also checked filter no-results recovery, neighborhood view and keyboard activation of a source link in both locales.
 
 Static evidence verifies call sites only. Entry names are suggestions and a tour intentionally covers one branch. Long labels use ellipsis in the diagram, with the full name in the node tooltip.
+
+## M13 · Logic flow and small screens
+
+Chromium against DSH 0.2.1-rc.5 with real DeepSeek Flash responses. The Chinese TypeScript example shows the same function in multiple stages. The English engine trace opens the scoring condition at graph.ts line 45. File names, line jumps and graph links come from the source index.
+
+- [Paper walkthrough](screenshots/flow-paper-zh.png) and [function graph](screenshots/flow-map-zh.png)
+- [Graphite walkthrough](screenshots/flow-graphite-en.png) and [Sakura reader](screenshots/theme-sakura-zh.png)
+- [Theme chooser](screenshots/themes-zh.png), [Fjord on a laptop](screenshots/flow-fjord-zh.png) and [overlay drawer](screenshots/drawer-en.png)
+
+Tested 1440, 1280, 1120, 950, 800 and 680 px browser widths. A 680 px browser left 624 px for Clew after the host rail. The reader retained the full 624 px under the overlay. Verified theme persistence across reload and question draft preservation across panel collapse.

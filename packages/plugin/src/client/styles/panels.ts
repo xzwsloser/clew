@@ -1,6 +1,6 @@
 export const panelStyles = `
 .clew-root { color-scheme:light; }
-body[data-ds-dark-theme] .clew-root { color-scheme:dark; }
+body[data-ds-dark-theme] .clew-root[data-theme=host] { color-scheme:dark; }
 .clew-left-rail,.clew-right-drawer { background:color-mix(in srgb,var(--clew-bg-canvas) 70%,var(--clew-bg-surface)); }
 .clew-tab-strip { padding:0 8px; gap:4px; background:transparent; }
 .clew-tab-btn { min-width:0; font-size:12px; height:36px; padding:0 3px; white-space:nowrap; }

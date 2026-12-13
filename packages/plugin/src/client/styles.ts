@@ -1,3 +1,6 @@
+import { logicStyles } from './styles/logic.js';
+import { themeStyles } from './styles/themes.js';
+import { workspaceStyles } from './styles/workspace.js';
 import { guideStyles } from './styles/guide.js';
 import { graphStyles } from './styles/graph.js';
 import { toolbarStyles } from './styles/toolbar.js';
@@ -53,7 +56,7 @@ export const CLEW_SCOPED_CSS = `
   box-sizing: border-box;
 }
 
-body[data-ds-dark-theme] .clew-root {
+body[data-ds-dark-theme] .clew-root[data-theme=host] {
   --clew-bg-canvas: var(--dsw-alias-bg-base, #111317);
   --clew-bg-surface: var(--dsw-alias-bg-layer-1, #181B21);
   --clew-bg-elevated: var(--dsw-alias-bg-layer-2, #1E222A);
@@ -225,7 +228,7 @@ body[data-ds-dark-theme] .clew-root {
 .clew-btn-accent {
   border-color: var(--clew-accent-primary);
   background: var(--clew-accent-primary);
-  color: #FFFFFF;
+  color: light-dark(#fff,#171b22);
 }
 
 .clew-btn-primary:hover:not(:disabled),
@@ -703,15 +706,15 @@ body[data-ds-dark-theme] .clew-root {
 }
 
 .clew-code-line.band-trace {
-  background: rgba(45, 212, 191, 0.08);
+  background: color-mix(in srgb,var(--clew-accent-verified) 8%,transparent);
 }
 
 .clew-code-line.band-citation {
-  background: rgba(224, 122, 47, 0.12);
+  background: color-mix(in srgb,var(--clew-accent-primary) 12%,transparent);
 }
 
 .clew-code-line.selected {
-  background: rgba(224, 122, 47, 0.18);
+  background: color-mix(in srgb,var(--clew-accent-primary) 18%,transparent);
 }
 
 .clew-code-line.focused {
@@ -1136,4 +1139,7 @@ ${panelStyles}
 ${toolbarStyles}
 ${graphStyles}
 ${guideStyles}
+${themeStyles}
+${workspaceStyles}
+${logicStyles}
 `;

@@ -14,7 +14,16 @@ function strings(value: unknown, path = ''): string[] {
 it('keeps all Clew labels and help sections available in both languages', () => {
   const keys = strings(en).sort();
   expect(strings(zh).sort()).toEqual(keys);
-  for (const section of ['start', 'guide', 'trace', 'selection', 'notes', 'language', 'privacy']) {
+  for (const section of [
+    'start',
+    'guide',
+    'layout',
+    'trace',
+    'selection',
+    'notes',
+    'language',
+    'privacy',
+  ]) {
     expect(keys).toContain('ui.help.' + section + 'Body');
   }
 });

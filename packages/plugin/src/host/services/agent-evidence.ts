@@ -1,4 +1,4 @@
-import type { TraceEdge } from '@clew/shared';
+import { LogicStepSchema, type LogicStep, type TraceEdge } from '@clew/shared';
 import { z } from 'zod';
 
 const frameSchema = z.object({
@@ -29,6 +29,7 @@ const claimsSchema = z
   .max(20);
 
 export interface SourceExcerpt {
+  id?: string;
   file: string;
   content: string;
 }
@@ -64,17 +65,43 @@ export function parseTerms(text: string) {
   return plan.success ? plan.data.terms : [];
 }
 
-export function parseAnalysis(text: string, excerpts: SourceExcerpt[], edges: TraceEdge[]) {
+const proposedStep = LogicStepSchema.omit({ nodeId: true })
+  .extend({ excerpt: z.number().int().nonnegative() })
+  .strict();
+
+export function parseAnalysis(
+  text: string,
+  excerpts: SourceExcerpt[],
+  edges: TraceEdge[],
+  symbols: ReadonlySet<string> = new Set(),
+) {
   const raw = json(text);
   const result = z
     .object({
       claims: claimsSchema,
+      steps: z.array(z.unknown()).max(10).catch([]),
       path: z.array(z.number().int().nonnegative()).max(20).default([]),
     })
     .safeParse(Array.isArray(raw) ? { claims: raw } : raw);
   if (!result.success) return null;
   const claims = parseClaims(JSON.stringify(result.data.claims), excerpts);
   if (!claims) return null;
+  const steps: LogicStep[] = [];
+  for (const item of result.data.steps) {
+    const parsed = proposedStep.safeParse(item);
+    if (!parsed.success) continue;
+    const { excerpt, line, title, text } = parsed.data;
+    const source = excerpts[excerpt];
+    if (!source?.id || !symbols.has(source.id)) continue;
+    if (
+      !source.content
+        .split('\n')
+        .some((row) => row.startsWith(line + ': ') && row.slice(String(line).length + 2).trim())
+    )
+      continue;
+    steps.push({ nodeId: source.id, line, title, text });
+  }
+  const answer = { claims, steps: steps.length ? steps : undefined };
   const pathEdgeIds: string[] = [];
   let last: string | undefined;
   for (const index of result.data.path) {
@@ -85,11 +112,11 @@ export function parseAnalysis(text: string, excerpts: SourceExcerpt[], edges: Tr
       pathEdgeIds.includes(edge.id)
     )
       return null;
-    if (last && last !== edge.source) return { claims, pathEdgeIds: [] };
+    if (last && last !== edge.source) return { ...answer, pathEdgeIds: [] };
     pathEdgeIds.push(edge.id);
     last = edge.target;
   }
-  return { claims, pathEdgeIds };
+  return { ...answer, pathEdgeIds };
 }
 
 const streamStatus = z.object({

@@ -1,3 +1,5 @@
+import { usePanels } from './hooks/usePanels.js';
+import type { UiTheme } from '@clew/shared/contracts';
 import { callGuide, repositoryGuide, type ReadingStop } from './reading-guide.js';
 import { selectionLabel, type SourceSelection } from './source-selection.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -131,25 +133,34 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
 
   const [viewMode, setViewMode] = useState<CenterViewMode>('code');
-  const [leftOpen, setLeftOpen] = useState(true);
-  const [rightOpen, setRightOpen] = useState(true);
-  const [leftWidth, setLeftWidth] = useState(() =>
-    typeof window !== 'undefined' && window.innerWidth <= 1360 ? 216 : 260,
-  );
-  const [rightWidth, setRightWidth] = useState(() =>
-    typeof window !== 'undefined' && window.innerWidth <= 1360 ? 280 : 332,
-  );
-
+  const {
+    root,
+    leftOpen,
+    rightOpen,
+    leftWidth,
+    rightWidth,
+    overlay,
+    toggle,
+    showRight,
+    dismiss,
+    setWidth,
+  } = usePanels();
+  const [theme, setTheme] = useState<UiTheme | null>(null);
+  const [savingTheme, setSavingTheme] = useState(false);
   useEffect(() => {
-    const onResize = () => {
-      if (window.innerWidth <= 1360) {
-        setLeftWidth((w) => Math.min(w, 224));
-        setRightWidth((w) => Math.min(w, 286));
-      }
-    };
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
+    const abort = new AbortController();
+    void callClewRpc<{ theme: UiTheme }>('theme/get', {}, abort.signal).then((res) => {
+      if (res.ok && !abort.signal.aborted) setTheme((prev) => prev ?? res.value.theme);
+    });
+    return () => abort.abort();
   }, []);
+  async function chooseTheme(next: UiTheme) {
+    setTheme(next);
+    setSavingTheme(true);
+    const result = await callClewRpc('theme/set', { theme: next });
+    setSavingTheme(false);
+    if (!result.ok) setErrorBanner(t('ui.theme.failed'));
+  }
   const dragRef = useRef<{ side: 'left' | 'right'; startX: number; startW: number } | null>(null);
 
   const [showImportModal, setShowImportModal] = useState(false);
@@ -176,7 +187,7 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
   const stops = showCalls ? chain : tour;
   function openStop(stop: ReadingStop) {
     setGuideStop(stop);
-    setRightOpen(true);
+    showRight();
     setRightTab('guide');
     jumpToEvidence(stop.file, stop.line, stop.symbolName);
   }
@@ -377,6 +388,20 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (showHelp) return;
+      if (
+        activeRepoId &&
+        (e.ctrlKey || e.metaKey) &&
+        !e.shiftKey &&
+        e.key.toLowerCase() === 'b' &&
+        !(e.target as Element)?.closest?.(
+          'input,textarea,select,[contenteditable=true],dialog,.clew-modal',
+        ) &&
+        !root.current?.querySelector('.clew-graph-shell[data-expanded=true]')
+      ) {
+        e.preventDefault();
+        toggle(e.altKey ? 'right' : 'left');
+        return;
+      }
       if (e.key === 'F1') {
         e.preventDefault();
         setShowHelp(true);
@@ -399,6 +424,7 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
         e.preventDefault();
         goForward();
       } else if (e.key === 'Escape') {
+        if (!root.current?.querySelector('.clew-modal,.clew-toolbar-menu[open]')) dismiss();
         setShowHelp(false);
         setShowPalette(false);
         setShowGlobalSearch(false);
@@ -410,16 +436,16 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeRepoId, goBack, goForward, showHelp]);
+  }, [activeRepoId, goBack, goForward, showHelp, root, toggle, dismiss]);
 
   useEffect(() => {
     const onMouseMove = (e: MouseEvent) => {
       if (!dragRef.current) return;
       const dx = e.clientX - dragRef.current.startX;
       if (dragRef.current.side === 'left') {
-        setLeftWidth(Math.max(200, Math.min(420, dragRef.current.startW + dx)));
+        setWidth('left', dragRef.current.startW + dx);
       } else {
-        setRightWidth(Math.max(260, Math.min(480, dragRef.current.startW - dx)));
+        setWidth('right', dragRef.current.startW - dx);
       }
     };
     const onMouseUp = () => {
@@ -431,7 +457,7 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
       window.removeEventListener('mousemove', onMouseMove);
       window.removeEventListener('mouseup', onMouseUp);
     };
-  }, []);
+  }, [setWidth]);
 
   const runTrace = useCallback(
     async (goalOverride?: string, focusSymbolId?: string) => {
@@ -454,7 +480,7 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
         setErrorBanner(`${res.error.code}: ${res.error.message}`);
         return;
       }
-      setRightOpen(true);
+      showRight();
       setViewMode('split');
       setGuideMode(null);
       setTrace(res.value.trace);
@@ -465,7 +491,7 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
         void openFileAt(firstNode.file, firstNode.startLine, 'trace_node', firstNode.qualifiedName);
       }
     },
-    [activeRepoId, goalInput, openFileAt, modelRoute, language],
+    [activeRepoId, goalInput, openFileAt, modelRoute, language, showRight],
   );
 
   const handleGotoDefinition = useCallback(
@@ -548,10 +574,10 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
       }
       setReferences(res.value.references);
       setActiveRefSymbol(symbolName);
-      setRightOpen(true);
+      showRight();
       setRightTab('evidence');
     },
-    [activeRepoId],
+    [activeRepoId, showRight],
   );
 
   const handleAskQuestion = useCallback(
@@ -571,7 +597,7 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
       setTraceLoading(false);
       setQaLoading(true);
       setRightTab('qa');
-      setRightOpen(true);
+      showRight();
       const res = await callClewRpc<{ trace: TraceGraph }>('qa/ask', {
         language,
         modelRoute,
@@ -616,6 +642,7 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
       focusedLine,
       trace,
       qaHistory,
+      showRight,
       runTrace,
       modelRoute,
       language,
@@ -656,11 +683,16 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
   return (
     <div
       lang={language === 'zh' ? 'zh-CN' : 'en'}
+      ref={root}
+      data-theme={theme ?? 'host'}
       className="clew-root"
       data-clew-locale-rev={localeRev}
       data-testid="clew-workbench"
     >
       <TopBar
+        theme={theme ?? 'host'}
+        onTheme={(next) => void chooseTheme(next)}
+        savingTheme={savingTheme}
         language={language}
         onLanguage={() => void switchLanguage()}
         savingLanguage={savingLanguage}
@@ -687,8 +719,8 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
         onOpenGlobalSearch={() => setShowGlobalSearch(true)}
         viewMode={viewMode}
         onChangeViewMode={setViewMode}
-        onToggleLeftRail={() => setLeftOpen((v) => !v)}
-        onToggleRightDrawer={() => setRightOpen((v) => !v)}
+        onToggleLeftRail={() => toggle('left')}
+        onToggleRightDrawer={() => toggle('right')}
       />
 
       {errorBanner && (
@@ -705,17 +737,34 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
         </div>
       )}
 
-      <div className="clew-workbench-body">
-        {activeRepoId && leftOpen && (
+      <div className="clew-workbench-body" data-overlay={overlay}>
+        {activeRepoId && overlay && (leftOpen || rightOpen) && (
+          <button
+            className="clew-panel-scrim"
+            aria-label={t('ui.help.close')}
+            onClick={dismiss}
+            type="button"
+          />
+        )}
+        {activeRepoId && (
           <>
-            <div style={{ width: leftWidth, height: '100%', flexShrink: 0 }}>
+            <div
+              className="clew-side clew-side-left"
+              id="clew-side-left"
+              hidden={!leftOpen}
+              style={{ width: leftWidth, height: '100%', flexShrink: 0 }}
+            >
               <LeftRail
                 t={t}
                 tree={tree}
                 overview={overview}
                 activeFile={activeFile}
                 fileStatuses={fileStatuses}
-                onOpenFile={(f, ln, act, sym) => void openFileAt(f, ln ?? 1, act ?? 'open', sym)}
+                onOpenFile={(f, ln, act, sym) => {
+                  dismiss();
+                  setViewMode((v) => (v === 'graph' ? 'split' : v));
+                  void openFileAt(f, ln ?? 1, act ?? 'open', sym);
+                }}
                 trail={trail}
                 savedPaths={savedPaths}
                 onSavePath={(title) => {
@@ -760,6 +809,9 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
             </div>
             <div
               className="clew-resizer"
+              hidden={overlay || !leftOpen}
+              onDoubleClick={() => toggle('left')}
+              title={t('ui.resizeHint')}
               onMouseDown={(e) => {
                 dragRef.current = { side: 'left', startX: e.clientX, startW: leftWidth };
               }}
@@ -815,7 +867,7 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
                 focusedLine={focusedLine}
                 highlights={readerHighlights}
                 onOpenNote={(id) => {
-                  setRightOpen(true);
+                  showRight();
                   setRightTab('annotations');
                   requestAnimationFrame(() => document.getElementById('clew-note-' + id)?.focus());
                 }}
@@ -851,14 +903,14 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
                 selectedRange={selectedRange}
                 onAskAi={() => void handleAskQuestion(t('ui.qa.explain'))}
                 onAskCustom={() => {
-                  setRightOpen(true);
+                  showRight();
                   setRightTab('qa');
                   requestAnimationFrame(() => composerRef.current?.focus());
                 }}
                 onAnnotate={(start, end) => {
                   if (!activeFile) return;
                   setDraftAnnRange({ file: activeFile, startLine: start, endLine: end });
-                  setRightOpen(true);
+                  showRight();
                   setRightTab('annotations');
                 }}
                 onGotoDefinition={(line, sym) => void handleGotoDefinition(line, sym)}
@@ -886,15 +938,23 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
           )}
         </main>
 
-        {activeRepoId && rightOpen && (
+        {activeRepoId && (
           <>
             <div
               className="clew-resizer"
+              hidden={overlay || !rightOpen}
+              onDoubleClick={() => toggle('right')}
+              title={t('ui.resizeHint')}
               onMouseDown={(e) => {
                 dragRef.current = { side: 'right', startX: e.clientX, startW: rightWidth };
               }}
             />
-            <div style={{ width: rightWidth, height: '100%', flexShrink: 0 }}>
+            <div
+              className="clew-side clew-side-right"
+              id="clew-side-right"
+              hidden={!rightOpen}
+              style={{ width: rightWidth, height: '100%', flexShrink: 0 }}
+            >
               <RightDrawer
                 guide={{
                   stops,
@@ -938,7 +998,10 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
                 qaHistory={qaHistory}
                 qaLoading={qaLoading || traceLoading}
                 onSubmitQuestion={(q) => void handleAskQuestion(q)}
-                onOpenCitation={jumpToEvidence}
+                onOpenCitation={(file, line, sym) => {
+                  dismiss();
+                  jumpToEvidence(file, line, sym);
+                }}
                 annotations={annotations}
                 draftAnnotationRange={draftAnnRange}
                 onCreateAnnotation={(body, title) => {

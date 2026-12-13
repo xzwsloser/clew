@@ -79,7 +79,11 @@
       "noEdges": "No visible relationships",
       "actual": "Actual size",
       "expand": "Expand to workspace",
-      "restore": "Restore layout (Esc)"
+      "restore": "Restore layout (Esc)",
+      "logic": "Flow",
+      "calls": "Calls",
+      "aiSteps": "AI walkthrough · Select a step to inspect its source",
+      "staticSteps": "Static call sites · Runtime order may vary"
     },
     "confidence": {
       "source_verified_call": "Verified",
@@ -285,7 +289,7 @@
       "start": "Start with a repository",
       "startBody": "Import a local directory or Git URL. After indexing, open files in the explorer. Use Find to search files, symbols or text.",
       "trace": "Follow a request",
-      "traceBody": "Ask “Where is the token checked after login?” at the top and choose Trace calls. Click a node for its definition or an edge for evidence. Scroll to zoom and drag the background to pan. Change layouts under View. Neighbors shows direct links. Path follows the numbered model selection. Dashed edges are inferred or unverified. Expand the graph at the top right and press Esc to restore.",
+      "traceBody": "Start in Flow for explanations and source lines. Use All to check actual call relationships. Ask “Where is the token checked after login?” at the top and choose Trace calls. Click a node for its definition or an edge for evidence. Scroll to zoom and drag the background to pan. Change layouts under View. Neighbors shows direct links. Path follows the numbered model selection. Dashed edges are inferred or unverified. Expand the graph at the top right and press Esc to restore.",
       "selection": "Ask about code",
       "selectionBody": "Drag across code for a precise selection, or click a line number and Shift-click another to select lines. Choose Ask about selection to write a question. Explain sends immediately. The model picker applies to tracing and questions.",
       "notes": "Take notes and navigate",
@@ -295,7 +299,11 @@
       "privacy": "Code and privacy",
       "privacyBody": "Clew never edits source or runs imported scripts. Traces and questions may send relevant snippets to the selected model via DSH. Check inferred links against source.",
       "guide": "First reading",
-      "guideBody": "Choose Start tour after import for project notes and possible entries. After tracing, open Guide to follow verified calls. Draft a question, edit it and send when ready."
+      "guideBody": "Choose Start tour after import for project notes and possible entries. After tracing, open Guide to follow verified calls. Draft a question, edit it and send when ready.",
+      "files": "Toggle explorer",
+      "assistant": "Toggle assistant",
+      "layout": "Themes and small screens",
+      "layoutBody": "Use the half-circle menu to choose a theme. Toggle either panel from the toolbar or double-click a divider. Smaller windows dock one panel or show a temporary drawer. Press Esc to dismiss it."
     },
     "edge": "Relationship",
     "guide": {
@@ -334,6 +342,16 @@
       "callerBody": "If A contains B(), A is the caller and B is the callee. The arrow runs from A to B.",
       "evidence": "Source evidence",
       "evidenceBody": "Click a link to inspect the call site. A call in source may or may not execute for a given input."
-    }
+    },
+    "theme": {
+      "title": "Theme",
+      "host": "Follow host",
+      "paper": "Paper",
+      "sakura": "Sakura",
+      "fjord": "Fjord",
+      "graphite": "Graphite",
+      "failed": "Theme could not be saved. It applies only to this page."
+    },
+    "resizeHint": "Drag to resize, double-click to collapse"
   }
 }

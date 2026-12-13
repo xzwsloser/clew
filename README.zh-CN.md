@@ -1,131 +1,63 @@
 <div align="center">
-  <img src="assets/brand/clew-icon-128.png" alt="Clew 标志" width="88" height="88" />
-  <h1>Clew · 源码线索工作台</h1>
-  <p><strong>循着线索，读懂复杂源码。</strong> · <em>Find your way through complex codebases.</em></p>
-  <p>面向大型复杂代码仓库的只读交互式源码阅读与实现链路理解工作台，作为 <strong>DeepSeek Harness (<code>dsh</code>)</strong> 原生插件发布。</p>
-  <p>
-    <a href="README.md">English</a> ·
-    <a href="HELP.md">使用帮助</a> ·
-    <a href="https://xzwsloser.github.io/clew/">产品主页</a> ·
-    <a href="docs/ARCHITECTURE.md">架构文档</a> ·
-    <a href="DESIGN.md">设计规范</a> ·
-    <a href="docs/validation/E2E-REPORT.md">多语言验收报告</a>
-  </p>
+  <img src="assets/brand/clew-icon-128.png" alt="读书的小狐狸" width="84" height="84" />
+  <h1>Clew</h1>
+  <p><strong>循着一个问题，读懂一段源码。</strong></p>
+  <p><a href="README.md">English</a> · <a href="HELP.md">使用帮助</a> · <a href="https://xzwsloser.github.io/clew/">项目主页</a> · <a href="docs/ARCHITECTURE.md">架构</a></p>
 </div>
 
-<p align="center">
-  <img src="assets/brand/clew-mascot.png" alt="Clew 寻路小狐狸吉祥物：手持金棕色线团在探索地图上追踪唯一线索" width="220" />
-  <br />
-  <sub><em>Clew 探险小狐狸吉祥物 —— 握紧唯一线索，一步步看清复杂系统。</em></sub>
-</p>
+Clew 是 DeepSeek Harness 的只读源码阅读插件。导入一个仓库，问“账户数据在哪里被格式化？”，就能按处理步骤阅读解释，点击步骤跳到源码，再切到调用图核对函数关系。
 
----
+![暖纸主题下的逻辑流程、源码与问答](docs/screenshots/flow-paper-zh.png)
 
-## 第一次读陌生仓库
+## 先读逻辑，再查调用
 
-导入后点 **开始导读**，从项目说明读到候选入口。追踪一个功能后，打开右侧 **导读**，逐步对照函数定义和实际调用位置。可以先自己猜测返回值，再把提示问题填进问答框。
+在图中的 TypeScript 示例里，`getAccount` 先读取资料，再调用 `formatAccount`。读取过程中，`readProfile` 会把 ID 交给 `normalize`。**逻辑流程** 可以把“开始读取”和“拿到结果后格式化”分成两步，即使它们都发生在 `getAccount` 里。
 
-![第一次读陌生仓库](docs/screenshots/guide-calls-zh.png)
+| 想弄清的问题 | 在 Clew 里怎么做 |
+|---|---|
+| 陌生仓库从哪里开始读？ | 点 **开始导读**，查看根目录 README、候选入口和代表文件。右侧有术语表和可编辑的提问建议。 |
+| 数据怎样进入、变化和返回？ | 在顶部输入问题，点 **追踪调用**。在 **逻辑流程** 里点击某一步，对照函数名、解释和具体行号。 |
+| 谁直接调用了谁？ | 切到 **全图** 或 **上下游**。点击节点看定义，点击连线看调用处。**主链** 只在模型返回可用路径时出现。 |
+| 只想问一个表达式？ | 拖选文本或按住 Shift 连选多行。**选区提问** 先写问题，**解释选区** 直接发送。 |
+| 怎么接着上次的进度读？ | 给源码行写批注、标记文件阅读状态，或在 **轨迹** 里保存阅读路径。 |
 
-## 为什么选择 Clew
+[查看带描述的调用图](docs/screenshots/flow-map-zh.png) · [查看逐步导读](docs/screenshots/guide-calls-zh.png)
 
-面对跨模块、多语言的大型工程或开源代码库，传统阅读方式往往受限于脆弱的 LSP 环境配置与浅层的代码聊天问答。Clew 通过**确定性源码索引 + 零配置轻量导航 + 可验证实现链路图谱 + 持久化学习笔记**，帮开发者在完全零配置的前提下高效读懂复杂系统：
+## 本地启动
 
-- **严格只读、绝不执行目标仓库脚本**：绝不修改源代码，绝不编译工程，Git 克隆强制启用 `core.hooksPath=/dev/null`。
-- **零原生编译多语言引擎**：基于 `web-tree-sitter@0.26.8`（`.wasm` 语法包支持 **Python、C、C++、Go、Rust、TypeScript、JavaScript**）+ `ripgrep`，彻底规避 `node-gyp` 编译失败。
-- **零配置轻量代码导航**：4 级优先级定义跳转（局部作用域 → 解析导入 → 同级模块 → 全局）、AST 过滤引用查找（剔除注释与字符串误报）、大纲目录、前后跳转历史栈（`Alt+Left` / `Alt+Right`）、`Cmd/Ctrl+P` 快速定位与 `Cmd/Ctrl+Shift+F` 全文搜索。
-- **带源码证据校验的实现链路图谱**：输入自然语言阅读目标即可生成确定性有界子图，经 AST 反向核验（区分 `源码证实`、`静态依赖`、`推断调用`、`数据流` 与 `未证实`），并由 Web Worker 驱动 ELK 自动布局。
-- **高密度开发者阅读体验（P0 + P1）**：虚拟化多标签源码阅读器、双栏 **Split Compare** 对照、非阻塞**数据结构速览卡（Peek）**、只读**行级 Git 提交历史**、文件**阅读状态标记**（核心入口 / 深入研读 / 已理解）、划词 **Ask AI** 上下文问答与可点击引用、行级批注与跨会话恢复。
+需要 Node.js 24 或更高版本、pnpm（仓库固定为 12.15.0）、DeepSeek Harness 和 ripgrep。导入远程仓库或查看 Git 历史需要 Git。本地验证使用了 DSH 0.2.1-rc.5。
 
----
-
-## 用问题读源码
-
-在右下角选择模型，默认跟随 DSH。手动选择只影响当前 Clew 工作台的追踪和问答。宿主新增模型后点击刷新按钮重新获取列表。导入仓库后输入阅读目标。也可以单击行号，按住 Shift 选择多行，在右侧提问。点击关系列表中的调用跳到调用处，点击图节点跳到定义处。滚轮以指针为中心缩放，拖动空白处平移，点击重置视图重新适配。
-
-模型规划会使用有限的符号样本。分析可能将选区、相关源码、调用关系、近期提交摘要和最多三轮相关问答发给宿主配置的模型。请先确认代码允许发送。模型不可用时界面标出静态分析。引用标记表示行位置已核对，解释与推断调用仍需人工确认。详见[设计与验收](docs/AI-READING.md)。
-
-## 真实运行界面截图
-
-### 文件树、调用图与真实 DeepSeek 追问（TypeScript 示例）
-
-![Clew 源码阅读与问答](docs/screenshots/reading-live-zh.png)
-
-### 深色三栏核心工作台（`1440×900`，Rust `ripgrep`）
-![Clew 深色工作台](docs/screenshots/workbench-dark-en.png)
-
-### 双栏对照、结构速览卡与行级 Git 提交历史（`1920×1080`）
-![Clew 双栏与速览](docs/screenshots/split-peek-git.png)
-
-<details>
-<summary>更多真实截图：浅色主题（1280×800）、简体中文界面与诊断面板</summary>
-
-#### 浅色主题与紧凑笔记本适配（`1280×800`）
-![Clew 浅色工作台](docs/screenshots/workbench-light-en.png)
-
-#### 简体中文工作台（`1440×900`）
-![Clew 中文工作台](docs/screenshots/workbench-dark-zh.png)
-
-#### 诊断信息与磁盘缓存面板
-![Clew 诊断面板](docs/screenshots/diagnostics.png)
-
-</details>
-
----
-
-## 快速开始（DeepSeek Harness）
-
-### 环境要求
-- **Node.js** `22+`（已在 `v26.13.1` 实测通过）
-- **DeepSeek Harness (`dsh`)** `>= 0.2.1`
-- 系统 `PATH` 中已安装 **`ripgrep` (`rg`)**
-- 可选：系统 `git`，用于读取分支 / Commit SHA 及行级提交历史
-
-### 本地安装与启动
 ```bash
 git clone https://github.com/xzwsloser/clew.git
 cd clew
-pnpm install --ignore-scripts
+pnpm install --frozen-lockfile --ignore-scripts
 pnpm run build
 dsh plugin --profile web add "$(pwd)/packages/plugin"
-dsh web --port 18765 --host 127.0.0.1
+dsh web --host 127.0.0.1 --port 18765
 ```
 
-打开终端输出的地址（携带本地访问 token），在左侧栏点击 **Clew**，点击 **+ 导入仓库** 选择本地源码目录或 Git URL 即可开始阅读。
+打开 DSH 输出的完整本地链接，保留登录令牌并避免分享。点击左侧 **Clew → 导入仓库**，选择 DSH 所在机器的本地目录或 Git 地址。通过 DSH 配置模型和密钥，右下角可以选择追踪与问答使用的模型。
 
----
+已安装本地插件的用户更新后请重新构建，重启 DSH 网页服务并刷新页面。重新发起追踪即可生成新的逻辑步骤。
 
-## 多语言真实开源仓库实测基准
+## 主题与小屏布局
 
-已在三个固定 Commit SHA 的真实开源仓库完成端到端实测（详情见 [E2E 验证报告](docs/validation/E2E-REPORT.md)）：
+点击[顶部半圆图标](docs/screenshots/themes-zh.png)，可跟随宿主，或选择 **暖纸、[樱花](docs/screenshots/theme-sakura-zh.png)、峡湾、石墨**。主题和中英文偏好保存在当前 DSH 配置里。切换语言后，新的解释跟随界面语言，历史内容保持原文。
 
-| 开源仓库 | 语言技术栈 | 固定 Commit SHA | 文件 / 符号数 | 冷构建耗时 | 热缓存复用 |
-|---|---|---|---:|---:|---:|
-| **BurntSushi/ripgrep** | Rust (`Cargo`) | `3e85c6c` | `221` / `4,116` | `2,613 ms` | `458 ms` (`~5.7×`) |
-| **gin-gonic/gin** | Go (`Go Modules`) | `eb4d4b5` | `129` / `1,643` | `1,225 ms` | `162 ms` (`~7.6×`) |
-| **ggml-org/llama.cpp** | C++、C、Python、TS、JS | `8e23278` | `4,737` / `48,952` | `44,577 ms` | `7,590 ms` (`~5.9×`) |
+![峡湾主题和紧凑布局](docs/screenshots/flow-fjord-zh.png)
 
----
+- 顶栏的两个面板图标分别收起文件栏和问答栏。拖动分隔线调整宽度，双击收起。收起面板会保留当前仓库的输入草稿。
+- 可用空间变小时，只停靠一个侧栏。更窄时使用浮层，按 Esc 返回源码。最左侧的 DSH 导航由宿主管理。
+- 在输入框外按 Ctrl/⌘ + B 切换文件栏，Ctrl/⌘ + Alt + B 切换问答栏。按 F1 打开帮助。
 
-## 仓库结构
+## 证据和隐私
 
-```
-clew/
-├── packages/
-│   ├── shared/     # @clew/shared — Zod 契约、错误码、路径越界与符号链接逃逸防护
-│   ├── engine/     # @clew/engine — 宿主无关源码扫描、WASM Tree-sitter 解析、索引、导航与图谱校验引擎
-│   └── plugin/     # @clew/dsh-plugin — DeepSeek Harness Cordis 插件宿主机适配与 React 工作台 UI
-├── website/        # GitHub Pages 静态产品主页
-├── docs/
-│   ├── ARCHITECTURE.md
-│   ├── UI-REVIEW.md
-│   ├── validation/E2E-REPORT.md
-│   ├── release/DSH-PLUGIN-SUBMISSION.md
-│   └── adr/
-└── DESIGN.md
-```
+Clew 不修改导入的源码，也不运行其中的脚本。追踪、解释和问答可能通过 DSH 将相关源码、路径、提交信息和对话上下文发送给所选模型。分析私有仓库前请确认有权发送这些内容。
 
-开发规范与提交流程请参阅 [`CONTRIBUTING.md`](CONTRIBUTING.md) 与 [`CHANGELOG.md`](CHANGELOG.md)。
+模型步骤会核对引用位置，解释仍可能出错。静态调用点不能证明运行时一定经过该分支。模型不可用或缺少有效步骤时，可继续查看静态调用点、检索和导航。
 
-## 开源协议
-本项目基于 [MIT 协议](LICENSE) 开源。
+## 参与开发
+
+支持 Python、C、C++、Go、Rust、TypeScript 和 JavaScript。共享契约在 [shared](packages/shared)，索引、检索和证据校验在 [engine](packages/engine)，DSH 适配与界面在 [plugin](packages/plugin)。运行 `pnpm run typecheck`、`pnpm run lint`、`pnpm test` 和 `pnpm run build` 检查改动。
+
+[贡献指南](CONTRIBUTING.md) · [界面验收](docs/UI-REVIEW.md) · [开源仓库基准](docs/validation/E2E-REPORT.md) · [MIT 许可证](LICENSE)

@@ -14,6 +14,7 @@ import {
   FileStatusRecordSchema,
   ModelRouteSchema,
   UiLanguageSchema,
+  UiThemeSchema,
   SelectionColumnsSchema,
   HealthCheckRequestSchema,
   HealthCheckResponseSchema,
@@ -40,6 +41,7 @@ const PLUGIN_VERSION = '0.1.0';
 
 const ClewGlobalStateSchema = z.object({
   language: UiLanguageSchema.optional(),
+  theme: UiThemeSchema.optional(),
   persistedPings: z.number().int().nonnegative(),
   lastPingAt: z.string().nullable(),
 });
@@ -305,6 +307,17 @@ export async function apply(ctx: DshHostContext): Promise<void> {
         return rpcOk({ hits: await projects.textSearch(parsed.repoId, parsed) });
       }
 
+      case 'theme/get': {
+        z.object({})
+          .strict()
+          .parse(payload ?? {});
+        return rpcOk({ theme: domain.global.get().theme ?? 'host' });
+      }
+      case 'theme/set': {
+        const { theme } = z.object({ theme: UiThemeSchema }).strict().parse(payload);
+        await domain.global.set({ ...domain.global.get(), theme });
+        return rpcOk({ theme });
+      }
       case 'language/get': {
         z.object({})
           .strict()

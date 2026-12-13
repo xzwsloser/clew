@@ -523,9 +523,13 @@ it('plans a semantic trace without lexical hits and grounds selection answers ac
       expect(prompts.at(-1)).toContain(language === 'zh' ? '简体中文' : 'in English');
     }
     expect((await stub.callRpc('trace/run', { repoId, goal, language: 'bad' })).ok).toBe(false);
+    expect(await stub.callRpc('theme/get', {})).toEqual({ ok: true, value: { theme: 'host' } });
+    expect((await stub.callRpc('theme/set', { theme: 'fjord' })).ok).toBe(true);
+    expect((await stub.callRpc('theme/set', { theme: 'url(invalid)' })).ok).toBe(false);
     expect((await stub.callRpc('language/set', { language: 'zh' })).ok).toBe(true);
     await stub.callRpc('health', {});
     expect(await stub.callRpc('language/get', {})).toEqual({ ok: true, value: { language: 'zh' } });
+    expect(await stub.callRpc('theme/get', {})).toEqual({ ok: true, value: { theme: 'fjord' } });
     expect((await stub.callRpc('language/set', { language: 'arbitrary' })).ok).toBe(false);
   } finally {
     await stub.disposeAll();

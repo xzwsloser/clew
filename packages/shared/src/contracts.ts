@@ -313,7 +313,15 @@ export const ModelCatalogSchema = z.object({
 });
 export type ModelCatalog = z.infer<typeof ModelCatalogSchema>;
 
+export const LogicStepSchema = z.object({
+  nodeId: z.string().min(1),
+  line: z.number().int().positive(),
+  title: z.string().trim().min(1).max(64),
+  text: z.string().trim().min(1).max(260),
+});
+export type LogicStep = z.infer<typeof LogicStepSchema>;
 export const TraceGraphSchema = z.object({
+  logicSteps: z.array(LogicStepSchema).max(10).default([]),
   modelRoute: ModelRouteSchema.optional(),
   pathEdgeIds: z.array(z.string()).default([]),
   retrievalTerms: z.array(z.string()).default([]),
@@ -508,3 +516,6 @@ export const SelectionColumnsSchema = z
   })
   .strict();
 export type SelectionColumns = z.infer<typeof SelectionColumnsSchema>;
+
+export const UiThemeSchema = z.enum(['host', 'paper', 'sakura', 'fjord', 'graphite']);
+export type UiTheme = z.infer<typeof UiThemeSchema>;

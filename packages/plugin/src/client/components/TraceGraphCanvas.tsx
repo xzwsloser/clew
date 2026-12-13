@@ -1,3 +1,4 @@
+import { LogicFlow } from './LogicFlow.js';
 import { useEffect, useMemo, useState } from 'react';
 import type { EdgeConfidence, TraceEdge, TraceGraph, TraceNode } from '@clew/shared/contracts';
 import { useGraphCamera } from '../hooks/useGraphCamera.js';
@@ -22,6 +23,11 @@ export function TraceGraphCanvas({
   onJump,
   isLoading,
 }: TraceGraphCanvasProps) {
+  const hasLogic =
+    !!trace &&
+    (trace.logicSteps.length > 0 ||
+      trace.edges.some((e) => e.confidence === 'source_verified_call' && e.file && e.line));
+  const [logic, setLogic] = useState(hasLogic);
   const [expanded, setExpanded] = useState(false);
   useEffect(() => {
     if (!expanded) return;
@@ -86,10 +92,29 @@ export function TraceGraphCanvas({
       : null;
   const name = (id: string) => nodes.find((n) => n.id === id)?.label;
   return (
-    <div className="clew-graph-shell" data-expanded={expanded} data-testid="clew-graph-canvas">
+    <div
+      className="clew-graph-shell"
+      data-logic={logic}
+      data-expanded={expanded}
+      data-testid="clew-graph-canvas"
+    >
       <div className="clew-graph-toolbar">
         <strong>{t('ui.graph.title')}</strong>
         <div className="clew-map-modes">
+          {hasLogic && (
+            <button
+              type="button"
+              aria-pressed={logic}
+              data-testid="clew-mode-logic"
+              onClick={() => {
+                setLogic(true);
+                setFilters(false);
+                clear();
+              }}
+            >
+              {t('ui.graph.logic')}
+            </button>
+          )}
           {(['all', 'neighbors', 'path'] as const).map((v) => {
             if (v === 'path' && !trace.pathEdgeIds.length) return null;
             if (v === 'neighbors' && !selectedNodeId) return null;
@@ -98,9 +123,10 @@ export function TraceGraphCanvas({
                 key={v}
                 type="button"
                 data-testid={'clew-mode-' + v}
-                aria-pressed={mode === v}
+                aria-pressed={!logic && mode === v}
                 title={t('ui.graph.' + v + 'Hint')}
                 onClick={() => {
+                  setLogic(false);
                   setMode(v);
                   clear();
                   setEdge(null);
@@ -115,6 +141,7 @@ export function TraceGraphCanvas({
         <button
           className="clew-map-toggle"
           type="button"
+          hidden={logic}
           data-testid="clew-map-filter"
           aria-expanded={filters}
           onClick={() => setFilters(!filters)}
@@ -183,6 +210,16 @@ export function TraceGraphCanvas({
           )}
         </div>
       )}
+      {logic && (
+        <LogicFlow
+          trace={trace}
+          t={t}
+          jump={(file, line) => {
+            setExpanded(false);
+            onJump(file, line);
+          }}
+        />
+      )}
       <div className="clew-graph-viewport" {...bindings}>
         {!nodes.length ? (
           <div className="clew-graph-empty">
@@ -198,6 +235,7 @@ export function TraceGraphCanvas({
             selected={selectedNodeId}
             camera={camera}
             path={trace.pathEdgeIds}
+            descriptions={trace.logicSteps}
             layout={layout}
             t={t}
             select={(node) => {

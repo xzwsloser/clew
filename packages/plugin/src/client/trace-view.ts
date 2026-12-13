@@ -1,7 +1,7 @@
 import type { EdgeConfidence, TraceGraph } from '@clew/shared/contracts';
 
 export const NODE_WIDTH = 188;
-export const NODE_HEIGHT = 66;
+export const NODE_HEIGHT = 86;
 export type GraphMode = 'all' | 'neighbors' | 'path';
 export const colors: Record<EdgeConfidence, string> = {
   source_verified_call: 'var(--clew-edge-verified)',

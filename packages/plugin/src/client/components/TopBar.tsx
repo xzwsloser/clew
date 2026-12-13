@@ -1,10 +1,14 @@
+import { themes } from '../styles/themes.js';
 import { useEffect, useRef, type ReactNode } from 'react';
 import brandMark from '../../../icon.svg';
-import type { JobState, RepoRecord, UiLanguage } from '@clew/shared/contracts';
+import type { JobState, RepoRecord, UiLanguage, UiTheme } from '@clew/shared/contracts';
 
 export type CenterViewMode = 'split' | 'graph' | 'code';
 
 interface TopBarProps {
+  theme: UiTheme;
+  savingTheme: boolean;
+  onTheme: (theme: UiTheme) => void;
   t: (key: string) => string;
   repos: RepoRecord[];
   activeRepoId: string | null;
@@ -33,7 +37,15 @@ export function ClewBrandMark({ size = 20 }: { size?: number }) {
   return <img src={brandMark} width={size} height={size} alt="" aria-hidden="true" />;
 }
 
-function ToolbarMenu({ label, children }: { label: string; children: ReactNode }) {
+function ToolbarMenu({
+  label,
+  children,
+  appearance = false,
+}: {
+  label: string;
+  children: ReactNode;
+  appearance?: boolean;
+}) {
   const root = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     function outside(event: Event) {
@@ -49,17 +61,37 @@ function ToolbarMenu({ label, children }: { label: string; children: ReactNode }
   }, []);
   return (
     <details
-      className="clew-toolbar-menu"
+      className={'clew-toolbar-menu' + (appearance ? ' clew-appearance' : '')}
       ref={root}
       onKeyDown={(e) => {
         if (e.key === 'Escape') {
+          e.stopPropagation();
           root.current!.open = false;
           root.current!.querySelector('summary')?.focus();
         }
       }}
     >
-      <summary>
-        {label}
+      <summary
+        aria-label={label}
+        title={label}
+        data-testid={appearance ? 'clew-theme-menu' : undefined}
+      >
+        {appearance ? (
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 20 20"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.6"
+            aria-hidden="true"
+          >
+            <circle cx="10" cy="10" r="8" />
+            <path d="M10 2a8 8 0 0 0 0 16Z" fill="currentColor" />
+          </svg>
+        ) : (
+          label
+        )}
         <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
           <path d="M2 4l4 4 4-4" stroke="currentColor" fill="none" strokeWidth="1.4" />
         </svg>
@@ -77,6 +109,9 @@ function ToolbarMenu({ label, children }: { label: string; children: ReactNode }
 }
 
 export function TopBar({
+  theme,
+  onTheme,
+  savingTheme,
   t,
   repos,
   activeRepoId,
@@ -221,6 +256,85 @@ export function TopBar({
             </ToolbarMenu>
           </>
         )}
+        {activeRepoId && (
+          <div className="clew-panel-controls">
+            {(['left', 'right'] as const).map((side) => {
+              const left = side === 'left',
+                open = left ? leftOpen : rightOpen;
+              const label = t(
+                left
+                  ? open
+                    ? 'ui.hideFiles'
+                    : 'ui.showFiles'
+                  : open
+                    ? 'ui.hideAssistant'
+                    : 'ui.showAssistant',
+              );
+              return (
+                <button
+                  key={side}
+                  className="clew-panel-toggle"
+                  type="button"
+                  title={label + (left ? ' (Ctrl/⌘ B)' : ' (Ctrl/⌘ Alt B)')}
+                  aria-expanded={open}
+                  aria-label={label}
+                  aria-controls={'clew-side-' + side}
+                  data-testid={'clew-toggle-' + side}
+                  onClick={left ? onToggleLeftRail : onToggleRightDrawer}
+                >
+                  <svg
+                    width="17"
+                    height="17"
+                    viewBox="0 0 18 18"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.4"
+                    aria-hidden="true"
+                  >
+                    <rect x="1.5" y="2.5" width="15" height="13" rx="2" />
+                    <path d={left ? 'M7 3v12' : 'M11 3v12'} />
+                    {open && (
+                      <rect
+                        x={left ? 2 : 11.5}
+                        y="3"
+                        width="4.5"
+                        height="12"
+                        rx="1"
+                        fill="currentColor"
+                        stroke="none"
+                      />
+                    )}
+                  </svg>
+                </button>
+              );
+            })}
+          </div>
+        )}
+        <ToolbarMenu appearance label={t('ui.theme.title')}>
+          <strong>{t('ui.theme.title')}</strong>
+          {(['host', ...Object.keys(themes)] as UiTheme[]).map((key) => {
+            const p = key === 'host' ? null : themes[key];
+            return (
+              <button
+                type="button"
+                disabled={savingTheme}
+                data-testid={'clew-theme-' + key}
+                key={key}
+                aria-pressed={theme === key}
+                onClick={() => onTheme(key)}
+              >
+                <span className="clew-swatch" style={{ background: p?.code }}>
+                  {p &&
+                    [p.accent, p.verified, p.keyword].map((c) => (
+                      <i key={c} style={{ background: c }} />
+                    ))}
+                </span>
+                {t('ui.theme.' + key)}
+                <span>{key === theme ? '✓' : ''}</span>
+              </button>
+            );
+          })}
+        </ToolbarMenu>
         <button
           type="button"
           className="clew-text-btn"

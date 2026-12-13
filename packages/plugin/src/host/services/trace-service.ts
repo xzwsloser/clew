@@ -123,14 +123,24 @@ export class TraceService {
           : packet.items.length
             ? await requestAnalysis(
                 agents,
-                analysisPrompt(input.goal, selection, packet.items, edges, commits, input.language),
+                analysisPrompt(
+                  input.goal,
+                  selection,
+                  packet.items,
+                  edges,
+                  commits,
+                  input.language,
+                  sub.nodes,
+                ),
                 signal,
                 model,
               )
             : { reason: plan?.reason ?? ('no_match' as const), text: undefined };
         signal.throwIfAborted();
         update('verifying', 3, 4);
-        const analysis = output.text ? parseAnalysis(output.text, packet.items, edges) : null;
+        const analysis = output.text
+          ? parseAnalysis(output.text, packet.items, edges, new Set(sub.nodes.map((n) => n.id)))
+          : null;
         const verified = sub;
         const narrative = analysis
           ? analysis.claims.map((c) => '- ' + c.text).join('\n')
@@ -168,6 +178,7 @@ export class TraceService {
           modelRoute: model && { provider: model.provider, model: model.model },
           retrievalTerms,
           pathEdgeIds: analysis?.pathEdgeIds ?? [],
+          logicSteps: analysis?.steps ?? [],
           traceId: randomUUID(),
           repoId: input.repoId,
           goal: input.goal,

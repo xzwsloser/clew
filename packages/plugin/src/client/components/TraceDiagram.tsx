@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import type { TraceNode, TraceEdge } from '@clew/shared/contracts';
+import type { TraceNode, TraceEdge, LogicStep } from '@clew/shared/contracts';
 import { colors, NODE_HEIGHT, NODE_WIDTH, roundedRoute } from '../trace-view.js';
 import type { GraphLayoutResult } from '../hooks/useGraphLayout.js';
 import type { Camera } from '../graph-camera.js';
@@ -8,6 +8,7 @@ interface Props {
   nodes: TraceNode[];
   edges: TraceEdge[];
   path: string[];
+  descriptions: LogicStep[];
   selected: string | null;
   layout: GraphLayoutResult;
   camera: Camera;
@@ -33,6 +34,7 @@ export function TraceDiagram({
   nodes,
   edges,
   path,
+  descriptions,
   selected,
   layout,
   camera,
@@ -149,6 +151,16 @@ export function TraceDiagram({
           if (!p) return null;
           const step = steps.get(n.id);
           const file = n.file.split('/').pop() ?? n.file;
+          const action = descriptions.find((d) => d.nodeId === n.id);
+          const called = byId.get(
+            edges.find((e) => e.source === n.id && e.confidence === 'source_verified_call')
+              ?.target ?? '',
+          );
+          const caption = action
+            ? 'AI · ' + action.title
+            : called
+              ? t('ui.graph.calls') + ' ' + called.label
+              : t('ui.kind.' + n.kind);
           const title =
             n.qualifiedName + ' · ' + t('ui.kind.' + n.kind) + ' · ' + n.file + ':' + n.startLine;
           const picked = selected === n.id;
@@ -177,7 +189,9 @@ export function TraceDiagram({
               }}
               opacity={neighbors.size && !neighbors.has(n.id) ? 0.53 : 1}
             >
-              <title>{title}</title>
+              <title>
+                {title} · {action?.text ?? caption}
+              </title>
               <rect
                 width={NODE_WIDTH}
                 height={NODE_HEIGHT}
@@ -193,7 +207,10 @@ export function TraceDiagram({
               <text x={42} y={27} className="clew-node-title">
                 {clip(n.label, 17)}
               </text>
-              <text x={12} y={52} className="clew-node-meta">
+              <text x={12} y={52} className="clew-node-action">
+                {clip(caption, 25)}
+              </text>
+              <text x={12} y={73} className="clew-node-meta">
                 {clip(file, 18)}:{n.startLine}
               </text>
             </g>

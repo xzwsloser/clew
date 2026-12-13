@@ -15,10 +15,17 @@
 
 追踪后再打开 **导读**。如果找到已核实的调用，点击 **下一步** 会依次打开函数定义、调用位置和下一处定义。比如读到 `const profile = readProfile(id)` 时，先猜一下传入了什么，再点下一步核对 `readProfile` 的实现。点击 **把这个问题填入问答框** 可以先编辑问题，按发送才会请求模型。
 
+- **逻辑流程** 按处理步骤展示说明、函数和源码位置。函数可能重复出现，例如一处发起请求、另一处处理响应。AI 解读是供核对的阅读顺序。缺少有效解释时只列出可定位的静态调用点。
 - **全图** 显示本次检索得到的符号和关系。筛选函数名或路径时会保留直接相邻的符号。
 - **上下游** 显示当前节点的直接调用方与被调用方。
 - **主链** 仅在模型给出可用路径时出现。编号表示这条路径上的顺序。虚线表示推断或未证实的关系。
 - 右上角放大按钮可让图占满工作区。按 Esc 恢复，点击缩放百分比回到 100%。
+
+## 主题与布局
+
+右上角半圆按钮可选跟随宿主、暖纸、樱花、峡湾或石墨。主题属于当前 DSH 配置，只改变 Clew。点击相邻的两个面板图标可以分别收起或恢复文件栏和问答栏。也可拖动分隔线调整宽度、双击分隔线收起。
+
+Clew 根据工作区宽度自动切换布局。空间不足时两个侧栏轮流停靠，更窄时改为浮层。按 Esc 或点遮罩关闭浮层。收起面板不会丢掉当前工作区的提问草稿。以下侧栏快捷键在文本输入框外使用。
 
 ## 如何判断答案是否可靠
 
@@ -31,6 +38,8 @@ Clew 不执行导入仓库的脚本。追踪、解释和问答可能将代码片
 | 快捷键 | 操作 | Action |
 |---|---|---|
 | F1 | 使用帮助 | Open help |
+| Ctrl / ⌘ + B | 切换文件栏 | Toggle explorer |
+| Ctrl / ⌘ + Alt + B | 切换问答栏 | Toggle assistant |
 | Ctrl / ⌘ + P | 文件与符号 | Open file or symbol |
 | Ctrl / ⌘ + Shift + F | 全文搜索 | Search repository |
 | Alt + ← / → | 后退与前进 | Back and forward |
@@ -47,6 +56,10 @@ Open **Clew** in the DeepSeek Harness web sidebar. Choose **English** or **中�
 4. Use the symbol field with **Go to definition**. **More actions** offers previews, references and trail entries. **Add note** saves to Clew without modifying source. See the shortcut table above or press F1.
 
 Choose **Start tour** after import to read the root README, likely entries and representative files. Open **Guide** after a trace to step from definitions to verified call sites and back to definitions. Use **Draft a question** to prepare an editable question without sending it. A glossary below the steps explains symbols, callers and evidence.
+
+The half-circle menu switches between the host theme and Paper, Sakura, Fjord or Graphite. Two toolbar icons toggle the explorer and assistant. Drag or double-click a divider to resize or collapse. Narrow windows switch to a single docked panel or temporary drawers. Press Esc to dismiss a drawer. Panel shortcuts work outside text inputs.
+
+**Flow** presents an AI walkthrough with action titles, function names and clickable source locations. One function may appear at several points in the explanation. If no valid steps are available, inspect static call sites instead.
 
 The graph offers **All**, **Neighbors** and, when available, a numbered model-selected **Path**. Search retains adjacent symbols. Dashed links are inferred or unverified. Expand the graph to fill the workspace, press Esc to restore the layout or click the zoom percentage for 100%.
 

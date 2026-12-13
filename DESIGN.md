@@ -129,3 +129,11 @@ Archify's [main-path and branch guidance](https://github.com/tt-a1i/archify) inf
 The top row controls the subgraph. The footer explains edge direction or the active call site and provides zoom controls. Attach source navigation to the entire link with a generous hit area. Keep neighboring branches visible until hover or focus. Number the model path only. Dash inferred and unverified edges. Workspace expansion temporarily hides other panels without unmounting them.
 
 The Guide tab pairs a compact ordered list with one observation prompt, editable question and glossary. Show the exact source file and line at each step. Position in the list describes the current location, not mastery.
+
+## Workbench appearance and responsive panels
+
+The half-circle menu controls Clew independently of the DSH shell. Host mode follows DSH. Paper uses warm neutrals, Sakura uses a rose and lavender light palette, Fjord pairs blue-gray surfaces with cool accents, and Graphite uses charcoal and amber. The palettes take inspiration from [Nord](https://www.nordtheme.com/docs/colors-and-palettes) and [Catppuccin](https://catppuccin.com/palette/). Each palette supplies surface, border, text, syntax and edge tokens. The host navigation keeps its own appearance.
+
+Inspired by [VS Code layout controls](https://code.visualstudio.com/docs/configure/custom-layout), two persistent toolbar icons show which sides are open. ResizeObserver measures the Clew container. At 1040 px and above both panels can dock. From 740 to 1039 px only one docks. Below 740 px the active drawer overlays the reader. Keep a 440 px minimum reading area when docked. Collapsing hides the panel while keeping its tree filters, selected tab and drafts mounted.
+
+The Flow view puts an action and function name above a short explanation. The location opens the precise excerpt line. A function may appear in multiple steps. Graph views retain actual edges and show a compact description on each node when available.

@@ -66,3 +66,27 @@ it('keeps grounded claims when the model lists sibling calls as a path', () => {
     ),
   ).toEqual({ claims, pathEdgeIds: [] });
 });
+
+it('binds logic steps to actual symbol excerpts and drops invalid associations', () => {
+  const excerpt = { id: 'sym', file: 'a.ts', content: '10: const id = parse(x)\n11: return id' };
+  const step = { excerpt: 0, line: 10, title: '解析输入', text: '将参数转换为编号' };
+  const claims = [{ file: 'a.ts', line: 10, text: '解析参数' }];
+  const data = {
+    claims,
+    steps: [
+      step,
+      { ...step, excerpt: 9 },
+      { ...step, line: 12 },
+      { ...step, excerpt: 1 },
+      { ...step, title: 4 },
+    ],
+  };
+  const answer = parseAnalysis(
+    JSON.stringify(data),
+    [excerpt, { ...excerpt, id: 'selection' }],
+    [],
+    new Set(['sym']),
+  );
+  expect(answer?.steps).toEqual([{ nodeId: 'sym', line: 10, title: step.title, text: step.text }]);
+  expect(answer?.claims).toEqual(claims);
+});

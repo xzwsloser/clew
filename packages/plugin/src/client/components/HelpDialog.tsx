@@ -7,6 +7,8 @@ const keys = [
   ['Alt + ← / →', 'navigate'],
   ['Ctrl / ⌘ + Enter', 'send'],
   ['Esc', 'close'],
+  ['Ctrl / ⌘ + B', 'files'],
+  ['Ctrl / ⌘ + Alt + B', 'assistant'],
   ['F1', 'title'],
 ];
 
@@ -47,12 +49,14 @@ export function HelpDialog({
         </button>
       </div>
       <div className="clew-modal-body">
-        {['start', 'guide', 'trace', 'selection', 'notes', 'language', 'privacy'].map((key) => (
-          <section key={key}>
-            <h3>{t('ui.help.' + key)}</h3>
-            <p>{t('ui.help.' + key + 'Body')}</p>
-          </section>
-        ))}
+        {['start', 'guide', 'layout', 'trace', 'selection', 'notes', 'language', 'privacy'].map(
+          (key) => (
+            <section key={key}>
+              <h3>{t('ui.help.' + key)}</h3>
+              <p>{t('ui.help.' + key + 'Body')}</p>
+            </section>
+          ),
+        )}
         <h3>{t('ui.help.shortcuts')}</h3>
         <dl>
           {keys.map(([shortcut, action]) => (
