@@ -89,3 +89,32 @@ describe('@clew/engine overview, subgraph retrieval, token budget, and evidence 
     }
   });
 });
+
+describe('trace relevance and overloads', () => {
+  it('finds a reader entry for a Chinese goal and rejects unrelated questions', async () => {
+    const repo = mkdtempSync(join(tmpdir(), 'clew-goals-'));
+    try {
+      writeFileSync(join(repo, 'main.ts'), 'export function Mlp() {}\nexport function CodeReader() {}');
+      const index = await buildRepositoryIndex(repo);
+      expect(retrieveSubgraph(index, {goal: '点击图谱节点如何定位到阅读器'}).seedSymbols.map(s => s.name)).toEqual(['CodeReader']);
+      expect(retrieveSubgraph(index, {goal: '如何预测天气'}).nodes).toEqual([]);
+    } finally {
+      rmSync(repo, {recursive: true, force: true});
+    }
+  });
+
+  it('keeps both same-name receiver methods as inferred candidates', async () => {
+    const repo = mkdtempSync(join(tmpdir(), 'clew-methods-'));
+    try {
+      writeFileSync(join(repo, 'model.py'), 'class A:\n    def forward(self): pass\nclass B:\n    def forward(self): pass\ndef dispatch(obj):\n    return obj.forward()\n');
+      const index = await buildRepositoryIndex(repo);
+      const sub = retrieveSubgraph(index, {goal: 'dispatch'});
+      const verified = verifyTraceEvidence(index, sub.nodes, sub.edges);
+      const calls = verified.edges.filter(e => e.line === 6);
+      expect(calls.map(e => e.confidence)).toEqual(['inferred_dynamic', 'inferred_dynamic']);
+      expect(new Set(calls.map(e => e.target)).size).toBe(2);
+    } finally {
+      rmSync(repo, {recursive: true, force: true});
+    }
+  });
+});

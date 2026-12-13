@@ -1,7 +1,14 @@
 # PROGRESS.md — Session Recovery & Live Status
 
+## 2026-12-13 · M10 AI reading (develop, base 95d647b)
+
+- 继承已有检索、验证、分页、Git 刷新等工作区改动，见 docs/AI-READING.md。基线沙箱外 19/20，旧索引文件检测失败，现已修复。
+- 隔离 DSH 0.2.1-rc.5 暴露模型未绑定问题，已接入 agentDefaultModel。真实接口的三次诊断分别为默认环境、去掉代理、仅观察请求状态。模型列表成功，消息均报 TRANSPORT，第三次仅观察到 GET 200，未观察到消息 POST。停止对外重试，保留可导航静态结果。
+- 核对 dsh-llm UserMessage 和临时 session 日志，发现 Clew followup 缺少 role 和 id，宿主附加消息则有这两个字段。修正生产消息契约并单独做离线回归。后续真实 Flash 端到端验收通过，详见下条。
+- models/list 读取宿主模型，选择仅当前工作台有效。隔离 DSH 真实 Flash 已完成示例仓库目标追踪与跨文件追问。修复同源并列调用被模型串为路径时丢弃有效回答的问题。已验证目录筛选、键盘定位、亮暗主题与三个窗口尺寸。
+
 - **Current Version**: `0.1.0`
-- **Active Milestone**: `M9 Complete — Release v0.1.0 Ready`
+- **Active Milestone**: M10 — AI reading in progress
 - **Active Branch**: `main` / `develop`
 - **Last Stable Commit**: `Clew v0.1.0 P0 + P1 release`
 
@@ -24,15 +31,16 @@
 - **M9**: Passed clean-environment `dsh plugin add` / `list` / `dsh web` / `remove` lifecycle test; authored bilingual `README.md` & `README.zh-CN.md` (with real screenshots), `CHANGELOG.md`, `CONTRIBUTING.md`, `docs/release/DSH-PLUGIN-SUBMISSION.md`; synced `DESIGN.md` & `docs/ARCHITECTURE.md`; built and visually verified GitHub Pages static homepage (`website/` + `.github/workflows/pages.yml`) at desktop (`1440×900`) and mobile (`390×844`) across Dark/Light & EN/ZH (`0` console/HTTP errors, `0` horizontal overflow).
 
 ## In Progress
-- None (`v0.1.0` shipped).
+- M10 — see the dated entry above.
 
 ## Latest Test Results
+- M10 (2026-12-13) · typecheck, lint, 28 tests and build passed. Isolated DSH with intercepted provider SSE serialized three user-role POST requests after the role/id fix. See docs/UI-REVIEW.md.
 - `pnpm run build && pnpm run typecheck && pnpm run lint && pnpm run test`: 8 test files, 14 tests passing (`@clew/shared`, `@clew/engine`, `@clew/dsh-plugin`).
 - Real OSS E2E Validation (`ripgrep`, `gin`, `llama.cpp`): 100% warm cache hit reuse, 0 console/HTTP errors.
 - Round 2 Workbench & Website Browser Verifications: 0 console errors, 0 HTTP 4xx/5xx responses.
 
 ## Blockers & Technical Debt
-- None.
+- Live Flash verified on a small TypeScript fixture. Larger repositories and other providers still need evaluation.
 
 ## Next Actions
 1. Maintain `v0.1.0` on `main` and iterate P2 features (optional local LSP augmentation, multi-repo linking) on `develop`.

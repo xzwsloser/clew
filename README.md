@@ -34,7 +34,17 @@ Clew acts as a **zero-config, read-only code reading workbench** inside DeepSeek
 
 ---
 
+## Reading with questions
+
+The model picker below the question box follows DSH by default. A manual selection applies to traces and questions in the current workbench. Refresh the list after adding models in DSH. Import a repository and enter a goal. Click a line and Shift-click another to ask about a range. Select an edge label to open a call site or a node to open a definition. Scroll to zoom at the pointer, drag the canvas to pan and use Reset to fit.
+
+Planning samples symbol names. Analysis can send the selection, related source, relationships, recent commit subjects and up to three related exchanges to the model configured in DSH. Check repository disclosure permissions first. Clew labels static fallback results. Citation checks establish line locations only. Review model interpretations and inferred calls against the source.
+
 ## Real Product Screenshots
+
+### File explorer, trace and live DeepSeek follow-up on a TypeScript sample
+
+![Clew workbench with a live response](docs/screenshots/reading-live-zh.png)
 
 ### 3-Column Dark Workbench (`1440×900`, Rust `ripgrep`)
 ![Clew Dark Workbench](docs/screenshots/workbench-dark-en.png)

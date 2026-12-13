@@ -12,3 +12,9 @@
 | **M7** | Real Multi-Language E2E Validation | E2E validation across >=2 real OSS repos (Python/C++ + Go/Rust/C), pinned SHAs, bug fixes, `docs/validation/` | `done` |
 | **M8** | Polish, Visual Review & High-Value P1 | Two-round Impeccable + browser review (`docs/UI-REVIEW.md`), accessibility/perf/security audits, selected P1 features | `done` |
 | **M9** | Release & GitHub Pages Homepage | Full test suite, clean install/uninstall test, bilingual `README`, `CHANGELOG.md`, `docs/release/`, `website/` + Pages workflow | `done` |
+
+## M10 · AI 源码阅读（进行中）
+
+[评审、模块设计与验收](docs/AI-READING.md)。先合并目标追踪和问答证据，再验证图、源码与批注联动。
+
+已完成模型目录、当前工作台选模、资源管理器和对话框改造。真实 Flash 小仓库回归通过。下一步评估大型仓库入口召回。

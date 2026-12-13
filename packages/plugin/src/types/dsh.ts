@@ -7,8 +7,7 @@ export interface DshRpcFailure {
 }
 
 export type DshRpcResult<T = unknown> =
-  | { readonly ok: true; readonly value: T }
-  | { readonly ok: false; readonly error: DshRpcFailure };
+  { readonly ok: true; readonly value: T } | { readonly ok: false; readonly error: DshRpcFailure };
 
 export interface DshFetchRoute {
   readonly path: string;
@@ -85,6 +84,7 @@ export interface DshToolDefinition {
 }
 
 export interface DshToolRuntime {
+  restrict?(filter: { allow: string[] }): () => void;
   register(definition: DshToolDefinition): () => void;
 }
 
@@ -107,6 +107,8 @@ export interface DshAgentHandle {
     id?: string;
     ctx?: DshHostContext;
     followup(input: {
+      role: 'user';
+      id: string;
       content: Array<{ type: 'text'; text: string }>;
       source: { kind: string };
     }): void;
@@ -116,12 +118,19 @@ export interface DshAgentHandle {
   dispose(): Promise<void>;
 }
 
+export interface ModelSelection {
+  provider: string;
+  model: string;
+  reasoningEffort?: string;
+}
+
 export interface DshAgentsService {
   list?(): unknown[];
   create?(options: {
     sessionId: string;
     meta?: { cwd?: string };
-    agentOptions?: { provider?: string; model?: string };
+    signal?: AbortSignal;
+    agentOptions?: ModelSelection;
     setup?: (agentCtx: DshHostContext) => void | Promise<void>;
   }): Promise<DshAgentHandle>;
 }

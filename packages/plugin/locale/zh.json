@@ -33,6 +33,8 @@
     "delete": "删除",
     "noResults": "暂无匹配结果。",
     "left": {
+      "filter": "筛选文件或路径",
+      "collapse": "全部折叠",
       "files": "文件",
       "overview": "概览",
       "trail": "轨迹"
@@ -56,6 +58,7 @@
       "noSaved": "暂无已保存路径。"
     },
     "graph": {
+      "noResults": "没有匹配的节点",
       "loading": "正在检索并校验实现链路图...",
       "emptyTitle": "实现链路图谱",
       "emptyDesc": "在上方输入自然语言源码问题或选择符号，生成带源码证据的实现链路图。",
@@ -101,11 +104,31 @@
       "evidence": "证据"
     },
     "qa": {
+      "chooseModel": "追踪和问答模型",
+      "followHost": "跟随 DSH",
+      "reloadModels": "刷新模型列表",
+      "symbols": "个符号",
+      "edges": "条关系",
+      "path": "模型选择的调用链",
+      "calls": "关联调用",
+      "repository": "整个仓库",
+      "explain": "解释选中代码的作用、上下游调用和关键位置",
       "traceSummary": "链路总结",
       "filesRead": "文件已读取",
       "placeholder": "针对选中代码、上下游调用或数据流提问...",
       "askBtn": "发送提问",
-      "thinking": "分析中..."
+      "thinking": "分析中...",
+      "model": "模型解释",
+      "static": "静态分析",
+      "reason": {
+        "unavailable": "宿主模型不可用",
+        "timeout": "模型超时",
+        "transport": "DeepSeek 连接失败，请检查网络与宿主代理",
+        "empty": "未收到文本",
+        "failed": "模型调用失败",
+        "invalid_evidence": "引用校验失败",
+        "no_match": "没有匹配的源码入口"
+      }
     },
     "annotations": {
       "title": "行级批注",

@@ -28,7 +28,7 @@
 
 | Asset | Purpose | Preview |
 |---|---|---|
-| **Formal Logo (Optical SVG)** | Continuous Labyrinth **C** monogram + clue trail (`16px`–`512px`, light/dark legible, zero text/robots) | ![Clew Icon](assets/brand/clew-icon.svg) |
+| **Formal Logo (Optical SVG)** | Folded ribbon **C** with a terminal chevron and orange endpoint (`16px`–`512px`, light/dark legible, zero text/robots) | ![Clew Icon](assets/brand/clew-icon.svg) |
 | **Transparent PNG Matrix** | Raster exports (`16, 24, 32, 64, 128, 256, 512` px) verified on `#FFFFFF` / `#F8F7F4` / `#181B21` / `#111317` | `assets/brand/clew-icon-{16..512}.png` |
 | **Project Mascot** | Pathfinder Forest Fox holding a yarn clew over an unfolded trail map (README & welcome pages only) | ![Clew Mascot](assets/brand/clew-mascot.png) |
 | **Brand Concept Archive** | 3 GPT Image formal logo concepts + 2 mascot concepts | `assets/brand/concepts/{logo-concept-1..3,mascot-concept-1..2}.png` |
@@ -121,3 +121,7 @@ Every data-backed panel must explicitly render:
 - `No Results` (empty search / zero references with recovery hints)
 - `Error / Cancelled` (explicit reason + Retry action)
 - Full keyboard support (`Cmd/Ctrl+P`, `Cmd/Ctrl+Shift+F`, `Alt+Left/Right` history, `Esc` dismiss, `Tab` focus rings).
+
+## Explorer and analysis panels
+
+The repository explorer uses 26 px rows with 16 px indentation guides. Directory chevrons indicate expansion and file marks distinguish languages. A left accent and tinted row identify the open file. Filter matches retain their ancestors. The right composer groups the selection, question, model picker and submit action. Ctrl/Cmd+Enter submits a question. The file palette reserves the right column for paths.

@@ -286,7 +286,26 @@ export const TraceEdgeSchema = z.object({
 });
 export type TraceEdge = z.infer<typeof TraceEdgeSchema>;
 
+export const AnalysisReasonSchema = z.enum([
+  'unavailable', 'timeout', 'transport', 'empty', 'failed', 'invalid_evidence', 'no_match',
+]);
+export type AnalysisReason = z.infer<typeof AnalysisReasonSchema>;
+
+export const ModelRouteSchema = z.object({
+  provider: z.string().min(1).max(256),
+  model: z.string().min(1).max(256),
+}).strict();
+export type ModelRoute = z.infer<typeof ModelRouteSchema>;
+export const ModelCatalogSchema = z.object({
+  current: ModelRouteSchema.optional(),
+  options: z.array(ModelRouteSchema.extend({ name: z.string() })),
+});
+export type ModelCatalog = z.infer<typeof ModelCatalogSchema>;
+
 export const TraceGraphSchema = z.object({
+  modelRoute: ModelRouteSchema.optional(),
+  pathEdgeIds: z.array(z.string()).default([]),
+  retrievalTerms: z.array(z.string()).default([]),
   traceId: z.string(),
   repoId: z.string(),
   goal: z.string(),
@@ -310,6 +329,7 @@ export const TraceGraphSchema = z.object({
     estimatedTokens: z.number().int().nonnegative(),
     trimmedItems: z.number().int().nonnegative(),
     agentEnhanced: z.boolean(),
+    fallbackReason: AnalysisReasonSchema.optional(),
   }),
 });
 export type TraceGraph = z.infer<typeof TraceGraphSchema>;

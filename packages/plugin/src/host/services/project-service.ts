@@ -5,6 +5,8 @@ import { basename, join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import {
   CLEW_ERROR_CODES,
+  resolveSafeRepoPath,
+  toRepoRelativePath,
   ClewError,
   type DefinitionResult,
   type FileTreeNode,
@@ -83,10 +85,17 @@ export class ProjectService {
       const repoName = basename(url).replace(/\.git$/, '') || 'repo';
       rootPath = join(this.cloneRoot, `${repoName}-${slug}`);
       await mkdir(this.cloneRoot, { recursive: true });
-      try {
-        await stat(join(rootPath, '.git'));
-        await execFileAsync('git', ['-C', rootPath, 'fetch', '--depth', '1', 'origin']);
-      } catch {
+      const existing = await stat(join(rootPath, '.git')).catch((error: NodeJS.ErrnoException) => {
+        if (error.code === 'ENOENT') return null;
+        throw error;
+      });
+      if (existing) {
+        const gitArgs = ['-C', rootPath, '-c', 'core.hooksPath=/dev/null'];
+        const { stdout } = await execFileAsync('git', [...gitArgs, 'status', '--porcelain']);
+        if (stdout.trim()) throw new Error('Cannot refresh a managed clone with local changes.');
+        await execFileAsync('git', [...gitArgs, 'fetch', 'origin']);
+        await execFileAsync('git', [...gitArgs, 'merge', '--ff-only', '@{upstream}']);
+      } else {
         // Clone shallowly with hooks disabled (never execute target repo scripts)
         await execFileAsync('git', [
           'clone',
@@ -102,7 +111,10 @@ export class ProjectService {
       rootPath = resolve(input.location.trim());
       const st = await stat(rootPath).catch(() => null);
       if (!st?.isDirectory()) {
-        throw new ClewError(CLEW_ERROR_CODES.NOT_FOUND, `Local directory does not exist: ${rootPath}`);
+        throw new ClewError(
+          CLEW_ERROR_CODES.NOT_FOUND,
+          `Local directory does not exist: ${rootPath}`,
+        );
       }
     }
 
@@ -127,17 +139,21 @@ export class ProjectService {
     await this.repoTable.put(repoId, initial);
     this.jobs.log('info', `Indexing repository ${repoName} (${rootPath})`);
 
-    const { jobId, result } = await this.jobs.runJob(repoId, 'index', async ({ signal, update }) => {
-      const index = await buildRepositoryIndex(rootPath, {
-        cacheDir: this.cacheDir,
-        signal,
-        onProgress: (stage, processed, total) => {
-          update(stage, processed, total);
-        },
-      });
-      const overview = buildRepoOverview(repoId, repoName, index);
-      return { index, overview };
-    });
+    const { jobId, result } = await this.jobs.runJob(
+      repoId,
+      'index',
+      async ({ signal, update }) => {
+        const index = await buildRepositoryIndex(rootPath, {
+          cacheDir: this.cacheDir,
+          signal,
+          onProgress: (stage, processed, total) => {
+            update(stage, processed, total);
+          },
+        });
+        const overview = buildRepoOverview(repoId, repoName, index);
+        return { index, overview };
+      },
+    );
 
     this.indices.set(repoId, result.index);
     this.trees.set(repoId, result.index.tree);
@@ -195,6 +211,19 @@ export class ProjectService {
     return index.tree;
   }
 
+  async assertIndexed(index: RepositoryIndex, file: string) {
+    const path = resolveSafeRepoPath(index.repoRoot, file);
+    const relative = toRepoRelativePath(index.repoRoot, path);
+    const indexed = index.files.find((entry) => entry.path === relative);
+    const current = await stat(path);
+    if (!indexed || indexed.sizeBytes !== current.size || indexed.mtimeMs !== current.mtimeMs) {
+      throw new ClewError(
+        CLEW_ERROR_CODES.INVALID_INPUT,
+        'File differs from index. Reimport the repository.',
+      );
+    }
+  }
+
   async readFile(
     repoId: string,
     file: string,
@@ -202,6 +231,7 @@ export class ProjectService {
     endLine = 400,
   ): Promise<FileSpanResult & { outline: OutlineNode[] }> {
     const index = await this.ensureIndex(repoId);
+    await this.assertIndexed(index, file);
     const span = await readFileSpan(index.repoRoot, file, startLine, endLine);
     const outline = index.outlineByFile.get(span.path) ?? [];
     return { ...span, outline };
@@ -272,6 +302,7 @@ export class ProjectService {
   async clearCache(): Promise<void> {
     await clearCacheDirectory(this.cacheDir);
     this.indices.clear();
+    this.trees.clear();
     this.overviews.clear();
     this.jobs.log('info', 'Cleared local symbol & AST disk cache');
   }

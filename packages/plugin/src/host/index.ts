@@ -12,6 +12,7 @@ import {
   DiagnosticsSnapshotSchema,
   ExplorationStepSchema,
   FileStatusRecordSchema,
+  ModelRouteSchema,
   HealthCheckRequestSchema,
   HealthCheckResponseSchema,
   ReadingPathRecordSchema,
@@ -25,6 +26,7 @@ import { AnnotationService } from './services/annotation-service.js';
 import { ClewEventBus } from './services/event-bus.js';
 import { JobQueueService } from './services/job-queue.js';
 import { ProjectService } from './services/project-service.js';
+import { ModelCatalogService } from './services/model-catalog.js';
 import { TraceService } from './services/trace-service.js';
 import { CLEW_RUNTIME_SKILLS } from './skills/runtime-skills.js';
 import { buildClewToolDefinitions } from './tools/clew-tools.js';
@@ -98,11 +100,15 @@ export async function apply(ctx: DshHostContext): Promise<void> {
     },
   });
 
-  ctx.effect(() => () => {
-    void domain.close();
-  }, 'clew:storage-domain');
+  ctx.effect(
+    () => () => {
+      void domain.close();
+    },
+    'clew:storage-domain',
+  );
 
-  let liveAgents: DshHostContext['agents'] | undefined = ctx.get<DshHostContext['agents']>('agents');
+  let liveAgents: DshHostContext['agents'] | undefined =
+    ctx.get<DshHostContext['agents']>('agents');
   ctx.inject(['agents'], (agentCtx) => {
     liveAgents = agentCtx.agents ?? agentCtx.get<DshHostContext['agents']>('agents');
     return () => {
@@ -117,7 +123,8 @@ export async function apply(ctx: DshHostContext): Promise<void> {
   const bus = new ClewEventBus();
   const jobs = new JobQueueService(bus);
   const projects = new ProjectService(domain.table('repos'), cacheDir, cloneRoot, jobs);
-  const traces = new TraceService(() => liveAgents, projects, jobs, bus);
+  const models = new ModelCatalogService(ctx);
+  const traces = new TraceService(() => liveAgents, projects, jobs, bus, models);
   const annotations = new AnnotationService(
     domain.table('annotations'),
     domain.table('paths'),
@@ -294,11 +301,19 @@ export async function apply(ctx: DshHostContext): Promise<void> {
         return rpcOk({ hits: await projects.textSearch(parsed.repoId, parsed) });
       }
 
+      case 'models/list': {
+        z.object({})
+          .strict()
+          .parse(payload ?? {});
+        return rpcOk(await models.list());
+      }
+
       case 'trace/run': {
         const parsed = z
           .object({
+            modelRoute: ModelRouteSchema.optional(),
             repoId: z.string().min(1),
-            goal: z.string().min(1),
+            goal: z.string().trim().min(1).max(4000),
             focusSymbolId: z.string().optional(),
             maxTokens: z.number().int().positive().max(16000).optional(),
           })
@@ -309,13 +324,16 @@ export async function apply(ctx: DshHostContext): Promise<void> {
       case 'qa/ask': {
         const parsed = z
           .object({
+            modelRoute: ModelRouteSchema.optional(),
             repoId: z.string().min(1),
-            question: z.string().min(1),
+            question: z.string().trim().min(1).max(4000),
+            history: z.array(z.string().max(1200)).max(3).optional(),
             file: z.string().min(1),
             startLine: z.number().int().positive(),
             endLine: z.number().int().positive(),
             goal: z.string().optional(),
           })
+          .refine((v) => v.endLine >= v.startLine && v.endLine - v.startLine < 1000)
           .parse(payload);
         return rpcOk(await traces.askContextualQuestion(parsed));
       }
@@ -361,7 +379,9 @@ export async function apply(ctx: DshHostContext): Promise<void> {
       }
 
       case 'annotations/revalidate': {
-        const parsed = z.object({ repoId: z.string().min(1), file: z.string().min(1) }).parse(payload);
+        const parsed = z
+          .object({ repoId: z.string().min(1), file: z.string().min(1) })
+          .parse(payload);
         return rpcOk({
           annotations: await annotations.revalidateAnchors(parsed.repoId, parsed.file),
         });

@@ -133,3 +133,7 @@ stateDiagram-v2
 ### Storage Split Summary
 - **`ctx.storageDomain` (Durable User State)**: Imported repo metadata, saved reading paths, exploration trails, line annotations (with anchor commit/hash), user settings, and compact trace history.
 - **Disposable Local Disk Cache (`$DSH_HOME/cache/clew/`)**: Per-file parsed symbol tables, import graphs, and AST line maps keyed by `(repoRoot, gitHead, dirtyFingerprint, parserVersion)`. Automatically invalidated via `git diff --name-status` and safely rebuilt on miss or corruption.
+
+## Intelligent reading workflow
+
+See [AI reading design](AI-READING.md) for retrieval planning, evidence validation and the shared Q&A graph.

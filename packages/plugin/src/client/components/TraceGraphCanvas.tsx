@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { EdgeConfidence, TraceGraph, TraceNode } from '@clew/shared/contracts';
+import { useGraphCamera } from '../hooks/useGraphCamera.js';
 import { useGraphLayout } from '../hooks/useGraphLayout.js';
 
 interface TraceGraphCanvasProps {
@@ -7,6 +8,7 @@ interface TraceGraphCanvasProps {
   trace: TraceGraph | null;
   selectedNodeId: string | null;
   onSelectNode: (node: TraceNode) => void;
+  onJump: (file: string, line: number) => void;
   isLoading: boolean;
 }
 
@@ -26,12 +28,10 @@ export function TraceGraphCanvas({
   trace,
   selectedNodeId,
   onSelectNode,
+  onJump,
   isLoading,
 }: TraceGraphCanvasProps) {
   const [filterQuery, setFilterQuery] = useState('');
-  const [zoom, setZoom] = useState(1);
-  const [pan, setPan] = useState({ x: 0, y: 0 });
-  const [dragging, setDragging] = useState<{ startX: number; startY: number; origX: number; origY: number } | null>(null);
   const [visibleConfidences, setVisibleConfidences] = useState<Set<EdgeConfidence>>(
     () =>
       new Set([
@@ -80,6 +80,12 @@ export function TraceGraphCanvas({
 
   const layout = useGraphLayout(filteredNodes, filteredEdges);
 
+  const { camera, fit, scale, bindings } = useGraphCamera(
+    layout.width,
+    layout.height,
+    trace?.traceId,
+  );
+  const { zoom } = camera;
   const toggleConfidence = (c: EdgeConfidence) => {
     setVisibleConfidences((prev) => {
       const next = new Set(prev);
@@ -117,25 +123,34 @@ export function TraceGraphCanvas({
           placeholder={t('ui.graph.filterPlaceholder')}
         />
         <div className="clew-confidence-filters">
-          {(['source_verified_call', 'static_dependency', 'inferred_dynamic', 'dataflow', 'unverified'] as const).map(
-            (conf) => (
+          {(
+            [
+              'source_verified_call',
+              'static_dependency',
+              'inferred_dynamic',
+              'dataflow',
+              'unverified',
+            ] as const
+          )
+            .filter((conf) => trace.edges.some((e) => e.confidence === conf))
+            .map((conf) => (
               <button
                 key={conf}
                 type="button"
                 className={`clew-conf-chip ${visibleConfidences.has(conf) ? 'active' : ''}`}
+                aria-pressed={visibleConfidences.has(conf)}
                 onClick={() => toggleConfidence(conf)}
               >
                 <span className="clew-conf-dot" style={{ background: CONFIDENCE_COLORS[conf] }} />
                 {t(`ui.confidence.${conf}`)}
               </button>
-            ),
-          )}
+            ))}
         </div>
         <div className="clew-zoom-controls">
           <button
             type="button"
             className="clew-btn-xs"
-            onClick={() => setZoom((z) => Math.max(0.45, z - 0.15))}
+            onClick={() => scale(0.8)}
             aria-label="Zoom out"
             title="Zoom out"
           >
@@ -145,7 +160,7 @@ export function TraceGraphCanvas({
           <button
             type="button"
             className="clew-btn-xs"
-            onClick={() => setZoom((z) => Math.min(2, z + 0.15))}
+            onClick={() => scale(1.25)}
             aria-label="Zoom in"
             title="Zoom in"
           >
@@ -154,10 +169,7 @@ export function TraceGraphCanvas({
           <button
             type="button"
             className="clew-btn-xs"
-            onClick={() => {
-              setZoom(1);
-              setPan({ x: 0, y: 0 });
-            }}
+            onClick={fit}
             aria-label={t('ui.graph.reset')}
           >
             {t('ui.graph.reset')}
@@ -165,26 +177,12 @@ export function TraceGraphCanvas({
         </div>
       </div>
 
-      <div
-        className="clew-graph-viewport"
-        onMouseDown={(e) => {
-          if ((e.target as HTMLElement).closest('[data-node-id]')) return;
-          setDragging({ startX: e.clientX, startY: e.clientY, origX: pan.x, origY: pan.y });
-        }}
-        onMouseMove={(e) => {
-          if (!dragging) return;
-          setPan({
-            x: dragging.origX + (e.clientX - dragging.startX),
-            y: dragging.origY + (e.clientY - dragging.startY),
-          });
-        }}
-        onMouseUp={() => setDragging(null)}
-        onMouseLeave={() => setDragging(null)}
-      >
+      <div className="clew-graph-viewport" {...bindings}>
+        {!filteredNodes.length && <div className="clew-graph-empty">{t('ui.graph.noResults')}</div>}
         <svg
           width="100%"
           height="100%"
-          viewBox={`0 0 ${layout.width} ${layout.height}`}
+
           className="clew-graph-svg"
         >
           <defs>
@@ -200,13 +198,22 @@ export function TraceGraphCanvas({
             </marker>
           </defs>
 
-          <g transform={`translate(${pan.x}, ${pan.y}) scale(${zoom})`}>
+          <g transform={`translate(${camera.x}, ${camera.y}) scale(${zoom})`}>
             {filteredEdges.map((edge) => {
               const pts = layout.edgeRoutes[edge.id];
               if (!pts || pts.length < 2) return null;
               const d = pts.map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ');
-              const mid = pts[Math.floor(pts.length / 2)]!;
+              const i = Math.floor(pts.length / 2);
+              const mid = {
+                x: (pts[i - 1]!.x + pts[i]!.x) / 2,
+                y: (pts[i - 1]!.y + pts[i]!.y) / 2,
+              };
+              const onPath = trace.pathEdgeIds.includes(edge.id);
+              const jump = () => {
+                if (edge.file && edge.line) onJump(edge.file, edge.line);
+              };
               const highlighted =
+                onPath ||
                 !selectedNodeId ||
                 edge.source === selectedNodeId ||
                 edge.target === selectedNodeId;
@@ -217,13 +224,32 @@ export function TraceGraphCanvas({
                     d={d}
                     fill="none"
                     stroke={CONFIDENCE_COLORS[edge.confidence]}
-                    strokeWidth={highlighted ? 1.8 : 1.2}
+                    strokeWidth={onPath ? 3.5 : highlighted ? 1.8 : 1.2}
                     strokeDasharray={edge.confidence === 'inferred_dynamic' ? '5 4' : undefined}
                     markerEnd="url(#clew-arrow)"
                   />
-                  {edge.line && (
-                    <g transform={`translate(${mid.x}, ${mid.y - 10})`}>
-                      <rect x="-22" y="-9" width="44" height="18" rx="4" className="clew-edge-badge-bg" />
+                  {edge.file && edge.line && (
+                    <g
+                      role="button"
+                      tabIndex={0}
+                      style={{ cursor: 'pointer' }}
+                      onClick={jump}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') jump();
+                      }}
+                      transform={`translate(${mid.x}, ${mid.y})`}
+                    >
+                      <title>
+                        {edge.file}:{edge.line} · {t('ui.confidence.' + edge.confidence)}
+                      </title>
+                      <rect
+                        x="-22"
+                        y="-9"
+                        width="44"
+                        height="18"
+                        rx="4"
+                        className="clew-edge-badge-bg"
+                      />
                       <text textAnchor="middle" y="3" className="clew-edge-badge-text">
                         :{edge.line}
                       </text>
@@ -242,11 +268,19 @@ export function TraceGraphCanvas({
                 <g
                   key={node.id}
                   data-node-id={node.id}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') onSelectNode(node);
+                  }}
                   transform={`translate(${pos.x}, ${pos.y})`}
                   opacity={isRelated ? 1 : 0.38}
                   style={{ cursor: 'pointer' }}
                   onClick={() => onSelectNode(node)}
                 >
+                  <title>
+                    {node.qualifiedName} · {node.file}:{node.startLine}
+                  </title>
                   <rect
                     width={NODE_W}
                     height={NODE_H}
@@ -254,16 +288,18 @@ export function TraceGraphCanvas({
                     className={`clew-node-box ${isSelected ? 'selected' : ''} ${node.role === 'entry' ? 'entry' : ''}`}
                   />
                   <text x="12" y="23" className="clew-node-title">
-                    {node.label.slice(0, 24)}
+                    {node.label.length > 23 ? node.label.slice(0, 22) + '…' : node.label}
                   </text>
-                  <text x="12" y="42" className="clew-node-meta">
+                  <text x="12" y="46" className="clew-node-meta">
                     {node.file.slice(-26)}:{node.startLine}
                   </text>
                   <circle
                     cx={NODE_W - 14}
                     cy={18}
                     r={4}
-                    fill={node.verified ? '#2DD4BF' : '#F59E0B'}
+                    fill={
+                      node.verified ? 'var(--clew-accent-verified)' : 'var(--clew-accent-inferred)'
+                    }
                   />
                 </g>
               );

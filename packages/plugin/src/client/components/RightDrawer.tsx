@@ -1,7 +1,10 @@
+import { ModelPicker } from './ModelPicker.js';
+import { CallPath } from './CallPath.js';
 import { useState } from 'react';
 import type {
   AnnotationRecord,
   LineCommitInfo,
+  ModelRoute,
   ReferenceHit,
   TraceGraph,
   TraceNode,
@@ -13,17 +16,19 @@ export type RightTab = 'qa' | 'annotations' | 'evidence';
 export interface QaExchange {
   id: string;
   question: string;
-  answer: string;
+  trace: TraceGraph;
   file: string;
   startLine: number;
   endLine: number;
-  citations: Array<{ file: string; line: number; symbolName?: string; verified: boolean }>;
-  agentEnhanced: boolean;
 }
 
 interface RightDrawerProps {
   t: (key: string) => string;
   activeTab: RightTab;
+  modelRoute?: ModelRoute;
+  onModelChange: (route?: ModelRoute) => void;
+  context: string;
+  onRestore: (item: QaExchange) => void;
   onTabChange: (tab: RightTab) => void;
   trace: TraceGraph | null;
   selectedNode: TraceNode | null;
@@ -49,6 +54,10 @@ interface RightDrawerProps {
 export function RightDrawer({
   t,
   activeTab,
+  context,
+  modelRoute,
+  onModelChange,
+  onRestore,
   onTabChange,
   trace,
   selectedNode,
@@ -72,6 +81,7 @@ export function RightDrawer({
   const [annBody, setAnnBody] = useState('');
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
 
+  const current = qaHistory.find((q) => q.trace.traceId === trace?.traceId);
   return (
     <aside className="clew-right-drawer" aria-label={t('ui.rightDrawerLabel')}>
       <div className="clew-tab-strip">
@@ -92,8 +102,8 @@ export function RightDrawer({
       <div className={`clew-rail-body ${activeTab === 'qa' ? 'clew-rail-qa' : ''}`}>
         {activeTab === 'qa' && (
           <div className="clew-qa-pane" data-testid="clew-qa-pane">
-            <div className="clew-qa-scroll">
-              {selectedNode && (
+            <div className="clew-qa-scroll" key={trace?.traceId}>
+              {selectedNode && !current && (
                 <div className="clew-mini-card">
                   <div className="clew-section-header">
                     <span className="clew-mono clew-item-title">{selectedNode.qualifiedName}</span>
@@ -110,57 +120,74 @@ export function RightDrawer({
 
               {trace && (
                 <div className="clew-mini-card" data-testid="clew-trace-narrative">
-                  <div className="clew-section-title">{t('ui.qa.traceSummary')}</div>
-                  <div className="clew-prose">
-                    <SimpleMarkdown text={trace.narrative} />
-                  </div>
-                  <div className="clew-pill-wrap">
-                    {trace.citations.map((cit, idx) => (
-                      <button
-                        key={`${cit.file}:${cit.line}:${idx}`}
-                        type="button"
-                        className={`clew-citation-pill ${cit.verified ? 'verified' : ''}`}
-                        onClick={() => onOpenCitation(cit.file, cit.line, cit.symbolName)}
-                        data-testid="clew-citation-pill"
-                      >
-                        {cit.verified ? '✓ ' : '? '}
-                        {cit.file.split('/').pop()}:{cit.line}
-                      </button>
-                    ))}
+                  <div data-testid={current ? 'clew-qa-item' : undefined}>
+                    <div className="clew-section-title">{current?.question ?? trace.goal}</div>
+                    <div className="clew-analysis-mode">
+                      {t(trace.telemetry.agentEnhanced ? 'ui.qa.model' : 'ui.qa.static')}
+                      {trace.telemetry.agentEnhanced &&
+                        trace.modelRoute &&
+                        ' · ' + trace.modelRoute.model}{' '}
+                      {trace.telemetry.fallbackReason &&
+                        t(`ui.qa.reason.${trace.telemetry.fallbackReason}`)}
+                    </div>
+                    {trace.retrievalTerms.length > 0 && (
+                      <div className="clew-item-sub">{trace.retrievalTerms.join(' · ')}</div>
+                    )}
+                    <div className="clew-prose">
+                      {trace.telemetry.agentEnhanced ? (
+                        <SimpleMarkdown text={trace.narrative} />
+                      ) : trace.nodes.length ? (
+                        <div className="clew-item-sub">
+                          {trace.nodes.length} {t('ui.qa.symbols')} · {trace.edges.length}{' '}
+                          {t('ui.qa.edges')}
+                        </div>
+                      ) : (
+                        t('ui.qa.reason.no_match')
+                      )}
+                    </div>
+                    <div className="clew-pill-wrap">
+                      {trace.citations.map((cit, idx) => (
+                        <button
+                          key={`${cit.file}:${cit.line}:${idx}`}
+                          type="button"
+                          className={`clew-citation-pill ${cit.verified ? 'verified' : ''}`}
+                          onClick={() => onOpenCitation(cit.file, cit.line, cit.symbolName)}
+                          title={cit.file}
+                          data-testid="clew-citation-pill"
+                        >
+                          {cit.verified ? '✓ ' : '? '}
+                          {cit.file.split('/').pop()}:{cit.line}
+                        </button>
+                      ))}
+                    </div>
+                    <CallPath trace={trace} t={t} jump={onOpenCitation} />
                   </div>
                   <div className="clew-telemetry-line">
-                    {trace.telemetry.filesRead} {t('ui.qa.filesRead')} · ~{trace.telemetry.estimatedTokens} tok ·{' '}
+                    {trace.telemetry.filesRead} {t('ui.qa.filesRead')} · ~
+                    {trace.telemetry.estimatedTokens} tok ·{' '}
                     {trace.telemetry.cacheHit ? 'cache hit' : `${trace.telemetry.durationMs}ms`}
                   </div>
                 </div>
               )}
 
               <div className="clew-qa-thread">
-                {qaHistory.map((item) => (
-                  <div key={item.id} className="clew-mini-card" data-testid="clew-qa-item">
-                    <div className="clew-qa-q">
-                      <span className="clew-mono">
-                        {item.file.split('/').pop()}:{item.startLine}–{item.endLine}
-                      </span>
-                      <div>{item.question}</div>
-                    </div>
-                    <div className="clew-prose">
-                      <SimpleMarkdown text={item.answer} />
-                    </div>
-                    <div className="clew-pill-wrap">
-                      {item.citations.map((c, idx) => (
-                        <button
-                          key={`${c.file}:${c.line}:${idx}`}
-                          type="button"
-                          className={`clew-citation-pill ${c.verified ? 'verified' : ''}`}
-                          onClick={() => onOpenCitation(c.file, c.line, c.symbolName)}
-                        >
-                          {c.file.split('/').pop()}:{c.line}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                ))}
+                {qaHistory
+                  .filter((q) => q !== current)
+                  .slice()
+                  .reverse()
+                  .map((item) => (
+                    <button
+                      type="button"
+                      className="clew-list-item-btn"
+                      key={item.id}
+                      onClick={() => onRestore(item)}
+                    >
+                      <div className="clew-item-sub">
+                        {item.file}:{item.startLine}–{item.endLine}
+                      </div>
+                      {item.question}
+                    </button>
+                  ))}
               </div>
             </div>
 
@@ -174,7 +201,17 @@ export function RightDrawer({
                 }
               }}
             >
+              <div className="clew-item-sub clew-mono" title={context}>
+                {context}
+              </div>
               <textarea
+                maxLength={4000}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && !e.nativeEvent.isComposing) {
+                    e.preventDefault();
+                    if (!qaLoading) e.currentTarget.form?.requestSubmit();
+                  }
+                }}
                 className="clew-textarea"
                 rows={2}
                 value={questionInput}
@@ -182,14 +219,22 @@ export function RightDrawer({
                 placeholder={t('ui.qa.placeholder')}
                 data-testid="clew-qa-input"
               />
-              <button
-                type="submit"
-                className="clew-btn clew-btn-primary"
-                disabled={qaLoading || !questionInput.trim()}
-                data-testid="clew-qa-submit"
-              >
-                {qaLoading ? t('ui.qa.thinking') : t('ui.qa.askBtn')}
-              </button>
+              <div className="clew-composer-controls">
+                <ModelPicker
+                  t={t}
+                  selected={modelRoute}
+                  onChange={onModelChange}
+                  disabled={qaLoading}
+                />
+                <button
+                  type="submit"
+                  className="clew-btn clew-btn-primary"
+                  disabled={qaLoading || !questionInput.trim()}
+                  data-testid="clew-qa-submit"
+                >
+                  {qaLoading ? t('ui.qa.thinking') : t('ui.qa.askBtn')}
+                </button>
+              </div>
             </form>
           </div>
         )}
@@ -198,11 +243,7 @@ export function RightDrawer({
           <div className="clew-ann-pane" data-testid="clew-annotations-pane">
             <div className="clew-section-header">
               <span className="clew-section-title">{t('ui.annotations.title')}</span>
-              <button
-                type="button"
-                className="clew-text-btn"
-                onClick={onRevalidateAnnotations}
-              >
+              <button type="button" className="clew-text-btn" onClick={onRevalidateAnnotations}>
                 {t('ui.annotations.revalidate')}
               </button>
             </div>
@@ -258,7 +299,13 @@ export function RightDrawer({
               <p className="clew-empty-hint">{t('ui.annotations.empty')}</p>
             ) : (
               annotations.map((ann) => (
-                <div key={ann.id} className="clew-mini-card" data-testid="clew-annotation-card">
+                <div
+                  id={'clew-note-' + ann.id}
+                  tabIndex={-1}
+                  key={ann.id}
+                  className="clew-mini-card clew-note"
+                  data-testid="clew-annotation-card"
+                >
                   <div className="clew-section-header">
                     <button
                       type="button"
@@ -286,7 +333,9 @@ export function RightDrawer({
                         })
                       }
                     >
-                      {ann.status === 'resolved' ? t('ui.annotations.reopen') : t('ui.annotations.resolve')}
+                      {ann.status === 'resolved'
+                        ? t('ui.annotations.reopen')
+                        : t('ui.annotations.resolve')}
                     </button>
                     <button
                       type="button"

@@ -8,13 +8,79 @@ export interface CodeToken {
 }
 
 const COMMON_KEYWORDS = new Set([
-  'async', 'await', 'break', 'case', 'catch', 'class', 'const', 'continue', 'def', 'default',
-  'defer', 'do', 'else', 'elif', 'enum', 'except', 'export', 'extends', 'false', 'finally',
-  'fn', 'for', 'from', 'func', 'function', 'go', 'if', 'impl', 'import', 'in', 'include',
-  'interface', 'is', 'let', 'loop', 'match', 'mod', 'mut', 'namespace', 'new', 'nil', 'none',
-  'None', 'null', 'package', 'pass', 'private', 'pub', 'public', 'raise', 'range', 'return',
-  'select', 'self', 'Self', 'static', 'struct', 'switch', 'throw', 'trait', 'true', 'True',
-  'False', 'try', 'type', 'typedef', 'unsafe', 'use', 'using', 'var', 'void', 'while', 'with',
+  'async',
+  'await',
+  'break',
+  'case',
+  'catch',
+  'class',
+  'const',
+  'continue',
+  'def',
+  'default',
+  'defer',
+  'do',
+  'else',
+  'elif',
+  'enum',
+  'except',
+  'export',
+  'extends',
+  'false',
+  'finally',
+  'fn',
+  'for',
+  'from',
+  'func',
+  'function',
+  'go',
+  'if',
+  'impl',
+  'import',
+  'in',
+  'include',
+  'interface',
+  'is',
+  'let',
+  'loop',
+  'match',
+  'mod',
+  'mut',
+  'namespace',
+  'new',
+  'nil',
+  'none',
+  'None',
+  'null',
+  'package',
+  'pass',
+  'private',
+  'pub',
+  'public',
+  'raise',
+  'range',
+  'return',
+  'select',
+  'self',
+  'Self',
+  'static',
+  'struct',
+  'switch',
+  'throw',
+  'trait',
+  'true',
+  'True',
+  'False',
+  'try',
+  'type',
+  'typedef',
+  'unsafe',
+  'use',
+  'using',
+  'var',
+  'void',
+  'while',
+  'with',
   'yield',
 ]);
 
@@ -46,7 +112,15 @@ export function tokenizeCodeLine(line: string, language: SupportedLanguage): Cod
       push(line.slice(i), 'comment');
       break;
     }
-    if ((language === 'c' || language === 'cpp' || language === 'rust' || language === 'go' || language === 'typescript' || language === 'javascript') && line.startsWith('/*', i)) {
+    if (
+      (language === 'c' ||
+        language === 'cpp' ||
+        language === 'rust' ||
+        language === 'go' ||
+        language === 'typescript' ||
+        language === 'javascript') &&
+      line.startsWith('/*', i)
+    ) {
       const end = line.indexOf('*/', i + 2);
       if (end === -1) {
         push(line.slice(i), 'comment');
@@ -108,4 +182,18 @@ export function tokenizeCodeLine(line: string, language: SupportedLanguage): Cod
   }
 
   return tokens;
+}
+
+/** Prefer the callee over declaration keywords and assignment targets. */
+export function navigationSymbol(line: string, language: SupportedLanguage) {
+  const tokens = tokenizeCodeLine(line, language);
+  return (
+    tokens.find((token) => token.kind === 'call' || token.kind === 'type')?.text ??
+    tokens
+      .filter((token) => token.kind === 'plain')
+      .map((token) => token.text)
+      .join(' ')
+      .match(/[A-Za-z_][A-Za-z0-9_]*/)?.[0] ??
+    ''
+  );
 }

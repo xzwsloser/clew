@@ -33,6 +33,8 @@
     "delete": "Delete",
     "noResults": "No matching results.",
     "left": {
+      "filter": "Filter files or paths",
+      "collapse": "Collapse all",
       "files": "Files",
       "overview": "Overview",
       "trail": "Trail"
@@ -56,6 +58,7 @@
       "noSaved": "No saved paths yet."
     },
     "graph": {
+      "noResults": "No matching nodes",
       "loading": "Retrieving & verifying trace graph...",
       "emptyTitle": "Implementation Trace Graph",
       "emptyDesc": "Enter a natural-language reading goal above or pick a symbol to generate a verified call & dependency graph.",
@@ -101,11 +104,31 @@
       "evidence": "Evidence"
     },
     "qa": {
+      "chooseModel": "Model for traces and questions",
+      "followHost": "Follow DSH",
+      "reloadModels": "Refresh models",
+      "symbols": "symbols",
+      "edges": "relations",
+      "path": "Model-selected path",
+      "calls": "Related calls",
+      "repository": "Entire repository",
+      "explain": "Explain the selection, its callers, callees and key locations.",
       "traceSummary": "Trace Summary",
       "filesRead": "files read",
       "placeholder": "Ask about the selected lines, callers, or dataflow...",
       "askBtn": "Ask Clew",
-      "thinking": "Analyzing..."
+      "thinking": "Analyzing...",
+      "model": "Model explanation",
+      "static": "Static analysis",
+      "reason": {
+        "unavailable": "Host agent unavailable",
+        "timeout": "Agent timed out",
+        "transport": "DeepSeek connection failed. Check network and host proxy.",
+        "empty": "No text returned",
+        "failed": "Agent failed",
+        "invalid_evidence": "Invalid source citations",
+        "no_match": "No matching entry point"
+      }
     },
     "annotations": {
       "title": "Line Annotations",

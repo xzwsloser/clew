@@ -1,3 +1,4 @@
+import brandMark from '../../../icon.svg';
 import type { JobState, RepoRecord } from '@clew/shared/contracts';
 
 export type CenterViewMode = 'split' | 'graph' | 'code';
@@ -23,24 +24,7 @@ interface TopBarProps {
 }
 
 export function ClewBrandMark({ size = 20 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 256 256" fill="none" aria-hidden="true">
-      <rect x="16" y="16" width="224" height="224" rx="54" fill="#1B4332" stroke="#2D6A4F" strokeWidth="4" />
-      <path
-        d="M174 180 C142 174 100 160 100 124 C100 98 122 86 144 92 C160 97 166 114 154 126"
-        stroke="#52B788"
-        strokeWidth="18"
-        strokeLinecap="round"
-      />
-      <path
-        d="M178 76 A72 72 0 1 0 178 180"
-        stroke="#F6F4EE"
-        strokeWidth="24"
-        strokeLinecap="round"
-      />
-      <circle cx="134" cy="126" r="16" fill="#E87A24" />
-    </svg>
-  );
+  return <img src={brandMark} width={size} height={size} alt="" aria-hidden="true" />;
 }
 
 export function TopBar({
@@ -98,7 +82,7 @@ export function TopBar({
           {repos.length === 0 && <option value="">{t('ui.noRepoOption')}</option>}
           {repos.map((r) => (
             <option key={r.id} value={r.id}>
-              {r.name} {r.git.branch ? `(${r.git.branch})` : ''}
+              {r.name} {r.git.branch} {r.git.headSha?.slice(0, 8)}
             </option>
           ))}
         </select>
