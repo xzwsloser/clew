@@ -1,3 +1,4 @@
+import { callGuide, repositoryGuide, type ReadingStop } from './reading-guide.js';
 import { selectionLabel, type SourceSelection } from './source-selection.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
@@ -167,7 +168,21 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
     });
   }, [ctx]);
 
+  const tour = useMemo(() => repositoryGuide(overview, tree), [overview, tree]);
+  const chain = useMemo(() => callGuide(trace), [trace]);
+  const [guideMode, setGuideMode] = useState<'repo' | 'calls' | null>(null);
+  const [guideStop, setGuideStop] = useState<ReadingStop | null>(null);
+  const showCalls = chain.length > 0 && guideMode !== 'repo';
+  const stops = showCalls ? chain : tour;
+  function openStop(stop: ReadingStop) {
+    setGuideStop(stop);
+    setRightOpen(true);
+    setRightTab('guide');
+    jumpToEvidence(stop.file, stop.line, stop.symbolName);
+  }
+  const workspaceRequest = useRef(0);
   const loadRepoWorkspace = useCallback(async (repoId: string) => {
+    const request = ++workspaceRequest.current;
     const [treeRes, ovRes, annRes, pathRes, statusRes] = await Promise.all([
       callClewRpc<{ tree: FileTreeNode }>('repo/tree', { repoId }),
       callClewRpc<{ overview: RepoOverview }>('repo/overview', { repoId }),
@@ -176,6 +191,7 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
       callClewRpc<{ statuses: FileStatusRecord[] }>('status/list', { repoId }),
     ]);
 
+    if (request !== workspaceRequest.current) return;
     if (treeRes.ok) setTree(treeRes.value.tree);
     if (ovRes.ok) setOverview(ovRes.value.overview);
     if (annRes.ok) setAnnotations(annRes.value.annotations);
@@ -231,6 +247,12 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
   const pendingPages = useRef(new Map<string, Promise<PageData | null>>());
   const analysisRequest = useRef(0);
   function resetReader() {
+    workspaceRequest.current++;
+    setTree(null);
+    setOverview(null);
+    setRightTab('qa');
+    setGuideMode(null);
+    setGuideStop(null);
     analysisRequest.current++;
     setDraftAnnRange(null);
     setGoalInput('');
@@ -434,6 +456,7 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
       }
       setRightOpen(true);
       setViewMode('split');
+      setGuideMode(null);
       setTrace(res.value.trace);
       const firstNode = res.value.trace.nodes[0] ?? null;
       setSelectedNode(firstNode);
@@ -571,6 +594,7 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
         return;
       }
       const next = res.value.trace;
+      setGuideMode(null);
       setTrace(next);
       setSelectedNode(next.nodes[0] ?? null);
       setViewMode('split');
@@ -784,6 +808,7 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
           {activeRepoId && (viewMode === 'split' || viewMode === 'code') && (
             <div className={viewMode === 'code' ? 'clew-center-full' : 'clew-center-bottom'}>
               <CodeReader
+                onStartGuide={stops.length ? () => openStop(stops[0]!) : undefined}
                 t={t}
                 tabs={tabs}
                 activeTab={activeTab}
@@ -871,6 +896,18 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
             />
             <div style={{ width: rightWidth, height: '100%', flexShrink: 0 }}>
               <RightDrawer
+                guide={{
+                  stops,
+                  calls: showCalls,
+                  activeFile,
+                  line: selectedRange?.start,
+                  currentStop: guideStop,
+                  open: openStop,
+                  onSwitch:
+                    chain.length && tour.length
+                      ? () => setGuideMode(showCalls ? 'repo' : 'calls')
+                      : undefined,
+                }}
                 composerRef={composerRef}
                 modelRoute={modelRoute}
                 onModelChange={setModelRoute}

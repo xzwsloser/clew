@@ -1,3 +1,4 @@
+import { NODE_WIDTH, NODE_HEIGHT } from '../trace-view.js';
 import { useEffect, useRef, useState } from 'react';
 import type { TraceEdge, TraceNode } from '@clew/shared/contracts';
 
@@ -7,9 +8,6 @@ export interface GraphLayoutResult {
   positions: Record<string, { x: number; y: number }>;
   edgeRoutes: Record<string, Array<{ x: number; y: number }>>;
 }
-
-const NODE_WIDTH = 212;
-const NODE_HEIGHT = 64;
 
 function computeFallbackLayout(nodes: TraceNode[], edges: TraceEdge[]): GraphLayoutResult {
   const depthMap = new Map<string, number>();
@@ -27,8 +25,9 @@ function computeFallbackLayout(nodes: TraceNode[], edges: TraceEdge[]): GraphLay
   }
 
   const columns = new Map<number, TraceNode[]>();
+  const depths = [...new Set(depthMap.values())].sort((a, b) => a - b);
   for (const n of nodes) {
-    const col = depthMap.get(n.id) ?? 0;
+    const col = depths.indexOf(depthMap.get(n.id) ?? 0);
     const list = columns.get(col) ?? [];
     list.push(n);
     columns.set(col, list);
@@ -42,8 +41,8 @@ function computeFallbackLayout(nodes: TraceNode[], edges: TraceEdge[]): GraphLay
     list.forEach((node, rowIdx) => {
       maxRow = Math.max(maxRow, rowIdx);
       positions[node.id] = {
-        x: 32 + col * (NODE_WIDTH + 68),
-        y: 32 + rowIdx * (NODE_HEIGHT + 28),
+        x: 12 + col * (NODE_WIDTH + 68),
+        y: 12 + rowIdx * (NODE_HEIGHT + 28),
       };
     });
   }
@@ -67,15 +66,17 @@ function computeFallbackLayout(nodes: TraceNode[], edges: TraceEdge[]): GraphLay
   }
 
   return {
-    width: Math.max(640, (maxCol + 1) * (NODE_WIDTH + 68) + 64),
-    height: Math.max(320, (maxRow + 1) * (NODE_HEIGHT + 28) + 64),
+    width: maxCol * (NODE_WIDTH + 68) + NODE_WIDTH + 24,
+    height: maxRow * (NODE_HEIGHT + 28) + NODE_HEIGHT + 24,
     positions,
     edgeRoutes,
   };
 }
 
 export function useGraphLayout(nodes: TraceNode[], edges: TraceEdge[]): GraphLayoutResult {
-  const [layout, setLayout] = useState<GraphLayoutResult>(() => computeFallbackLayout(nodes, edges));
+  const [layout, setLayout] = useState<GraphLayoutResult>(() =>
+    computeFallbackLayout(nodes, edges),
+  );
   const workerRef = useRef<Worker | null>(null);
   const reqIdRef = useRef(0);
 
@@ -89,7 +90,9 @@ export function useGraphLayout(nodes: TraceNode[], edges: TraceEdge[]): GraphLay
         workerRef.current = new Worker('/api/clew/elk-worker.js');
       }
       const worker = workerRef.current;
-      const onMessage = (evt: MessageEvent<{ requestId: number; ok: boolean } & GraphLayoutResult>) => {
+      const onMessage = (
+        evt: MessageEvent<{ requestId: number; ok: boolean } & GraphLayoutResult>,
+      ) => {
         if (evt.data.requestId !== reqId || !evt.data.ok) return;
         setLayout({
           width: evt.data.width,

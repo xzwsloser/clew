@@ -121,3 +121,11 @@ Every data-backed panel must explicitly render:
 ## Explorer and analysis panels
 
 The repository explorer uses 26 px rows with 16 px indentation guides. Directory chevrons indicate expansion and file marks distinguish languages. A left accent and tinted row identify the open file. Filter matches retain their ancestors. The right composer groups the selection, question, model picker and submit action. Ctrl/Cmd+Enter submits a question. The file palette reserves the right column for paths.
+
+## Reading a call graph
+
+Archify's [main-path and branch guidance](https://github.com/tt-a1i/archify) informed the distinction between a numbered route and parallel calls. [React Flow controls](https://reactflow.dev/api-reference/components/controls) informed the separation of viewport controls from graph scope. The implementation keeps the existing SVG and ELK worker.
+
+The top row controls the subgraph. The footer explains edge direction or the active call site and provides zoom controls. Attach source navigation to the entire link with a generous hit area. Keep neighboring branches visible until hover or focus. Number the model path only. Dash inferred and unverified edges. Workspace expansion temporarily hides other panels without unmounting them.
+
+The Guide tab pairs a compact ordered list with one observation prompt, editable question and glossary. Show the exact source file and line at each step. Position in the list describes the current location, not mastery.

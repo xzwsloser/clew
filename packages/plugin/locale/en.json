@@ -63,9 +63,23 @@
       "emptyTitle": "Implementation Trace Graph",
       "emptyDesc": "Enter a natural-language reading goal above or pick a symbol to generate a verified call & dependency graph.",
       "filterPlaceholder": "Filter nodes...",
-      "reset": "Reset",
+      "reset": "Fit view",
       "zoomIn": "Zoom in",
-      "zoomOut": "Zoom out"
+      "zoomOut": "Zoom out",
+      "title": "Call graph",
+      "all": "All",
+      "allHint": "Show all retrieved symbols and links",
+      "neighbors": "Neighbors",
+      "neighborsHint": "Direct callers and callees of the selected symbol",
+      "path": "Path",
+      "pathHint": "Numbers follow the model-selected path",
+      "filter": "Filter",
+      "guide": "Click a node for its definition or an arrow for evidence. Dashes indicate inferred or unverified links.",
+      "direction": "Caller → Callee · Click a link for source",
+      "noEdges": "No visible relationships",
+      "actual": "Actual size",
+      "expand": "Expand to workspace",
+      "restore": "Restore layout (Esc)"
     },
     "confidence": {
       "source_verified_call": "Verified",
@@ -111,7 +125,8 @@
     "right": {
       "qa": "Ask AI",
       "annotations": "Notes",
-      "evidence": "Evidence"
+      "evidence": "Evidence",
+      "guide": "Guide"
     },
     "qa": {
       "chooseModel": "Model for traces and questions",
@@ -270,7 +285,7 @@
       "start": "Start with a repository",
       "startBody": "Import a local directory or Git URL. After indexing, open files in the explorer. Use Find to search files, symbols or text.",
       "trace": "Follow a request",
-      "traceBody": "Ask “Where is the token checked after login?” at the top and choose Trace calls. Click a node for its definition or an edge for evidence. Scroll to zoom and drag the background to pan. Change layouts under View.",
+      "traceBody": "Ask “Where is the token checked after login?” at the top and choose Trace calls. Click a node for its definition or an edge for evidence. Scroll to zoom and drag the background to pan. Change layouts under View. Neighbors shows direct links. Path follows the numbered model selection. Dashed edges are inferred or unverified. Expand the graph at the top right and press Esc to restore.",
       "selection": "Ask about code",
       "selectionBody": "Drag across code for a precise selection, or click a line number and Shift-click another to select lines. Choose Ask about selection to write a question. Explain sends immediately. The model picker applies to tracing and questions.",
       "notes": "Take notes and navigate",
@@ -278,8 +293,47 @@
       "language": "Change language",
       "languageBody": "Switch languages at the top right. New questions and traces request answers in the selected language. Earlier answers and source stay unchanged.",
       "privacy": "Code and privacy",
-      "privacyBody": "Clew never edits source or runs imported scripts. Traces and questions may send relevant snippets to the selected model via DSH. Check inferred links against source."
+      "privacyBody": "Clew never edits source or runs imported scripts. Traces and questions may send relevant snippets to the selected model via DSH. Check inferred links against source.",
+      "guide": "First reading",
+      "guideBody": "Choose Start tour after import for project notes and possible entries. After tracing, open Guide to follow verified calls. Draft a question, edit it and send when ready."
     },
-    "edge": "Relationship"
+    "edge": "Relationship",
+    "guide": {
+      "start": "Repository tour",
+      "follow": "Follow a call",
+      "repo": "Repository",
+      "chain": "Calls",
+      "empty": "No suggested entry yet. Open source, select a function and choose Explain, then return here to look for a call path.",
+      "chainHint": "Alternate between definitions and call sites along one source-backed path.",
+      "repoHint": "Start with the project, then inspect likely entry points and representative files. Check naming-based suggestions against the code.",
+      "readme": "Project overview",
+      "entry": "Possible entry",
+      "module": "Module sample",
+      "definition": "Definition",
+      "call": "Call site",
+      "observe": "What to look for",
+      "readmeHint": "Find the shortest usage example. What goes in and what should the user get back?",
+      "entryHint": "Find the input and the first function that handles it. Skip logging and configuration on your first pass.",
+      "moduleHint": "Look for the public functions. Pick one and try to describe its responsibility in one sentence.",
+      "definitionHint": "Read the name, parameters and return value. Predict what the function does, then check the body.",
+      "callHint": "Check the arguments passed here. Is the result stored, passed on or returned directly?",
+      "readmeAsk": "Explain the project to a beginner with one small input and output example. Flag anything missing from the excerpts.",
+      "entryAsk": "Could this be an entry point? Explain where the input comes from and which function to read next. Separate facts from guesses.",
+      "moduleAsk": "Explain this module to a beginner with one small example and point to the first function worth reading.",
+      "definitionAsk": "Walk a beginner through the parameters, steps and return value using one concrete example. Define unfamiliar terms.",
+      "callAsk": "Who is called here, what is passed in and where does the result go? Give a simple example with source locations.",
+      "draft": "Draft a question",
+      "back": "Back",
+      "begin": "Start tour",
+      "next": "Next",
+      "restart": "Review",
+      "terms": "Reading glossary",
+      "symbol": "Symbol and definition",
+      "symbolBody": "A symbol is a name in code, such as a function name. Its definition introduces that name and describes what it does.",
+      "caller": "Caller and callee",
+      "callerBody": "If A contains B(), A is the caller and B is the callee. The arrow runs from A to B.",
+      "evidence": "Source evidence",
+      "evidenceBody": "Click a link to inspect the call site. A call in source may or may not execute for a given input."
+    }
   }
 }

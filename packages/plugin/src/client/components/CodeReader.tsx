@@ -26,6 +26,7 @@ export interface CodeHighlightBand {
 }
 
 interface CodeReaderProps {
+  onStartGuide?: () => void;
   t: (key: string) => string;
   tabs: OpenTabState[];
   activeTab: OpenTabState | null;
@@ -59,6 +60,7 @@ interface CodeReaderProps {
 }
 
 export function CodeReader({
+  onStartGuide,
   t,
   tabs,
   activeTab,
@@ -177,6 +179,16 @@ export function CodeReader({
       <div className="clew-reader-empty" data-testid="clew-reader-empty">
         <div className="clew-empty-title">{t('ui.reader.emptyTitle')}</div>
         <p className="clew-empty-hint">{t('ui.reader.emptyDesc')}</p>
+        {onStartGuide && (
+          <button
+            type="button"
+            data-testid="clew-guide-start"
+            className="clew-btn clew-btn-primary"
+            onClick={onStartGuide}
+          >
+            {t('ui.guide.begin')} →
+          </button>
+        )}
       </div>
     );
   }

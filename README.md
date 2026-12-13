@@ -21,6 +21,12 @@
 
 ---
 
+## Reading a new repository
+
+Choose **Start tour** after import to find the README and likely entries. Trace a feature, then open **Guide** to step through definitions and call sites. Predict the return value before sending a suggested question.
+
+![Reading a new repository](docs/screenshots/guide-path-en.png)
+
 ## Why Clew
 
 Large repositories are rarely read top-to-bottom. Developers need to trace execution paths, jump cleanly across modules without fighting broken LSP toolchains, verify claims directly against source code, and preserve personal reading notes across sessions.

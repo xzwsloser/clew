@@ -1,3 +1,5 @@
+import { guideStyles } from './styles/guide.js';
+import { graphStyles } from './styles/graph.js';
 import { toolbarStyles } from './styles/toolbar.js';
 import { explorerStyles } from './styles/explorer.js';
 import { panelStyles } from './styles/panels.js';
@@ -534,22 +536,6 @@ body[data-ds-dark-theme] .clew-root {
   background: var(--clew-bg-code);
 }
 
-.clew-graph-toolbar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 10px;
-  border-bottom: 1px solid var(--clew-border-subtle);
-  background: var(--clew-bg-surface);
-  flex-wrap: wrap;
-}
-
-.clew-confidence-filters {
-  display: flex;
-  gap: 4px;
-  flex-wrap: wrap;
-}
-
 .clew-conf-chip {
   display: inline-flex;
   align-items: center;
@@ -595,47 +581,6 @@ body[data-ds-dark-theme] .clew-root {
 
 .clew-graph-svg {
   display: block;
-}
-
-.clew-node-box {
-  fill: var(--clew-bg-surface);
-  stroke: var(--clew-border-strong);
-  stroke-width: 1.3;
-}
-
-.clew-node-box.entry {
-  stroke: var(--clew-accent-primary);
-  stroke-width: 1.8;
-}
-
-.clew-node-box.selected {
-  stroke: var(--clew-accent-verified);
-  stroke-width: 2.2;
-}
-
-.clew-node-title {
-  fill: var(--clew-text-primary);
-  font-family: var(--clew-font-code);
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.clew-node-meta {
-  fill: var(--clew-text-secondary);
-  font-family: var(--clew-font-code);
-  font-size: 10px;
-}
-
-.clew-edge-badge-bg {
-  fill: var(--clew-bg-elevated);
-  stroke: var(--clew-accent-verified);
-  stroke-width: 1;
-}
-
-.clew-edge-badge-text {
-  fill: var(--clew-text-primary);
-  font-family: var(--clew-font-code);
-  font-size: 10px;
 }
 
 .clew-reader-shell {
@@ -1143,9 +1088,6 @@ body[data-ds-dark-theme] .clew-root {
 
 .clew-graph-viewport:active { cursor: grabbing; }
 .clew-graph-svg [role=button]:focus-visible { outline: 2px solid var(--clew-accent-primary); }
-.clew-node-box.selected { fill: color-mix(in srgb, var(--clew-accent-verified) 9%, var(--clew-bg-surface)); }
-.clew-graph-toolbar input { flex: 1; min-width: 88px; max-width: 210px; }
-.clew-graph-toolbar .clew-zoom-controls { white-space: nowrap; }
 .clew-line-code { padding-left: 14px; border-left: 1px solid var(--clew-border-subtle); cursor: text; }
 .clew-code-line.focused .clew-line-num { color: var(--clew-accent-primary); font-weight: 700; }
 .clew-code-line.band-trace .clew-line-code { border-left: 2px solid var(--clew-accent-verified); padding-left: 13px; }
@@ -1192,4 +1134,6 @@ body[data-ds-dark-theme] .clew-root {
 ${explorerStyles}
 ${panelStyles}
 ${toolbarStyles}
+${graphStyles}
+${guideStyles}
 `;

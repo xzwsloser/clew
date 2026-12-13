@@ -1,7 +1,9 @@
-import { useMemo, useState } from 'react';
-import type { EdgeConfidence, TraceGraph, TraceNode } from '@clew/shared/contracts';
+import { useEffect, useMemo, useState } from 'react';
+import type { EdgeConfidence, TraceEdge, TraceGraph, TraceNode } from '@clew/shared/contracts';
 import { useGraphCamera } from '../hooks/useGraphCamera.js';
 import { useGraphLayout } from '../hooks/useGraphLayout.js';
+import { colors, traceView, type GraphMode } from '../trace-view.js';
+import { TraceDiagram } from './TraceDiagram.js';
 
 interface TraceGraphCanvasProps {
   t: (key: string) => string;
@@ -12,17 +14,6 @@ interface TraceGraphCanvasProps {
   isLoading: boolean;
 }
 
-const NODE_W = 212;
-const NODE_H = 64;
-
-const CONFIDENCE_COLORS: Record<EdgeConfidence, string> = {
-  source_verified_call: 'var(--clew-edge-verified, #0F766E)',
-  static_dependency: 'var(--clew-edge-static, #475569)',
-  inferred_dynamic: 'var(--clew-edge-inferred, #B45309)',
-  dataflow: 'var(--clew-edge-dataflow, #0369A1)',
-  unverified: 'var(--clew-edge-unverified, #6B7280)',
-};
-
 export function TraceGraphCanvas({
   t,
   trace,
@@ -31,281 +22,250 @@ export function TraceGraphCanvas({
   onJump,
   isLoading,
 }: TraceGraphCanvasProps) {
-  const [filterQuery, setFilterQuery] = useState('');
-  const [visibleConfidences, setVisibleConfidences] = useState<Set<EdgeConfidence>>(
-    () =>
-      new Set([
-        'source_verified_call',
-        'static_dependency',
-        'inferred_dynamic',
-        'dataflow',
-        'unverified',
-      ]),
+  const [expanded, setExpanded] = useState(false);
+  useEffect(() => {
+    if (!expanded) return;
+    const close = (event: KeyboardEvent) => {
+      if (
+        event.key === 'Escape' &&
+        !document.querySelector('.clew-root dialog[open],.clew-modal-backdrop')
+      ) {
+        setExpanded(false);
+      }
+    };
+    window.addEventListener('keydown', close);
+    return () => window.removeEventListener('keydown', close);
+  }, [expanded]);
+  const [requestedMode, setMode] = useState<GraphMode>(() => {
+    if (!trace || trace.nodes.length <= 6) return 'all';
+    if (trace.pathEdgeIds.length) return 'path';
+    return selectedNodeId &&
+      trace.edges.some((e) => e.source === selectedNodeId || e.target === selectedNodeId)
+      ? 'neighbors'
+      : 'all';
+  });
+  const [query, setQuery] = useState('');
+  const [hidden, setHidden] = useState(new Set<EdgeConfidence>());
+  const [filters, setFilters] = useState(false);
+  const [edge, setEdge] = useState<TraceEdge | null>(null);
+  const mode = requestedMode === 'neighbors' && !selectedNodeId ? 'all' : requestedMode;
+  const focus = mode === 'neighbors' ? selectedNodeId : null;
+  const { nodes, edges } = useMemo(
+    () => traceView(trace, mode, focus, query, hidden),
+    [trace, mode, focus, query, hidden],
   );
-
-  const filteredNodes = useMemo(() => {
-    if (!trace) return [];
-    const q = filterQuery.trim().toLowerCase();
-    if (!q) return trace.nodes;
-    return trace.nodes.filter(
-      (n) =>
-        n.label.toLowerCase().includes(q) ||
-        n.qualifiedName.toLowerCase().includes(q) ||
-        n.file.toLowerCase().includes(q),
-    );
-  }, [trace, filterQuery]);
-
-  const filteredNodeSet = useMemo(() => new Set(filteredNodes.map((n) => n.id)), [filteredNodes]);
-
-  const filteredEdges = useMemo(() => {
-    if (!trace) return [];
-    return trace.edges.filter(
-      (e) =>
-        visibleConfidences.has(e.confidence) &&
-        filteredNodeSet.has(e.source) &&
-        filteredNodeSet.has(e.target),
-    );
-  }, [trace, visibleConfidences, filteredNodeSet]);
-
-  const neighborIds = useMemo(() => {
-    const set = new Set<string>();
-    if (!selectedNodeId) return set;
-    set.add(selectedNodeId);
-    for (const e of filteredEdges) {
-      if (e.source === selectedNodeId) set.add(e.target);
-      if (e.target === selectedNodeId) set.add(e.source);
-    }
-    return set;
-  }, [selectedNodeId, filteredEdges]);
-
-  const layout = useGraphLayout(filteredNodes, filteredEdges);
-
+  const layout = useGraphLayout(nodes, edges);
   const { camera, fit, scale, bindings } = useGraphCamera(
     layout.width,
     layout.height,
     trace?.traceId,
   );
-  const { zoom } = camera;
-  const toggleConfidence = (c: EdgeConfidence) => {
-    setVisibleConfidences((prev) => {
-      const next = new Set(prev);
-      if (next.has(c)) next.delete(c);
-      else next.add(c);
-      return next;
-    });
-  };
-
-  if (isLoading && !trace) {
+  if (isLoading && !trace)
     return (
       <div className="clew-graph-empty" data-testid="clew-graph-loading">
-        <p>{t('ui.graph.loading')}</p>
+        {t('ui.graph.loading')}
       </div>
     );
-  }
-
-  if (!trace || trace.nodes.length === 0) {
+  if (!trace?.nodes.length)
     return (
       <div className="clew-graph-empty" data-testid="clew-graph-empty">
         <div className="clew-empty-title">{t('ui.graph.emptyTitle')}</div>
         <p className="clew-empty-hint">{t('ui.graph.emptyDesc')}</p>
       </div>
     );
-  }
-
+  const kinds = [...new Set(trace.edges.map((e) => e.confidence))];
+  const filtered = Boolean(hidden.size || query);
+  const clear = () => {
+    setQuery('');
+    setHidden(new Set());
+  };
+  const current = edge && edges.includes(edge) ? edge : null;
+  const onlyKind =
+    edges.length && edges.every((e) => e.confidence === edges[0]!.confidence)
+      ? edges[0]!.confidence
+      : null;
+  const name = (id: string) => nodes.find((n) => n.id === id)?.label;
   return (
-    <div className="clew-graph-shell" data-testid="clew-graph-canvas">
+    <div className="clew-graph-shell" data-expanded={expanded} data-testid="clew-graph-canvas">
       <div className="clew-graph-toolbar">
-        <input
-          type="text"
-          className="clew-input-sm"
-          value={filterQuery}
-          onChange={(e) => setFilterQuery(e.target.value)}
-          placeholder={t('ui.graph.filterPlaceholder')}
-        />
-        <div className="clew-confidence-filters">
-          {(
-            [
-              'source_verified_call',
-              'static_dependency',
-              'inferred_dynamic',
-              'dataflow',
-              'unverified',
-            ] as const
-          )
-            .filter((conf) => trace.edges.some((e) => e.confidence === conf))
-            .map((conf) => (
+        <strong>{t('ui.graph.title')}</strong>
+        <div className="clew-map-modes">
+          {(['all', 'neighbors', 'path'] as const).map((v) => {
+            if (v === 'path' && !trace.pathEdgeIds.length) return null;
+            if (v === 'neighbors' && !selectedNodeId) return null;
+            return (
               <button
-                key={conf}
+                key={v}
                 type="button"
-                className={`clew-conf-chip ${visibleConfidences.has(conf) ? 'active' : ''}`}
-                aria-pressed={visibleConfidences.has(conf)}
-                onClick={() => toggleConfidence(conf)}
+                data-testid={'clew-mode-' + v}
+                aria-pressed={mode === v}
+                title={t('ui.graph.' + v + 'Hint')}
+                onClick={() => {
+                  setMode(v);
+                  clear();
+                  setEdge(null);
+                }}
               >
-                <span className="clew-conf-dot" style={{ background: CONFIDENCE_COLORS[conf] }} />
-                {t(`ui.confidence.${conf}`)}
+                {t('ui.graph.' + v)}
+                {v === 'all' ? ' ' + trace.nodes.length : ''}
               </button>
-            ))}
+            );
+          })}
         </div>
+        <button
+          className="clew-map-toggle"
+          type="button"
+          data-testid="clew-map-filter"
+          aria-expanded={filters}
+          onClick={() => setFilters(!filters)}
+        >
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+            <path d="M1 4h14M3 8h10M6 12h4" stroke="currentColor" strokeWidth="1.5" />
+          </svg>
+          {t('ui.graph.filter')}
+          {filtered ? ' •' : ''}
+        </button>
+        <button
+          type="button"
+          className="clew-map-toggle"
+          title={t(expanded ? 'ui.graph.restore' : 'ui.graph.expand')}
+          aria-label={t(expanded ? 'ui.graph.restore' : 'ui.graph.expand')}
+          data-testid="clew-map-expand"
+          aria-pressed={expanded}
+          onClick={() => setExpanded(!expanded)}
+        >
+          <svg viewBox="0 0 16 16" width="15" height="15" fill="none" aria-hidden="true">
+            <path
+              d={
+                expanded
+                  ? 'M1 5h4V1m6 0v4h4M1 11h4v4m6 0v-4h4'
+                  : 'M1 6V1h5m4 0h5v5M1 10v5h5m4 0h5v-5'
+              }
+              stroke="currentColor"
+              strokeWidth="1.5"
+            />
+          </svg>
+        </button>
+      </div>
+      {filters && (
+        <div className="clew-map-filters">
+          <input
+            className="clew-input-sm"
+            type="search"
+            aria-label={t('ui.graph.filterPlaceholder')}
+            placeholder={t('ui.graph.filterPlaceholder')}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          {kinds.map((k) => (
+            <button
+              type="button"
+              key={k}
+              aria-pressed={!hidden.has(k)}
+              className={'clew-conf-chip' + (!hidden.has(k) ? ' active' : '')}
+              onClick={() =>
+                setHidden((old) => {
+                  const next = new Set(old);
+                  if (next.has(k)) next.delete(k);
+                  else next.add(k);
+                  return next;
+                })
+              }
+            >
+              <span className="clew-conf-dot" style={{ background: colors[k] }} />
+              {t('ui.confidence.' + k)}
+            </button>
+          ))}
+          {filtered && (
+            <button type="button" className="clew-text-btn" onClick={clear}>
+              {t('ui.clear')}
+            </button>
+          )}
+        </div>
+      )}
+      <div className="clew-graph-viewport" {...bindings}>
+        {!nodes.length ? (
+          <div className="clew-graph-empty">
+            {t('ui.graph.noResults')}
+            <button type="button" className="clew-text-btn" onClick={clear}>
+              {t('ui.clear')}
+            </button>
+          </div>
+        ) : (
+          <TraceDiagram
+            nodes={nodes}
+            edges={edges}
+            selected={selectedNodeId}
+            camera={camera}
+            path={trace.pathEdgeIds}
+            layout={layout}
+            t={t}
+            select={(node) => {
+              setExpanded(false);
+              onSelectNode(node);
+            }}
+            jump={(file, line) => {
+              setExpanded(false);
+              onJump(file, line);
+            }}
+            inspect={setEdge}
+            active={current?.id ?? null}
+          />
+        )}
+      </div>
+      <div className="clew-map-footer">
+        {!current && onlyKind && (
+          <span className="clew-edge-key">
+            <i style={{ background: colors[onlyKind] }} />
+            {t('ui.confidence.' + onlyKind)}
+          </span>
+        )}
+        {current ? (
+          <span className="clew-map-hint" title={current.evidenceSnippet}>
+            {current.line ? 'L' + current.line + ' · ' : ''}
+            {t('ui.confidence.' + current.confidence)} · {name(current.source)} →{' '}
+            {name(current.target)}
+          </span>
+        ) : (
+          <span className="clew-map-hint" title={t('ui.graph.guide')}>
+            {mode === 'path'
+              ? t('ui.graph.pathHint')
+              : edges.length
+                ? t('ui.graph.direction')
+                : t('ui.graph.noEdges')}
+          </span>
+        )}
         <div className="clew-zoom-controls">
           <button
             type="button"
             className="clew-btn-xs"
-            onClick={() => scale(0.8)}
-            aria-label={t('ui.graph.zoomOut')}
             title={t('ui.graph.zoomOut')}
+            aria-label={t('ui.graph.zoomOut')}
+            onClick={() => scale(0.8)}
           >
             −
           </button>
-          <span className="clew-mono">{Math.round(zoom * 100)}%</span>
+          <button
+            type="button"
+            className="clew-text-btn clew-mono"
+            title={t('ui.graph.actual')}
+            onClick={() => scale(1 / camera.zoom)}
+          >
+            {Math.round(camera.zoom * 100)}%
+          </button>
           <button
             type="button"
             className="clew-btn-xs"
-            onClick={() => scale(1.25)}
-            aria-label={t('ui.graph.zoomIn')}
             title={t('ui.graph.zoomIn')}
+            aria-label={t('ui.graph.zoomIn')}
+            onClick={() => scale(1.25)}
           >
             +
           </button>
-          <button
-            type="button"
-            className="clew-btn-xs"
-            onClick={fit}
-            aria-label={t('ui.graph.reset')}
-          >
+          <button type="button" className="clew-text-btn" onClick={fit}>
             {t('ui.graph.reset')}
           </button>
         </div>
-      </div>
-
-      <div className="clew-graph-viewport" {...bindings}>
-        {!filteredNodes.length && <div className="clew-graph-empty">{t('ui.graph.noResults')}</div>}
-        <svg
-          width="100%"
-          height="100%"
-
-          className="clew-graph-svg"
-        >
-          <defs>
-            <marker
-              id="clew-arrow"
-              markerWidth="8"
-              markerHeight="8"
-              refX="7"
-              refY="4"
-              orient="auto"
-            >
-              <path d="M0,1 L7,4 L0,7 Z" fill="#64748B" />
-            </marker>
-          </defs>
-
-          <g transform={`translate(${camera.x}, ${camera.y}) scale(${zoom})`}>
-            {filteredEdges.map((edge) => {
-              const pts = layout.edgeRoutes[edge.id];
-              if (!pts || pts.length < 2) return null;
-              const d = pts.map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ');
-              const i = Math.floor(pts.length / 2);
-              const mid = {
-                x: (pts[i - 1]!.x + pts[i]!.x) / 2,
-                y: (pts[i - 1]!.y + pts[i]!.y) / 2,
-              };
-              const onPath = trace.pathEdgeIds.includes(edge.id);
-              const jump = () => {
-                if (edge.file && edge.line) onJump(edge.file, edge.line);
-              };
-              const highlighted =
-                onPath ||
-                !selectedNodeId ||
-                edge.source === selectedNodeId ||
-                edge.target === selectedNodeId;
-
-              return (
-                <g key={edge.id} opacity={highlighted ? 1 : 0.28}>
-                  <path
-                    d={d}
-                    fill="none"
-                    stroke={CONFIDENCE_COLORS[edge.confidence]}
-                    strokeWidth={onPath ? 3.5 : highlighted ? 1.8 : 1.2}
-                    strokeDasharray={edge.confidence === 'inferred_dynamic' ? '5 4' : undefined}
-                    markerEnd="url(#clew-arrow)"
-                  />
-                  {edge.file && edge.line && (
-                    <g
-                      role="button"
-                      tabIndex={0}
-                      style={{ cursor: 'pointer' }}
-                      onClick={jump}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') jump();
-                      }}
-                      transform={`translate(${mid.x}, ${mid.y})`}
-                    >
-                      <title>
-                        {edge.file}:{edge.line} · {t('ui.confidence.' + edge.confidence)}
-                      </title>
-                      <rect
-                        x="-22"
-                        y="-9"
-                        width="44"
-                        height="18"
-                        rx="4"
-                        className="clew-edge-badge-bg"
-                      />
-                      <text textAnchor="middle" y="3" className="clew-edge-badge-text">
-                        :{edge.line}
-                      </text>
-                    </g>
-                  )}
-                </g>
-              );
-            })}
-
-            {filteredNodes.map((node) => {
-              const pos = layout.positions[node.id] ?? { x: 20, y: 20 };
-              const isSelected = selectedNodeId === node.id;
-              const isRelated = !selectedNodeId || neighborIds.has(node.id);
-
-              return (
-                <g
-                  key={node.id}
-                  data-node-id={node.id}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') onSelectNode(node);
-                  }}
-                  transform={`translate(${pos.x}, ${pos.y})`}
-                  opacity={isRelated ? 1 : 0.38}
-                  style={{ cursor: 'pointer' }}
-                  onClick={() => onSelectNode(node)}
-                >
-                  <title>
-                    {node.qualifiedName} · {node.file}:{node.startLine}
-                  </title>
-                  <rect
-                    width={NODE_W}
-                    height={NODE_H}
-                    rx={6}
-                    className={`clew-node-box ${isSelected ? 'selected' : ''} ${node.role === 'entry' ? 'entry' : ''}`}
-                  />
-                  <text x="12" y="23" className="clew-node-title">
-                    {node.label.length > 23 ? node.label.slice(0, 22) + '…' : node.label}
-                  </text>
-                  <text x="12" y="46" className="clew-node-meta">
-                    {node.file.slice(-26)}:{node.startLine}
-                  </text>
-                  <circle
-                    cx={NODE_W - 14}
-                    cy={18}
-                    r={4}
-                    fill={
-                      node.verified ? 'var(--clew-accent-verified)' : 'var(--clew-accent-inferred)'
-                    }
-                  />
-                </g>
-              );
-            })}
-          </g>
-        </svg>
       </div>
     </div>
   );

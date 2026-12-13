@@ -77,3 +77,14 @@ Chromium and DSH web, with a small isolated TypeScript account service. The [Chi
 ### Source selection
 
 [Chromium selection and composer](screenshots/source-selection-zh.png) shows the expression `readProfile(id)` on line 4. Verified reverse multi-line dragging, gutter selection, Shift-click extension, exact inline offsets [18, 33), focus transfer and retained highlighting. DeepSeek Flash answered the English question in Chinese with the expression's return value and subsequent use.
+
+## M12 · Guided reading and trace views
+
+Chromium with an isolated DSH profile and DeepSeek Flash. Tested light Chinese on a small TypeScript account service and dark English on Clew's own engine source at 36d813e. Reviewed 1280 × 800, 1440 × 900 and 1920 × 1080. The screenshots below are browser captures.
+
+- [Repository tour and glossary](screenshots/guide-start-zh.png) — advanced from README to a candidate entry. Generating a suggested question populated the composer with zero analysis requests.
+- [Call tour](screenshots/guide-calls-zh.png) — followed five stops across two files. The separate formatAccount branch stayed outside the numbered route.
+- [Model-selected path](screenshots/guide-path-en.png) — jumped to the goToDefinition call in graph.ts and followed its definition in navigation.ts.
+- [Expanded graph](screenshots/graph-expanded-en.png) — the Clew canvas grew from 642 to 1160 px after viewport resizing. Escape restored its width. Also checked filter no-results recovery, neighborhood view and keyboard activation of a source link in both locales.
+
+Static evidence verifies call sites only. Entry names are suggestions and a tour intentionally covers one branch. Long labels use ellipsis in the diagram, with the full name in the node tooltip.

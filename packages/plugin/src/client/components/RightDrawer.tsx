@@ -1,3 +1,4 @@
+import { ReadingGuide, type GuideProps } from './ReadingGuide.js';
 import { selectionLabel, type SourceSelection } from '../source-selection.js';
 import { ModelPicker } from './ModelPicker.js';
 import { CallPath } from './CallPath.js';
@@ -12,7 +13,7 @@ import type {
 } from '@clew/shared/contracts';
 import { SimpleMarkdown } from './SimpleMarkdown.js';
 
-export type RightTab = 'qa' | 'annotations' | 'evidence';
+export type RightTab = 'guide' | 'qa' | 'annotations' | 'evidence';
 
 export interface QaExchange {
   id: string;
@@ -23,6 +24,7 @@ export interface QaExchange {
 }
 
 interface RightDrawerProps {
+  guide: Omit<GuideProps, 't' | 'draft'>;
   composerRef: React.Ref<HTMLTextAreaElement>;
   t: (key: string) => string;
   activeTab: RightTab;
@@ -53,6 +55,7 @@ interface RightDrawerProps {
 }
 
 export function RightDrawer({
+  guide,
   composerRef,
   t,
   activeTab,
@@ -87,7 +90,7 @@ export function RightDrawer({
   return (
     <aside className="clew-right-drawer" aria-label={t('ui.rightDrawerLabel')}>
       <div className="clew-tab-strip">
-        {(['qa', 'annotations', 'evidence'] as const).map((k) => (
+        {(['qa', 'guide', 'annotations', 'evidence'] as const).map((k) => (
           <button
             key={k}
             type="button"
@@ -102,6 +105,19 @@ export function RightDrawer({
       </div>
 
       <div className={`clew-rail-body ${activeTab === 'qa' ? 'clew-rail-qa' : ''}`}>
+        {activeTab === 'guide' && (
+          <ReadingGuide
+            {...guide}
+            t={t}
+            draft={(text) => {
+              setQuestionInput((prev) => (prev.trim() ? prev + '\n' + text : text));
+              onTabChange('qa');
+              requestAnimationFrame(() => {
+                if (composerRef && typeof composerRef !== 'function') composerRef.current?.focus();
+              });
+            }}
+          />
+        )}
         {activeTab === 'qa' && (
           <div className="clew-qa-pane" data-testid="clew-qa-pane">
             <div className="clew-qa-scroll" key={trace?.traceId}>

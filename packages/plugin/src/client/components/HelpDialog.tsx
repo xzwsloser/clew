@@ -47,7 +47,7 @@ export function HelpDialog({
         </button>
       </div>
       <div className="clew-modal-body">
-        {['start', 'trace', 'selection', 'notes', 'language', 'privacy'].map((key) => (
+        {['start', 'guide', 'trace', 'selection', 'notes', 'language', 'privacy'].map((key) => (
           <section key={key}>
             <h3>{t('ui.help.' + key)}</h3>
             <p>{t('ui.help.' + key + 'Body')}</p>

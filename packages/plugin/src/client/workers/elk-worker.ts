@@ -32,8 +32,8 @@ self.onmessage = async (evt: MessageEvent<WorkerLayoutRequest>) => {
       layoutOptions: {
         'elk.algorithm': 'layered',
         'elk.direction': 'RIGHT',
-        'elk.spacing.nodeNode': '28',
-        'elk.layered.spacing.nodeNodeBetweenLayers': '64',
+        'elk.spacing.nodeNode': '24',
+        'elk.layered.spacing.nodeNodeBetweenLayers': '72',
         'elk.edgeRouting': 'ORTHOGONAL',
       },
       children: nodes.map((n) => ({ id: n.id, width: n.width, height: n.height })),
@@ -49,11 +49,7 @@ self.onmessage = async (evt: MessageEvent<WorkerLayoutRequest>) => {
     for (const edge of (graph.edges ?? []) as ElkExtendedEdge[]) {
       const sec = edge.sections?.[0];
       if (!sec) continue;
-      edgeRoutes[edge.id] = [
-        sec.startPoint,
-        ...(sec.bendPoints ?? []),
-        sec.endPoint,
-      ];
+      edgeRoutes[edge.id] = [sec.startPoint, ...(sec.bendPoints ?? []), sec.endPoint];
     }
 
     self.postMessage({

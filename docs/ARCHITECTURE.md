@@ -147,3 +147,9 @@ Each `trace/run` and `qa/ask` takes an optional `language` validated by the shar
 ### Precise source selections
 
 The main reader normalizes a browser Range into one-based lines and optional zero-based UTF-16 columns with an exclusive end. Token wrappers, gutter labels and pins do not contribute to column offsets. The host validates the coordinates, reads the indexed source, checks both boundary lines and derives the exact numbered excerpt. The selected text gets priority over surrounding whole lines in the existing context budget. Model outputs still require line-based citation verification. Without columns, the existing whole-line behavior applies. Annotations stay line-based.
+
+## Graph views and guided reading
+
+The client projects an immutable trace into All, Neighbors or Path before ELK layout. A search keeps one-hop context. The SVG renderer rounds the worker's orthogonal bends and retains original endpoints. Larger results (over six nodes) initially show an available model path, then a direct neighborhood when possible. All remains accessible. Scope affects presentation only.
+
+Repository tours use the indexed root README and deduplicated overview candidates, up to six files. The call tour chooses a continuous run of source-verified calls from the selected model path or a bounded static walk when no eligible path edge exists. It alternates definition and call-site locations, stops at cycles and caps the tour at nine stops. Reading suggestions are local. Only explicit submission invokes existing DSH analysis. Navigation reuses the reader, graph selection and exploration trail.

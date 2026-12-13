@@ -6,8 +6,19 @@
 
 1. 点 **导入仓库**，填写 DSH 所在机器上的绝对路径或 Git 地址。索引后在左侧筛选文件，或从 **概览** 找入口。
 2. 想了解一个流程，在顶部输入“登录请求在哪里校验令牌？”，点 **追踪调用**。想读一段实现，点行号选整行，按住 Shift 再点末行可连续选行。也可以在主阅读器里拖选表达式或跨行的代码片段。点 **选区提问** 在右侧输入问题，或点 **解释选区** 直接发送。选区标签显示起止行列，结束位置不包含在内。批注仍按整行保存。
-3. 点图中节点打开定义，点连线或回答中的文件行号核对证据。滚轮缩放，拖动空白区域平移，**重置视图** 让全图重新居中。**视图** 可切换分屏、单独查看源码或调用图、隐藏两侧面板。
+3. 点图中节点打开定义，点连线或回答中的文件行号核对证据。滚轮缩放，拖动空白区域平移，**适应窗口** 让全图重新居中。**视图** 可切换分屏、单独查看源码或调用图、隐藏两侧面板。
 4. 符号框可指定要查找的名字。**转到定义** 会打开源码，**更多操作** 可预览定义、查找引用或加入轨迹。**写批注** 保存到 Clew，源码不会变化。
+
+## 跟着导读读懂一次调用
+
+刚导入项目时，点击 **开始导读**。Clew 会优先显示根目录的 README，再推荐可能的入口和代表文件。每一步都有一个观察目标。点击右侧 **导读** 可以随时回来，展开底部的术语表可查看「调用方」等概念。
+
+追踪后再打开 **导读**。如果找到已核实的调用，点击 **下一步** 会依次打开函数定义、调用位置和下一处定义。比如读到 `const profile = readProfile(id)` 时，先猜一下传入了什么，再点下一步核对 `readProfile` 的实现。点击 **把这个问题填入问答框** 可以先编辑问题，按发送才会请求模型。
+
+- **全图** 显示本次检索得到的符号和关系。筛选函数名或路径时会保留直接相邻的符号。
+- **上下游** 显示当前节点的直接调用方与被调用方。
+- **主链** 仅在模型给出可用路径时出现。编号表示这条路径上的顺序。虚线表示推断或未证实的关系。
+- 右上角放大按钮可让图占满工作区。按 Esc 恢复，点击缩放百分比回到 100%。
 
 ## 如何判断答案是否可靠
 
@@ -34,6 +45,10 @@ Open **Clew** in the DeepSeek Harness web sidebar. Choose **English** or **中�
 2. Ask “Where is the login token checked?” at the top and choose **Trace calls**. Click a line number and Shift-click the last line for whole lines, or drag over an expression or across lines in the main reader. The end column is exclusive. **Ask about selection** focuses the composer. **Explain** sends immediately. Notes still attach to lines. Ask follow-ups on the right. The model picker applies to both actions.
 3. Click a node for its definition or a link for evidence. Follow file and line citations to verify claims. Scroll to zoom, drag empty space to pan and reset to fit. **View** controls the layout.
 4. Use the symbol field with **Go to definition**. **More actions** offers previews, references and trail entries. **Add note** saves to Clew without modifying source. See the shortcut table above or press F1.
+
+Choose **Start tour** after import to read the root README, likely entries and representative files. Open **Guide** after a trace to step from definitions to verified call sites and back to definitions. Use **Draft a question** to prepare an editable question without sending it. A glossary below the steps explains symbols, callers and evidence.
+
+The graph offers **All**, **Neighbors** and, when available, a numbered model-selected **Path**. Search retains adjacent symbols. Dashed links are inferred or unverified. Expand the graph to fill the workspace, press Esc to restore the layout or click the zoom percentage for 100%.
 
 A verified call has a source location. Dependencies, inferred calls, data flow and unverified links have separate labels. Related calls can be siblings. If a model or citation check fails, look for the static analysis label, try a precise symbol or open diagnostics under Help.
 
