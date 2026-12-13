@@ -1,6 +1,7 @@
 import { NODE_WIDTH, NODE_HEIGHT } from '../trace-view.js';
 import { useEffect, useRef, useState } from 'react';
-import type { TraceEdge, TraceNode } from '@clew/shared/contracts';
+type TraceNode = { id: string; role: string };
+type TraceEdge = { id: string; source: string; target: string };
 
 export interface GraphLayoutResult {
   width: number;
@@ -14,12 +15,12 @@ function computeFallbackLayout(nodes: TraceNode[], edges: TraceEdge[]): GraphLay
   for (const n of nodes) {
     depthMap.set(n.id, n.role === 'entry' ? 0 : 1);
   }
-  for (let pass = 0; pass < 4; pass++) {
+  for (let pass = 0; pass < nodes.length; pass++) {
     for (const e of edges) {
       const srcDepth = depthMap.get(e.source) ?? 0;
       const curDst = depthMap.get(e.target) ?? 0;
       if (srcDepth + 1 > curDst) {
-        depthMap.set(e.target, Math.min(5, srcDepth + 1));
+        depthMap.set(e.target, srcDepth + 1);
       }
     }
   }
@@ -41,7 +42,7 @@ function computeFallbackLayout(nodes: TraceNode[], edges: TraceEdge[]): GraphLay
     list.forEach((node, rowIdx) => {
       maxRow = Math.max(maxRow, rowIdx);
       positions[node.id] = {
-        x: 12 + col * (NODE_WIDTH + 68),
+        x: 12 + col * (NODE_WIDTH + 34),
         y: 12 + rowIdx * (NODE_HEIGHT + 28),
       };
     });
@@ -66,7 +67,7 @@ function computeFallbackLayout(nodes: TraceNode[], edges: TraceEdge[]): GraphLay
   }
 
   return {
-    width: maxCol * (NODE_WIDTH + 68) + NODE_WIDTH + 24,
+    width: maxCol * (NODE_WIDTH + 34) + NODE_WIDTH + 24,
     height: maxRow * (NODE_HEIGHT + 28) + NODE_HEIGHT + 24,
     positions,
     edgeRoutes,

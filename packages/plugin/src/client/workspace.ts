@@ -13,7 +13,7 @@ export const initialPanels: Panels = {
   leftWidth: 248,
   rightWidth: 320,
   wide: { left: true, right: true },
-  compact: 'left',
+  compact: 'right',
   drawer: null,
 };
 

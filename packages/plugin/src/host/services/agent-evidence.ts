@@ -1,4 +1,9 @@
-import { LogicStepSchema, type LogicStep, type TraceEdge } from '@clew/shared';
+import {
+  AnalysisIntentSchema,
+  LogicStepSchema,
+  type LogicStep,
+  type TraceEdge,
+} from '@clew/shared';
 import { z } from 'zod';
 
 const frameSchema = z.object({
@@ -65,9 +70,33 @@ export function parseTerms(text: string) {
   return plan.success ? plan.data.terms : [];
 }
 
-const proposedStep = LogicStepSchema.omit({ nodeId: true })
-  .extend({ excerpt: z.number().int().nonnegative() })
-  .strict();
+// Preview the claims-first format only. A missing suffix is never accepted as a final answer.
+export function previewClaims(text: string, excerpts: SourceExcerpt[]) {
+  const start = /^\s*(?:```(?:json)?\s*)?\{\s*"claims"\s*:\s*\[/.exec(text);
+  if (!start) return [];
+  const claims = [];
+  const entry = /\s*(\{(?:[^"{}]|"(?:[^"\\]|\\.)*")*\})\s*(,?)/gy;
+  entry.lastIndex = start[0].length;
+  while (claims.length < 20) {
+    const match = entry.exec(text);
+    if (!match) break;
+    const claim = parseClaims('[' + match[1] + ']', excerpts)?.[0];
+    if (!claim) break;
+    claims.push(claim);
+    if (!match[2]) break;
+  }
+  return claims;
+}
+const location = z.object({
+  excerpt: z.number().int().nonnegative().optional(),
+  file: z.string().min(1).optional(),
+  line: z.number().int().positive(),
+});
+const proposedStep = LogicStepSchema.pick({ title: true, text: true }).extend({
+  ...location.shape,
+  after: z.array(z.number().int().nonnegative()).max(10).catch([]).optional(),
+  locations: z.array(z.unknown()).max(5).catch([]).optional(),
+});
 
 export function parseAnalysis(
   text: string,
@@ -78,30 +107,63 @@ export function parseAnalysis(
   const raw = json(text);
   const result = z
     .object({
+      intent: AnalysisIntentSchema.optional(),
       claims: claimsSchema,
       steps: z.array(z.unknown()).max(10).catch([]),
       path: z.array(z.number().int().nonnegative()).max(20).default([]),
     })
     .safeParse(Array.isArray(raw) ? { claims: raw } : raw);
   if (!result.success) return null;
-  const claims = parseClaims(JSON.stringify(result.data.claims), excerpts);
-  if (!claims) return null;
+  const claims = result.data.claims.filter((c) => parseClaims(JSON.stringify([c]), excerpts));
+  if (!claims.length) return null;
   const steps: LogicStep[] = [];
-  for (const item of result.data.steps) {
+  const positions = new Map<number, number>();
+  function resolve(value: unknown) {
+    const parsed = location.safeParse(value);
+    if (!parsed.success) return;
+    const { excerpt, file, line } = parsed.data;
+    if (excerpt === undefined && !file) return;
+    // Resolve within the submitted excerpts only. Prefer the narrowest enclosing symbol.
+    const source = excerpts
+      .filter(
+        (item, index) =>
+          (excerpt === undefined || index === excerpt) &&
+          (!file || item.file === file) &&
+          item.id &&
+          symbols.has(item.id) &&
+          item.content
+            .split('\n')
+            .some(
+              (row) => row.startsWith(line + ': ') && row.slice(String(line).length + 2).trim(),
+            ),
+      )
+      .sort((a, b) => a.content.length - b.content.length)[0];
+    if (source?.id) return { nodeId: source.id, line };
+  }
+  const proposed = result.data.intent && result.data.intent !== 'flow' ? [] : result.data.steps;
+  for (const [index, item] of proposed.entries()) {
     const parsed = proposedStep.safeParse(item);
     if (!parsed.success) continue;
-    const { excerpt, line, title, text } = parsed.data;
-    const source = excerpts[excerpt];
-    if (!source?.id || !symbols.has(source.id)) continue;
-    if (
-      !source.content
-        .split('\n')
-        .some((row) => row.startsWith(line + ': ') && row.slice(String(line).length + 2).trim())
-    )
-      continue;
-    steps.push({ nodeId: source.id, line, title, text });
+    const primary = resolve(parsed.data);
+    if (!primary) continue;
+    const { title, text, after, locations } = parsed.data;
+    // Only earlier, retained stages are legal predecessors. Never connect across a discarded stage.
+    const parents = after && [...new Set(after.flatMap((i) => positions.get(i) ?? []))];
+    positions.set(index, steps.length);
+    steps.push({
+      ...primary,
+      title,
+      text,
+      after: parents,
+      locations: locations?.flatMap((l) => resolve(l) ?? []),
+    });
   }
-  const answer = { claims, steps: steps.length ? steps : undefined };
+  const answer = {
+    partial: claims.length < result.data.claims.length || undefined,
+    intent: result.data.intent,
+    claims,
+    steps: steps.length ? steps : undefined,
+  };
   const pathEdgeIds: string[] = [];
   let last: string | undefined;
   for (const index of result.data.path) {

@@ -1,6 +1,7 @@
+import { readAnalysis, type PendingAnswer } from './analysis-stream.js';
 import { usePanels } from './hooks/usePanels.js';
 import type { UiTheme } from '@clew/shared/contracts';
-import { callGuide, repositoryGuide, type ReadingStop } from './reading-guide.js';
+import { repositoryGuide, type ReadingStop } from './reading-guide.js';
 import { selectionLabel, type SourceSelection } from './source-selection.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
@@ -21,7 +22,6 @@ import type {
   RepoRecord,
   SymbolPeekResult,
   TraceGraph,
-  TraceNode,
 } from '@clew/shared/contracts';
 import en from '../../locale/en.json' with { type: 'json' };
 import zh from '../../locale/zh.json' with { type: 'json' };
@@ -112,14 +112,13 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
   const [savedPaths, setSavedPaths] = useState<ReadingPathRecord[]>([]);
 
   const [modelRoute, setModelRoute] = useState<ModelRoute>();
-  const [goalInput, setGoalInput] = useState('');
+  const [pending, setPending] = useState<PendingAnswer | null>(null);
+  const [processTrace, setProcessTrace] = useState<TraceGraph | null>(null);
+  const [draftPrompt, setDraftPrompt] = useState<{ text: string } | null>(null);
   const [trace, setTrace] = useState<TraceGraph | null>(null);
-  const [traceLoading, setTraceLoading] = useState(false);
-  const [selectedNode, setSelectedNode] = useState<TraceNode | null>(null);
-
   const [rightTab, setRightTab] = useState<RightTab>('qa');
   const [qaHistory, setQaHistory] = useState<QaExchange[]>([]);
-  const [qaLoading, setQaLoading] = useState(false);
+
   const [annotations, setAnnotations] = useState<AnnotationRecord[]>([]);
   const [draftAnnRange, setDraftAnnRange] = useState<{
     file: string;
@@ -180,7 +179,16 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
   }, [ctx]);
 
   const tour = useMemo(() => repositoryGuide(overview, tree), [overview, tree]);
-  const chain = useMemo(() => callGuide(trace), [trace]);
+  const chain = useMemo<ReadingStop[]>(
+    () =>
+      processTrace?.logicSteps.flatMap((step) => {
+        const n = processTrace.nodes.find((n) => n.id === step.nodeId);
+        return n
+          ? [{ file: n.file, line: step.line, kind: 'definition' as const, symbolName: step.title }]
+          : [];
+      }) ?? [],
+    [processTrace],
+  );
   const [guideMode, setGuideMode] = useState<'repo' | 'calls' | null>(null);
   const [guideStop, setGuideStop] = useState<ReadingStop | null>(null);
   const showCalls = chain.length > 0 && guideMode !== 'repo';
@@ -266,9 +274,9 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
     setGuideStop(null);
     analysisRequest.current++;
     setDraftAnnRange(null);
-    setGoalInput('');
-    setTraceLoading(false);
-    setQaLoading(false);
+    setPending(null);
+    setProcessTrace(null);
+    setDraftPrompt(null);
     setTabs([]);
     setActiveFile(null);
     setSplitCompareFile(null);
@@ -283,7 +291,7 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
     setTrail([]);
     setHistory([]);
     setHistoryIndex(-1);
-    setSelectedNode(null);
+
     setSelectedRange(null);
     setFocusedLine(null);
   }
@@ -459,41 +467,6 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
     };
   }, [setWidth]);
 
-  const runTrace = useCallback(
-    async (goalOverride?: string, focusSymbolId?: string) => {
-      const goal = (goalOverride ?? goalInput).trim();
-      if (!activeRepoId || !goal) return;
-      const request = ++analysisRequest.current;
-      setQaLoading(false);
-      setTraceLoading(true);
-      setErrorBanner(null);
-      const res = await callClewRpc<{ trace: TraceGraph }>('trace/run', {
-        language,
-        modelRoute,
-        repoId: activeRepoId,
-        goal,
-        focusSymbolId,
-      });
-      if (request !== analysisRequest.current) return;
-      setTraceLoading(false);
-      if (!res.ok) {
-        setErrorBanner(`${res.error.code}: ${res.error.message}`);
-        return;
-      }
-      showRight();
-      setViewMode('split');
-      setGuideMode(null);
-      setTrace(res.value.trace);
-      const firstNode = res.value.trace.nodes[0] ?? null;
-      setSelectedNode(firstNode);
-      setRightTab('qa');
-      if (firstNode) {
-        void openFileAt(firstNode.file, firstNode.startLine, 'trace_node', firstNode.qualifiedName);
-      }
-    },
-    [activeRepoId, goalInput, openFileAt, modelRoute, language, showRight],
-  );
-
   const handleGotoDefinition = useCallback(
     async (line: number, symbolName: string) => {
       if (!activeRepoId || !activeFile) return;
@@ -580,82 +553,90 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
     [activeRepoId, showRight],
   );
 
-  const handleAskQuestion = useCallback(
-    async (question: string) => {
-      if (!activeRepoId) {
-        setShowImportModal(true);
-        return;
-      }
-      if (!activeFile) {
-        setGoalInput(question);
-        await runTrace(question);
-        return;
-      }
-      const range = selectedRange ?? { start: focusedLine ?? 1, end: focusedLine ?? 1 };
-      const request = ++analysisRequest.current;
-      setErrorBanner(null);
-      setTraceLoading(false);
-      setQaLoading(true);
-      setRightTab('qa');
-      showRight();
-      const res = await callClewRpc<{ trace: TraceGraph }>('qa/ask', {
-        language,
-        modelRoute,
-        repoId: activeRepoId,
-        question,
-        file: activeFile,
-        startLine: range.start,
-        endLine: range.end,
-        columns: range.columns,
-        goal: trace?.goal,
-        history: qaHistory
-          .filter((q) => q.trace.goal === trace?.goal)
-          .slice(-3)
-          .map((q) => (q.question + '\n' + q.trace.narrative).slice(0, 1200)),
-      });
-      if (request !== analysisRequest.current) return;
-      setQaLoading(false);
-      if (!res.ok) {
-        setErrorBanner(res.error.message);
-        return;
-      }
-      const next = res.value.trace;
-      setGuideMode(null);
-      setTrace(next);
-      setSelectedNode(next.nodes[0] ?? null);
+  function present(next: TraceGraph) {
+    setGuideMode(null);
+    setTrace(next);
+    if (next.logicSteps.length) {
+      setProcessTrace(next);
       setViewMode('split');
-      setQaHistory((prev) => [
-        ...prev.slice(-19),
-        {
-          id: next.traceId,
-          trace: next,
-          question,
-          file: activeFile,
-          range,
-        },
-      ]);
-    },
-    [
-      activeRepoId,
-      activeFile,
-      selectedRange,
-      focusedLine,
-      trace,
-      qaHistory,
-      showRight,
-      runTrace,
-      modelRoute,
-      language,
-    ],
-  );
+    } else if (next.intent === 'flow') {
+      setProcessTrace(null);
+      setViewMode('code');
+    } else if (!processTrace) setViewMode('code');
+  }
+  async function handleAskQuestion(question: string) {
+    if (!activeRepoId) {
+      setShowImportModal(true);
+      return;
+    }
+    if (pending) return;
+    const request = ++analysisRequest.current;
+    setErrorBanner(null);
+    setRightTab('qa');
+    showRight();
+    setPending({ question, stage: 'starting', claims: [] });
+    const range = selectedRange ?? { start: focusedLine ?? 1, end: focusedLine ?? 1 };
+    const file = activeFile && selectedRange ? activeFile : '';
+    const context = { language, modelRoute, repoId: activeRepoId };
+    const history = qaHistory
+      .slice(-3)
+      .map((q) => (q.question + '\n' + q.trace.narrative).slice(0, 1200));
+    const res = await callClewRpc<{ trace: TraceGraph }>(
+      file ? 'qa/ask' : 'trace/run',
+      file
+        ? {
+            ...context,
+            question,
+            file,
+            startLine: range.start,
+            endLine: range.end,
+            columns: range.columns,
+            goal: processTrace?.goal,
+            history,
+          }
+        : { ...context, goal: question, history },
+      undefined,
+      (response) =>
+        readAnalysis(response, (frame) => {
+          if (request !== analysisRequest.current) return;
+          setPending((prev) =>
+            !prev
+              ? null
+              : frame.type === 'claim'
+                ? { ...prev, claims: [...prev.claims, frame] }
+                : {
+                    ...prev,
+                    stage: frame.stage,
+                    claims: frame.stage === 'analyzing' ? [] : prev.claims,
+                  },
+          );
+        }),
+    );
+    if (request !== analysisRequest.current) return;
+    setPending(null);
+    if (!res.ok) {
+      setErrorBanner(res.error.message);
+      setDraftPrompt({ text: question });
+      return;
+    }
+    const next = res.value.trace;
+    present(next);
+    setQaHistory((prev) => [
+      ...prev.slice(-19),
+      { id: next.traceId, trace: next, question, file, range },
+    ]);
+    const stage = next.logicSteps[0];
+    const primary = next.nodes.find((n) => n.id === stage?.nodeId);
+    if (stage && primary)
+      void openFileAt(primary.file, stage.line, 'trace_node', primary.qualifiedName);
+    else if (!file) {
+      const first = next.citations[0];
+      if (first) void openFileAt(first.file, first.line, 'citation');
+    }
+  }
 
   function jumpToEvidence(file: string, line: number, symbol?: string) {
     setViewMode((v) => (v === 'graph' ? 'split' : v));
-    setSelectedNode(
-      trace?.nodes
-        .filter((n) => n.file === file && n.startLine <= line && n.endLine >= line)
-        .sort((a, b) => a.endLine - a.startLine - (b.endLine - b.startLine))[0] ?? null,
-    );
     void openFileAt(file, line, 'citation', symbol);
   }
 
@@ -708,9 +689,6 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
           void loadRepoWorkspace(id);
         }}
         onOpenImport={() => setShowImportModal(true)}
-        goalInput={goalInput}
-        onGoalInputChange={setGoalInput}
-        onRunTrace={() => void runTrace()}
         activeJob={activeJob}
         onCancelJob={(jobId) => {
           void callClewRpc('jobs/cancel', { jobId });
@@ -800,8 +778,9 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
                     .slice(0, 4)
                     .join(' ');
                   if (syms) {
-                    setGoalInput(syms);
-                    void runTrace(syms);
+                    showRight();
+                    setRightTab('qa');
+                    setDraftPrompt({ text: t('ui.qa.flowPrompt') + syms });
                   }
                 }}
                 onClearTrail={() => setTrail([])}
@@ -843,16 +822,10 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
             <div className={viewMode === 'graph' ? 'clew-center-full' : 'clew-center-top'}>
               <TraceGraphCanvas
                 t={t}
-                trace={trace}
-                selectedNodeId={selectedNode?.id ?? null}
-                key={trace?.traceId}
+                trace={processTrace}
+                key={processTrace?.traceId}
                 onJump={jumpToEvidence}
-                isLoading={traceLoading || qaLoading}
-                onSelectNode={(node) => {
-                  setViewMode((v) => (v === 'graph' ? 'split' : v));
-                  setSelectedNode(node);
-                  void openFileAt(node.file, node.startLine, 'trace_node', node.qualifiedName);
-                }}
+                isLoading={!!pending}
               />
             </div>
           )}
@@ -901,7 +874,7 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
                   setSelectedRange(range);
                 }}
                 selectedRange={selectedRange}
-                onAskAi={() => void handleAskQuestion(t('ui.qa.explain'))}
+
                 onAskCustom={() => {
                   showRight();
                   setRightTab('qa');
@@ -973,14 +946,13 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
                 onModelChange={setModelRoute}
                 key={activeRepoId}
                 context={
-                  activeFile
+                  activeFile && selectedRange
                     ? activeFile + ':' + selectionLabel(selectedRange ?? { start: 1, end: 1 })
                     : t('ui.qa.repository')
                 }
                 onRestore={(item) => {
-                  setTrace(item.trace);
-                  setSelectedNode(item.trace.nodes[0] ?? null);
-                  setViewMode('split');
+                  present(item.trace);
+                  if (!item.file) return;
                   void openFileAt(
                     item.file,
                     item.range.start,
@@ -994,9 +966,31 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
                 activeTab={rightTab}
                 onTabChange={setRightTab}
                 trace={trace}
-                selectedNode={selectedNode}
+                pending={pending}
+                draftPrompt={draftPrompt}
+                clearDraft={() => setDraftPrompt(null)}
+                clearContext={selectedRange ? () => setSelectedRange(null) : undefined}
+                saveNote={async (note) => {
+                  const repoId = activeRepoId;
+                  if (!repoId) return;
+                  const epoch = generation.current;
+                  const res = await callClewRpc<{ annotation: AnnotationRecord }>(
+                    'annotations/create',
+                    {
+                      repoId,
+                      file: note.file,
+                      startLine: note.line,
+                      endLine: note.line,
+                      body: note.text,
+                      tags: ['AI'],
+                    },
+                  );
+                  if (epoch !== generation.current) return;
+                  if (res.ok) setAnnotations((prev) => [res.value.annotation, ...prev]);
+                  else setErrorBanner(res.error.message);
+                }}
                 qaHistory={qaHistory}
-                qaLoading={qaLoading || traceLoading}
+
                 onSubmitQuestion={(q) => void handleAskQuestion(q)}
                 onOpenCitation={(file, line, sym) => {
                   dismiss();
@@ -1034,7 +1028,11 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
                   });
                 }}
                 onDeleteAnnotation={(id) => {
-                  void callClewRpc('annotations/delete', { id }).then(() => {
+                  void callClewRpc('annotations/delete', { id }).then((res) => {
+                    if (!res.ok) {
+                      setErrorBanner(res.error.message);
+                      return;
+                    }
                     setAnnotations((prev) => prev.filter((a) => a.id !== id));
                   });
                 }}

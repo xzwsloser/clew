@@ -313,7 +313,13 @@ export const ModelCatalogSchema = z.object({
 });
 export type ModelCatalog = z.infer<typeof ModelCatalogSchema>;
 
+export const AnalysisIntentSchema = z.enum(['flow', 'explain', 'annotate']);
 export const LogicStepSchema = z.object({
+  after: z.array(z.number().int().nonnegative()).max(10).optional(),
+  locations: z
+    .array(z.object({ nodeId: z.string().min(1), line: z.number().int().positive() }))
+    .max(5)
+    .optional(),
   nodeId: z.string().min(1),
   line: z.number().int().positive(),
   title: z.string().trim().min(1).max(64),
@@ -321,6 +327,14 @@ export const LogicStepSchema = z.object({
 });
 export type LogicStep = z.infer<typeof LogicStepSchema>;
 export const TraceGraphSchema = z.object({
+  partial: z.boolean().optional(),
+  intent: AnalysisIntentSchema.optional(),
+  notes: z
+    .array(
+      z.object({ file: z.string(), line: z.number().int().positive(), text: z.string().min(1) }),
+    )
+    .max(20)
+    .optional(),
   logicSteps: z.array(LogicStepSchema).max(10).default([]),
   modelRoute: ModelRouteSchema.optional(),
   pathEdgeIds: z.array(z.string()).default([]),
@@ -519,3 +533,28 @@ export type SelectionColumns = z.infer<typeof SelectionColumnsSchema>;
 
 export const UiThemeSchema = z.enum(['host', 'paper', 'sakura', 'fjord', 'graphite']);
 export type UiTheme = z.infer<typeof UiThemeSchema>;
+
+export const AnalysisUpdateSchema = z.discriminatedUnion('type', [
+  z.object({
+    type: z.literal('stage'),
+    stage: z.enum(['planning', 'retrieving', 'analyzing', 'verifying']),
+  }),
+  z.object({
+    type: z.literal('claim'),
+    text: z.string().min(1),
+    file: z.string(),
+    line: z.number().int().positive(),
+  }),
+]);
+export type AnalysisUpdate = z.infer<typeof AnalysisUpdateSchema>;
+export const AnalysisResultSchema = z.discriminatedUnion('ok', [
+  z.object({ ok: z.literal(true), value: z.object({ trace: TraceGraphSchema }) }),
+  z.object({
+    ok: z.literal(false),
+    error: z.object({
+      code: z.string(),
+      message: z.string(),
+      details: z.record(z.string(), z.unknown()),
+    }),
+  }),
+]);

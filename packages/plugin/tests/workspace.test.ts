@@ -6,8 +6,10 @@ it('preserves the center while panels switch between docking and overlay', () =>
   const initial = initialPanels;
   expect(layout(initial)).toMatchObject({ leftOpen: true, rightOpen: true, overlay: false });
   const compact = updatePanels(initial, { type: 'resize', width: 820 });
-  expect(layout(compact)).toMatchObject({ leftOpen: true, rightOpen: false });
-  const ask = updatePanels(compact, { type: 'showRight' });
+  expect(layout(compact)).toMatchObject({ leftOpen: false, rightOpen: true });
+  const files = updatePanels(compact, { type: 'toggle', side: 'left' });
+  expect(layout(files)).toMatchObject({ leftOpen: true, rightOpen: false });
+  const ask = updatePanels(files, { type: 'showRight' });
   expect(layout(ask)).toMatchObject({ leftOpen: false, rightOpen: true });
   expect(layout(updatePanels(ask, { type: 'resize', width: 580 }))).toMatchObject({
     leftOpen: false,

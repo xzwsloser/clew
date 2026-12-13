@@ -33,7 +33,7 @@ self.onmessage = async (evt: MessageEvent<WorkerLayoutRequest>) => {
         'elk.algorithm': 'layered',
         'elk.direction': 'RIGHT',
         'elk.spacing.nodeNode': '24',
-        'elk.layered.spacing.nodeNodeBetweenLayers': '72',
+        'elk.layered.spacing.nodeNodeBetweenLayers': '34',
         'elk.edgeRouting': 'ORTHOGONAL',
       },
       children: nodes.map((n) => ({ id: n.id, width: n.width, height: n.height })),

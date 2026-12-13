@@ -5,23 +5,23 @@
   <p><a href="README.zh-CN.md">简体中文</a> · <a href="HELP.md#english">Help</a> · <a href="https://xzwsloser.github.io/clew/">Website</a> · <a href="docs/ARCHITECTURE.md">Architecture</a></p>
 </div>
 
-Clew is a read-only code reader for DeepSeek Harness. Import a repository, ask how a feature works, then follow the explanation back to specific lines. Switch to the call graph to see the surrounding branches.
+Clew is a read-only code reader for DeepSeek Harness. Ask chat to explain code, map a workflow or draft line annotations. Follow each answer back to the source.
 
-![Clew tracing its own retrieval engine in Graphite](docs/screenshots/flow-graphite-en.png)
+![Reading a workflow in Clew](docs/screenshots/process-en.png)
 
 ## Start with a question
 
-The screenshot above shows Clew reading its own retrieval engine. The first steps explain how the query becomes search terms, how symbols get ranked and how traversal begins. Selecting **Score candidate symbols** opens the scoring condition in `graph.ts`.
+Ask Clew to map a workflow. It groups related work into stages. Click a stage to see what changes, which functions are involved and where to read the code. Arrows represent inferred dependencies.
 
 | Question | Try this |
 |---|---|
 | Where do I start? | Choose **Start tour** for the root README, likely entry points and representative files. **Guide** includes a glossary and editable question prompts. |
-| How does data change? | Enter a question at the top and choose **Trace calls**. In **Flow**, select a step to inspect its function, explanation and source location. A function can appear more than once. |
-| Which functions call one another? | Open **All** or **Neighbors**. Click a node for its definition or a link for its call site. **Path** appears when the model selects a valid chain. |
-| What does this expression do? | Drag over an expression or Shift-click a range of lines. **Ask about selection** lets you write a question. **Explain** sends immediately. |
+| How does data change? | Ask chat for a workflow. Select a stage and follow its source links. |
+| How do I document a decision? | Ask for annotations. Review each suggestion before saving it to Clew. Search, edit or resolve saved notes. |
+| What does this expression do? | Drag over it and choose **Ask about selection**. Click × to return to repository scope. |
 | How do I pick up where I left off? | Annotate lines, mark file reading status or save a reading path under **Trail**. |
 
-[See a branching call graph](docs/screenshots/flow-map-zh.png) · [Follow a call step by step](docs/screenshots/guide-path-en.png)
+[See a partial answer](docs/screenshots/preview-zh.png) · [Inspect saved notes](docs/screenshots/notes-zh.png)
 
 ## Run locally
 

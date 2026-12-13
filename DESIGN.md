@@ -137,3 +137,7 @@ The half-circle menu controls Clew independently of the DSH shell. Host mode fol
 Inspired by [VS Code layout controls](https://code.visualstudio.com/docs/configure/custom-layout), two persistent toolbar icons show which sides are open. ResizeObserver measures the Clew container. At 1040 px and above both panels can dock. From 740 to 1039 px only one docks. Below 740 px the active drawer overlays the reader. Keep a 440 px minimum reading area when docked. Collapsing hides the panel while keeping its tree filters, selected tab and drafts mounted.
 
 The Flow view puts an action and function name above a short explanation. The location opens the precise excerpt line. A function may appear in multiple steps. Graph views retain actual edges and show a compact description on each node when available.
+
+## M14 · 对话驱动的工作区
+
+右栏为唯一 AI 输入区。顶部保留仓库、检索、视图和偏好设置。紧凑布局默认打开对话。选区操作和轨迹操作可聚焦或填入同一个输入框。问题靠右显示，回答预览带真实阶段和源码引用。图面只显示动作标题和源码位置数量，当前阶段的解释、函数与行号在图下显示。滚轮缩放，拖拽空白区平移。笔记在代码行末展示摘要，在右栏显示锚定源码、作者标识和状态。

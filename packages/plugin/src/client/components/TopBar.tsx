@@ -14,9 +14,6 @@ interface TopBarProps {
   activeRepoId: string | null;
   onSelectRepo: (repoId: string) => void;
   onOpenImport: () => void;
-  goalInput: string;
-  onGoalInputChange: (value: string) => void;
-  onRunTrace: () => void;
   activeJob: JobState | null;
   onCancelJob: (jobId: string) => void;
   onOpenPalette: () => void;
@@ -117,9 +114,6 @@ export function TopBar({
   activeRepoId,
   onSelectRepo,
   onOpenImport,
-  goalInput,
-  onGoalInputChange,
-  onRunTrace,
   activeJob,
   onCancelJob,
   onOpenPalette,
@@ -173,47 +167,16 @@ export function TopBar({
         </button>
       </div>
 
-      {activeRepoId && (
-        <form
-          className="clew-goal-form"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!isRunning && activeRepoId && goalInput.trim()) onRunTrace();
-          }}
+      {isRunning && activeJob && (
+        <button
+          type="button"
+          className="clew-btn clew-btn-danger"
+          onClick={() => onCancelJob(activeJob.jobId)}
+          data-testid="clew-cancel-job"
         >
-          <input
-            type="text"
-            className="clew-goal-input"
-            value={goalInput}
-            onChange={(e) => onGoalInputChange(e.target.value)}
-            maxLength={4000}
-            aria-label={t('ui.goalPlaceholder')}
-            placeholder={t('ui.goalPlaceholder')}
-            disabled={!activeRepoId}
-            data-testid="clew-goal-input"
-          />
-          {isRunning && activeJob ? (
-            <button
-              type="button"
-              className="clew-btn clew-btn-danger"
-              onClick={() => onCancelJob(activeJob.jobId)}
-              data-testid="clew-cancel-job"
-            >
-              {t('ui.cancel')} · {t('ui.stage.' + activeJob.stage)}
-            </button>
-          ) : (
-            <button
-              type="submit"
-              className="clew-btn clew-btn-primary"
-              disabled={!activeRepoId || !goalInput.trim()}
-              data-testid="clew-trace-submit"
-            >
-              {t('ui.traceBtn')}
-            </button>
-          )}
-        </form>
+          {t('ui.cancel')} · {t('ui.stage.' + activeJob.stage)}
+        </button>
       )}
-
       <div className="clew-topbar-right">
         {activeRepoId && (
           <>

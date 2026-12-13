@@ -3,11 +3,9 @@ export const toolbarStyles = `
 .clew-qa-intro { padding: 14px 6px; color: var(--clew-text-secondary); line-height: 1.7; }
 .clew-qa-intro p { margin: 0 0 8px; }
 .clew-qa-intro small { font-size: 12px; }
-.clew-topbar:not(:has(.clew-goal-form)) .clew-topbar-left select { display: none; }
 .clew-topbar-left { min-width: 0; }
 .clew-topbar-left select { max-width: min(20vw, 220px); }
 .clew-topbar-right { margin-left: auto; gap: 2px; }
-.clew-topbar .clew-goal-input { min-width: 0; }
 .clew-brand-inline img, .clew-welcome img, .clew-help img { border-radius: 21%; }
 .clew-toolbar-menu { position: relative; }
 .clew-toolbar-menu summary, .clew-topbar-right .clew-text-btn {
@@ -57,9 +55,6 @@ export const toolbarStyles = `
 .clew-gutter-dot { user-select:none; }
 .clew-line-code::highlight(clew-source) { background-color:color-mix(in srgb,var(--clew-accent-verified) 32%,transparent); }
 .clew-selection-toolbar { flex-wrap: wrap; }
-@container (max-width: 930px) {
-  .clew-topbar .clew-goal-form { order: 3; flex-basis: 100%; }
-}
 @container (max-width: 600px) {
   .clew-topbar-right { width: 100%; }
   .clew-topbar-left select { max-width: 36vw; }

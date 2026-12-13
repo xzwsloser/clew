@@ -61,7 +61,7 @@ export function ReadingGuide({
               <span>{i + 1}</span>
               <div>
                 <strong>
-                  {t('ui.guide.' + s.kind)} {s.symbolName}
+                  {!calls && t('ui.guide.' + s.kind)} {s.symbolName}
                 </strong>
                 <code dir="ltr">
                   {s.file}:{s.line}

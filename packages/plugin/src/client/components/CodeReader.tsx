@@ -43,7 +43,7 @@ interface CodeReaderProps {
   onForward: () => void;
   onSelectLineRange: (selection: SourceSelection) => void;
   selectedRange: SourceSelection | null;
-  onAskAi: () => void;
+
   onAskCustom: () => void;
   onAnnotate: (start: number, end: number) => void;
   onGotoDefinition: (line: number, symbolName: string) => void;
@@ -77,7 +77,7 @@ export function CodeReader({
   onForward,
   onSelectLineRange,
   selectedRange,
-  onAskAi,
+
   onAskCustom,
   onAnnotate,
   onGotoDefinition,
@@ -329,15 +329,6 @@ export function CodeReader({
           </button>
           <button
             type="button"
-            className="clew-btn-xs clew-btn-accent"
-            onClick={onAskAi}
-            title={t('ui.qa.explain')}
-            data-testid="clew-ask-ai-selection"
-          >
-            {t('ui.reader.askAi')}
-          </button>
-          <button
-            type="button"
             className="clew-btn-xs"
             onClick={() => onAnnotate(selectedRange.start, selectedRange.end)}
             title={t('ui.annotations.bodyPlaceholder')}
@@ -462,6 +453,9 @@ export function CodeReader({
                 (h) => line.number >= h.startLine && line.number <= h.endLine,
               );
               const lineAnns = annotatedLines.get(line.number);
+              const note = lineAnns?.find(
+                (a) => a.startLine === line.number && a.status === 'open',
+              );
               const tokens = tokenizeCodeLine(line.text, activeTab.language);
 
               return (
@@ -528,6 +522,20 @@ export function CodeReader({
                       </span>
                     ))}
                   </span>
+                  {note && (
+                    <button
+                      type="button"
+                      className="clew-inline-note"
+                      data-testid="clew-inline-note"
+                      title={note.body}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onOpenNote(note.id);
+                      }}
+                    >
+                      {note.tags.includes('AI') ? '✦ AI' : '✎'} · {note.title || note.body}
+                    </button>
+                  )}
                 </div>
               );
             })}

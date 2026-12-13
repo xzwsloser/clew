@@ -98,3 +98,17 @@ Chromium against DSH 0.2.1-rc.5 with real DeepSeek Flash responses. The Chinese 
 - [Theme chooser](screenshots/themes-zh.png), [Fjord on a laptop](screenshots/flow-fjord-zh.png) and [overlay drawer](screenshots/drawer-en.png)
 
 Tested 1440, 1280, 1120, 950, 800 and 680 px browser widths. A 680 px browser left 624 px for Clew after the host rail. The reader retained the full 624 px under the overlay. Verified theme persistence across reload and question draft preservation across panel collapse.
+
+## M14 · Chat, workflows and notes
+
+Real Chromium sessions with DSH 0.2.1-rc.5 and DeepSeek Flash used an isolated TypeScript account fixture. The Chinese Paper run rendered the question after 106 ms, the first linked preview after 7.49 s and the complete four-stage diagram after 10.87 s. These timings describe one run. Selecting the exception branch opened the source with related function links. A follow-up annotation produced a preview at 3.95 s and completed at 5.86 s. Saving a suggestion showed an AI marker on the line and a searchable card in Notes. The imported files were read only.
+
+- [Live answer preview](screenshots/preview-zh.png)
+- [Branching workflow and source in Paper](screenshots/process-zh.png)
+- [Source anchors and note controls](screenshots/notes-zh.png)
+
+The initial toolbar rule hid the repository selector when the goal form disappeared. Removing the rule restored normal selection. Shorter graph gaps and narrower stages changed the four-step fixture from 56% zoom to 74% in the split view. The 1280 × 800 layout docks one sidebar. The 1440 × 900 and 1920 × 1080 views leave room for both.
+
+The [Graphite English run](screenshots/process-en.png) returned three stages. Selecting “Normalize text” opened storage.ts and displayed two line links. The compact view kept the conversation visible. The same fixture produced different summaries in separate runs, so the UI labels the workflow as inferred.
+
+A fresh Chinese session explained normalize without opening a diagram. The stored suggestions survived a DSH restart. Browser checks confirmed that a nonmatching search hides cards, AI filtering restores them and editing updates a saved note.

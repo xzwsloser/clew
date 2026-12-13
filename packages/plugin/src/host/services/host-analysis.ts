@@ -10,6 +10,7 @@ export async function requestAnalysis(
   prompt: string,
   signal: AbortSignal,
   agentOptions?: ModelSelection,
+  preview?: (text: string) => void,
 ): Promise<Response> {
   if (!agents?.create) return { reason: 'unavailable' };
   let handle: DshAgentHandle | undefined;
@@ -39,9 +40,14 @@ export async function requestAnalysis(
           const state = streamState(event);
           if (state === 'start') {
             text = '';
+            preview?.('');
             failure = undefined;
           } else if (state) failure = state;
-          if (text.length < 64000) text += readTextDelta(event);
+          const delta = readTextDelta(event);
+          if (text.length < 64000 && delta) {
+            text += delta;
+            if (!stop.aborted && delta.includes('}')) preview?.(text);
+          }
         });
       },
     });

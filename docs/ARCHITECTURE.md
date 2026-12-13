@@ -159,3 +159,26 @@ Repository tours use the indexed root README and deduplicated overview candidate
 The existing DSH analysis request includes indexed symbol names and numbered excerpts. It asks for ordered descriptions independently of the directed call path. The host validates each optional step against a bounded schema, a supplied symbol excerpt and a non-empty numbered line. Location validation does not establish semantic truth. The client labels AI interpretations, never adds edges from their order, and falls back to verified static call sites when steps are unavailable.
 
 The DSH global storage domain holds a validated theme identifier. Only built-in palettes can be selected. The client stores panel geometry and visibility in a local reducer, with separate state for wide and single-panel layouts. Dismissing a narrow drawer does not remove the assistant or explorer from the React tree.
+
+## M14 · 从对话到流程和笔记
+
+```mermaid
+flowchart LR
+  Chat[右栏对话] --> Scope{有选区}
+  Scope -->|有| QA[qa/ask]
+  Scope -->|无| Repo[trace/run]
+  QA --> Trace[TraceService]
+  Repo --> Trace
+  Trace --> DSH[DSH restricted agent]
+  DSH --> Check[Zod 与片段行校验]
+  Check --> Preview[请求内逐条预览]
+  Check --> Intent{最终意图}
+  Intent -->|explain| Answer[解释与引用]
+  Intent -->|flow| DAG[流程阶段与依赖]
+  Intent -->|annotate| Draft[带引用的建议]
+  Draft -->|用户保存| Notes[DSH 笔记]
+```
+
+浏览器在现有 RPC 上声明接受 NDJSON。每个请求携带独立的阶段、已完成要点和最终 RPC 结果。非流式调用仍返回 JSON。推理帧、检索计划和未完成的 JSON 不进入预览。客户端按请求代次隔离仓库切换前的结果。最近三轮问答参与检索与解释，仓库级缓存包含历史。缺失有效阶段的流程不缓存。
+
+流程使用独立于静态调用边的有向图。每个阶段指向带行号的符号片段，可附加五处位置。只保留指向前序有效阶段的依赖，删除无效阶段后重映射索引，禁止补连、环和重复边。阶段依赖属于模型解读，行号校验仅说明引用在输入片段内。解释和笔记请求保留已打开的流程。模型没有笔记写权限，只有用户点击保存才调用 annotations/create。

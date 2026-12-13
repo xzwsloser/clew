@@ -90,3 +90,77 @@ it('binds logic steps to actual symbol excerpts and drops invalid associations',
   expect(answer?.steps).toEqual([{ nodeId: 'sym', line: 10, title: step.title, text: step.text }]);
   expect(answer?.claims).toEqual(claims);
 });
+
+it('preserves independent process branches and drops invalid links without renumbering mistakes', () => {
+  const source = [{ id: 'fn', file: 'a', content: '1: load()\n2: check()' }];
+  const step = { excerpt: 0, line: 1, title: '读取', text: '读取数据' };
+  const raw = {
+    intent: 'flow',
+    claims: [{ file: 'a', line: 1, text: '读取' }],
+    steps: [
+      { ...step, after: [1] },
+      { ...step, line: 8 },
+      { ...step, after: [0, 1, 2] },
+      { ...step, after: [0] },
+      {
+        ...step,
+        after: [2, 3, 2],
+        locations: [
+          { excerpt: 0, line: 2 },
+          { excerpt: 1, line: 2 },
+        ],
+      },
+    ],
+  };
+  const answer = parseAnalysis(JSON.stringify(raw), source, [], new Set(['fn']));
+  expect(answer?.intent).toBe('flow');
+  expect(answer?.steps?.map((s) => s.after)).toEqual([[], [0], [0], [1, 2]]);
+  expect(answer?.steps?.at(-1)?.locations).toEqual([{ nodeId: 'fn', line: 2 }]);
+});
+
+it('resolves workflow locations only within supplied symbols and isolates other intents', () => {
+  const sources = [
+    { id: 'outer', file: 'index.ts', content: '2: read()\n3: finish()' },
+    { id: 'inner', file: 'index.ts', content: '2: read()' },
+  ];
+  const claim = { file: 'index.ts', line: 2, text: 'Load data' };
+  const steps = [
+    {
+      ...claim,
+      title: 'Read',
+      after: [],
+      locations: [{ file: 'index.ts', line: 3 }, { file: 'other.ts', line: 2 }, 'bad'],
+    },
+    { ...claim, title: 'missing', line: 4 },
+  ];
+  function parse(intent: string) {
+    return parseAnalysis(
+      JSON.stringify({ claims: [claim], intent, steps }),
+      sources,
+      [],
+      new Set(['outer', 'inner']),
+    );
+  }
+  expect(parse('flow')?.steps).toEqual([
+    {
+      nodeId: 'inner',
+      line: 2,
+      title: 'Read',
+      text: claim.text,
+      after: [],
+      locations: [{ nodeId: 'outer', line: 3 }],
+    },
+  ]);
+  expect(parse('explain')?.steps).toBeUndefined();
+  expect(parse('annotate')?.steps).toBeUndefined();
+});
+
+it('discards uncited points but retains independently grounded points', () => {
+  const source = [{ file: 'a', content: '1: start()' }];
+  const valid = { text: 'Start', file: 'a', line: 1 };
+  const invalid = { ...valid, line: 10 };
+  const parse = (claims: unknown[]) =>
+    parseAnalysis(JSON.stringify({ intent: 'flow', claims }), source, []);
+  expect(parse([invalid, valid])).toMatchObject({ claims: [valid], partial: true });
+  expect(parse([invalid])).toBeNull();
+});

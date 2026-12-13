@@ -421,7 +421,13 @@ it('plans a semantic trace without lexical hits and grounds selection answers ac
               const data =
                 prompts.length === 1
                   ? { terms: ['resolveAccount'] }
-                  : { claims: [{ text: 'lookup returns 42', file: 'b.ts', line: 1 }], path: [0] };
+                  : {
+                      claims: [{ text: 'lookup returns 42', file: 'b.ts', line: 1 }],
+                      path: [0],
+                      intent: input.content[0]!.text.includes('Please annotate')
+                        ? 'annotate'
+                        : 'explain',
+                    };
               emit?.({ frame: { chunk: { type: 'text-delta', text: JSON.stringify(data) } } });
             },
             async whenIdle() {},
@@ -522,6 +528,42 @@ it('plans a semantic trace without lexical hits and grounds selection answers ac
       expect(response.ok && response.value.trace.telemetry.cacheHit).toBe(false);
       expect(prompts.at(-1)).toContain(language === 'zh' ? '简体中文' : 'in English');
     }
+    const response = await stub.fetchRoutes.get('/api/clew/rpc')!.fetch(
+      new Request('http://127.0.0.1/api/clew/rpc', {
+        method: 'POST',
+        headers: { Accept: 'application/x-ndjson' },
+        body: JSON.stringify({
+          endpoint: 'qa/ask',
+          payload: {
+            repoId,
+            modelRoute,
+            question: 'Please annotate',
+            file: 'b.ts',
+            startLine: 1,
+            endLine: 1,
+          },
+        }),
+      }),
+    );
+    expect(response.headers.get('Content-Type')).toContain('ndjson');
+    const frames = (await response.text())
+      .trim()
+      .split('\n')
+      .map((line) => JSON.parse(line));
+    expect(frames.map((f) => f.stage ?? f.type ?? f.ok)).toEqual([
+      'retrieving',
+      'analyzing',
+      'claim',
+      'verifying',
+      true,
+    ]);
+    const note = { file: 'b.ts', line: 1, text: 'lookup returns 42' };
+    expect(frames[2]).toEqual({ type: 'claim', ...note });
+    expect(frames.at(-1).value.trace.notes).toEqual([note]);
+    expect(await stub.callRpc('annotations/list', { repoId })).toEqual({
+      ok: true,
+      value: { annotations: [] },
+    });
     expect((await stub.callRpc('trace/run', { repoId, goal, language: 'bad' })).ok).toBe(false);
     expect(await stub.callRpc('theme/get', {})).toEqual({ ok: true, value: { theme: 'host' } });
     expect((await stub.callRpc('theme/set', { theme: 'fjord' })).ok).toBe(true);

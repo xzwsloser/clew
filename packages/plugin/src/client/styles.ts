@@ -142,14 +142,7 @@ body[data-ds-dark-theme] .clew-root[data-theme=host] {
   font-size: 10px;
 }
 
-.clew-goal-form {
-  display: flex;
-  flex: 1;
-  min-width: 240px;
-  gap: 6px;
-}
 
-.clew-goal-input,
 .clew-input-full,
 .clew-input-sm,
 .clew-input-xs,
@@ -165,7 +158,6 @@ body[data-ds-dark-theme] .clew-root[data-theme=host] {
   padding: 5px 8px;
 }
 
-.clew-goal-input:focus,
 .clew-input-full:focus,
 .clew-input-sm:focus,
 .clew-textarea:focus,
@@ -174,7 +166,6 @@ body[data-ds-dark-theme] .clew-root[data-theme=host] {
   border-color: var(--clew-accent-primary);
 }
 
-.clew-goal-input,
 .clew-input-full,
 .clew-textarea {
   width: 100%;
@@ -1118,9 +1109,6 @@ body[data-ds-dark-theme] .clew-root[data-theme=host] {
   .clew-topbar {
     gap: 6px;
     padding: 6px 8px;
-  }
-  .clew-goal-form {
-    min-width: 180px;
   }
   .clew-btn {
     padding: 4px 8px;

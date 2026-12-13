@@ -1,5 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import { TraceGraphSchema, type TraceGraph, type ModelRoute, type UiLanguage } from '@clew/shared';
+import {
+  TraceGraphSchema,
+  type TraceGraph,
+  type ModelRoute,
+  type AnalysisUpdate,
+  type UiLanguage,
+} from '@clew/shared';
 import { retrieveSubgraph, type RepositoryIndex } from '@clew/engine';
 import type { DshHostContext } from '../../types/dsh.js';
 import type { ClewEventBus } from './event-bus.js';
@@ -7,7 +13,7 @@ import type { JobQueueService } from './job-queue.js';
 import type { ModelCatalogService } from './model-catalog.js';
 import type { ProjectService } from './project-service.js';
 
-import { parseAnalysis, parseTerms } from './agent-evidence.js';
+import { previewClaims, parseAnalysis, parseTerms } from './agent-evidence.js';
 import { requestAnalysis } from './host-analysis.js';
 import { planPrompt, analysisPrompt, collectContext, type Selection } from './trace-context.js';
 
@@ -37,15 +43,19 @@ export class TraceService {
     return this.lastMetrics;
   }
 
-  async runTrace(input: {
-    repoId: string;
-    goal: string;
-    focusSymbolId?: string;
-    maxTokens?: number;
-    selection?: Selection;
-    modelRoute?: ModelRoute;
-    language?: UiLanguage;
-  }): Promise<TraceGraph> {
+  async runTrace(
+    input: {
+      repoId: string;
+      goal: string;
+      history?: string[];
+      focusSymbolId?: string;
+      maxTokens?: number;
+      selection?: Selection;
+      modelRoute?: ModelRoute;
+      language?: UiLanguage;
+    },
+    send?: (update: AnalysisUpdate) => void,
+  ): Promise<TraceGraph> {
     const startedAt = Date.now();
     const index = await this.projects.ensureIndex(input.repoId);
     let cache = this.traceCache.get(index);
@@ -58,6 +68,7 @@ export class TraceService {
       model,
       input.language,
       input.goal.trim(),
+      input.history,
       input.focusSymbolId,
       input.maxTokens ?? 4800,
       Boolean(this.getAgents()?.create),
@@ -91,17 +102,23 @@ export class TraceService {
       async ({ jobId, update, signal }) => {
         const agents = this.getAgents();
         const selection = input.selection;
+        if (!input.focusSymbolId && agents?.create) send?.({ type: 'stage', stage: 'planning' });
         const plan =
           !input.focusSymbolId && agents?.create
             ? await requestAnalysis(
                 agents,
-                planPrompt(index, selection?.question ?? input.goal),
+                planPrompt(
+                  index,
+                  selection?.question ?? input.goal,
+                  selection?.history ?? input.history,
+                ),
                 signal,
                 model,
               )
             : undefined;
         signal.throwIfAborted();
         const retrievalTerms = plan?.text ? parseTerms(plan.text) : [];
+        send?.({ type: 'stage', stage: 'retrieving' });
         update('retrieving', 1, 4);
         const sub = retrieveSubgraph(index, {
           goal: [selection?.question ?? input.goal, ...retrievalTerms].join(' '),
@@ -118,6 +135,9 @@ export class TraceService {
           selection,
         );
         update('agent_analyzing', 2, 4);
+        let sent = 0;
+        const analyze = !plan?.reason && packet.items.length && agents?.create;
+        if (analyze) send?.({ type: 'stage', stage: 'analyzing' });
         const output = plan?.reason
           ? plan
           : packet.items.length
@@ -131,12 +151,26 @@ export class TraceService {
                   commits,
                   input.language,
                   sub.nodes,
+                  input.history,
                 ),
                 signal,
                 model,
+                send
+                  ? (text) => {
+                      if (!text) {
+                        sent = 0;
+                        send({ type: 'stage', stage: 'analyzing' });
+                        return;
+                      }
+                      const claims = previewClaims(text, packet.items);
+                      for (const claim of claims.slice(sent)) send({ type: 'claim', ...claim });
+                      sent = claims.length;
+                    }
+                  : undefined,
               )
             : { reason: plan?.reason ?? ('no_match' as const), text: undefined };
         signal.throwIfAborted();
+        send?.({ type: 'stage', stage: 'verifying' });
         update('verifying', 3, 4);
         const analysis = output.text
           ? parseAnalysis(output.text, packet.items, edges, new Set(sub.nodes.map((n) => n.id)))
@@ -178,6 +212,9 @@ export class TraceService {
           modelRoute: model && { provider: model.provider, model: model.model },
           retrievalTerms,
           pathEdgeIds: analysis?.pathEdgeIds ?? [],
+          partial: analysis?.partial,
+          intent: analysis?.intent,
+          notes: analysis?.intent === 'annotate' ? analysis.claims : undefined,
           logicSteps: analysis?.steps ?? [],
           traceId: randomUUID(),
           repoId: input.repoId,
@@ -206,6 +243,7 @@ export class TraceService {
 
     if (
       !input.selection &&
+      (result.intent !== 'flow' || result.logicSteps.length > 0) &&
       (!result.telemetry.fallbackReason || result.telemetry.fallbackReason === 'unavailable')
     ) {
       if (cache.size >= 32) cache.delete(cache.keys().next().value!);
@@ -227,6 +265,7 @@ export class TraceService {
       modelRoute?: ModelRoute;
       language?: UiLanguage;
     },
+    send?: (update: AnalysisUpdate) => void,
   ) {
     const { repoId, goal, modelRoute, language, ...selection } = input;
     const index = await this.projects.ensureIndex(repoId);
@@ -234,14 +273,17 @@ export class TraceService {
     const focus = (index.symbolsByFile.get(selection.file) ?? [])
       .filter((s) => s.startLine <= selection.startLine && s.endLine >= selection.endLine)
       .sort((a, b) => a.endLine - a.startLine - (b.endLine - b.startLine))[0];
-    const trace = await this.runTrace({
-      repoId,
-      modelRoute,
-      language,
-      goal: goal || selection.question,
-      selection,
-      focusSymbolId: focus?.id,
-    });
+    const trace = await this.runTrace(
+      {
+        repoId,
+        modelRoute,
+        language,
+        goal: goal || selection.question,
+        selection,
+        focusSymbolId: focus?.id,
+      },
+      send,
+    );
     const { estimatedTokens, agentEnhanced, fallbackReason } = trace.telemetry;
     return {
       trace,

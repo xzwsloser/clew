@@ -1,3 +1,4 @@
+import type { AnalysisUpdate } from '@clew/shared';
 import { readFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -169,7 +170,11 @@ export async function apply(ctx: DshHostContext): Promise<void> {
     ctx.effect(() => ctx.skills.register(skill), `clew:skill:${skill.name}`);
   }
 
-  async function dispatchRpc(endpoint: string, payload: unknown): Promise<DshRpcResult> {
+  async function dispatchRpc(
+    endpoint: string,
+    payload: unknown,
+    send?: (update: AnalysisUpdate) => void,
+  ): Promise<DshRpcResult> {
     switch (endpoint) {
       case 'health': {
         const parsed = HealthCheckRequestSchema.parse(payload ?? {});
@@ -343,11 +348,12 @@ export async function apply(ctx: DshHostContext): Promise<void> {
             modelRoute: ModelRouteSchema.optional(),
             repoId: z.string().min(1),
             goal: z.string().trim().min(1).max(4000),
+            history: z.array(z.string().max(1200)).max(3).optional(),
             focusSymbolId: z.string().optional(),
             maxTokens: z.number().int().positive().max(16000).optional(),
           })
           .parse(payload);
-        return rpcOk({ trace: await traces.runTrace(parsed) });
+        return rpcOk({ trace: await traces.runTrace(parsed, send) });
       }
 
       case 'qa/ask': {
@@ -367,7 +373,7 @@ export async function apply(ctx: DshHostContext): Promise<void> {
           .refine((v) => v.endLine >= v.startLine && v.endLine - v.startLine < 1000)
           .refine((v) => !v.columns || v.endLine !== v.startLine || v.columns.end > v.columns.start)
           .parse(payload);
-        return rpcOk(await traces.askContextualQuestion(parsed));
+        return rpcOk(await traces.askContextualQuestion(parsed, send));
       }
 
       case 'annotations/list': {
@@ -540,7 +546,7 @@ export async function apply(ctx: DshHostContext): Promise<void> {
       methods: ['POST'],
       requestBody: 'buffered',
       fetch: async (request) => {
-        const result = await (async (): Promise<DshRpcResult> => {
+        const execute = async (send?: (update: AnalysisUpdate) => void): Promise<DshRpcResult> => {
           let body: unknown;
           try {
             body = await request.json();
@@ -559,12 +565,36 @@ export async function apply(ctx: DshHostContext): Promise<void> {
           }
 
           try {
-            return await dispatchRpc(envelope.data.endpoint, envelope.data.payload);
+            return await dispatchRpc(envelope.data.endpoint, envelope.data.payload, send);
           } catch (err) {
             return formatError(err);
           }
-        })();
-
+        };
+        // Stream on this request only. Never replay private answers over the shared job feed.
+        if (request.headers.get('Accept') === 'application/x-ndjson') {
+          const encoder = new TextEncoder();
+          let closed = false;
+          const body = new ReadableStream<Uint8Array>({
+            async start(controller) {
+              function write(frame: AnalysisUpdate | DshRpcResult) {
+                if (!closed) controller.enqueue(encoder.encode(JSON.stringify(frame) + '\n'));
+              }
+              write(await execute(write));
+              if (!closed) controller.close();
+            },
+            cancel() {
+              closed = true;
+            },
+          });
+          return new Response(body, {
+            headers: {
+              'Content-Type': 'application/x-ndjson',
+              'Cache-Control': 'no-store',
+              'X-Accel-Buffering': 'no',
+            },
+          });
+        }
+        const result = await execute();
         return new Response(JSON.stringify(result), {
           status: 200,
           headers: {

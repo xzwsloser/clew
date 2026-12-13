@@ -1,15 +1,14 @@
 import { ReadingGuide, type GuideProps } from './ReadingGuide.js';
 import { selectionLabel, type SourceSelection } from '../source-selection.js';
 import { ModelPicker } from './ModelPicker.js';
-import { CallPath } from './CallPath.js';
-import { useState } from 'react';
+import type { PendingAnswer } from '../analysis-stream.js';
+import { useState, useEffect } from 'react';
 import type {
   AnnotationRecord,
   LineCommitInfo,
   ModelRoute,
   ReferenceHit,
   TraceGraph,
-  TraceNode,
 } from '@clew/shared/contracts';
 import { SimpleMarkdown } from './SimpleMarkdown.js';
 
@@ -25,7 +24,7 @@ export interface QaExchange {
 
 interface RightDrawerProps {
   guide: Omit<GuideProps, 't' | 'draft'>;
-  composerRef: React.Ref<HTMLTextAreaElement>;
+  composerRef: React.RefObject<HTMLTextAreaElement | null>;
   t: (key: string) => string;
   activeTab: RightTab;
   modelRoute?: ModelRoute;
@@ -34,9 +33,13 @@ interface RightDrawerProps {
   onRestore: (item: QaExchange) => void;
   onTabChange: (tab: RightTab) => void;
   trace: TraceGraph | null;
-  selectedNode: TraceNode | null;
+  pending: PendingAnswer | null;
+  draftPrompt: { text: string } | null;
+  clearDraft: () => void;
+  clearContext?: () => void;
+  saveNote: (note: NonNullable<TraceGraph['notes']>[number]) => Promise<void>;
   qaHistory: QaExchange[];
-  qaLoading: boolean;
+
   onSubmitQuestion: (question: string) => void;
   onOpenCitation: (file: string, line: number, symbolName?: string) => void;
   annotations: AnnotationRecord[];
@@ -65,9 +68,13 @@ export function RightDrawer({
   onRestore,
   onTabChange,
   trace,
-  selectedNode,
+  pending,
+  draftPrompt,
+  clearDraft,
+  clearContext,
+  saveNote,
   qaHistory,
-  qaLoading,
+
   onSubmitQuestion,
   onOpenCitation,
   annotations,
@@ -86,6 +93,26 @@ export function RightDrawer({
   const [annBody, setAnnBody] = useState('');
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
 
+  const qaLoading = !!pending;
+  const [saving, setSaving] = useState(false);
+  const [filter, setFilter] = useState('');
+  const [editing, setEditing] = useState<{ id: string; body: string } | null>(null);
+  useEffect(() => {
+    if (activeTab !== 'annotations') setFilter('');
+  }, [activeTab]);
+  const filtered = annotations.filter((a) =>
+    [a.title, a.file, a.body, a.anchorLineText, ...a.tags, t('ui.status.' + a.status)]
+      .join(' ')
+      .toLowerCase()
+      .includes(filter.trim().toLowerCase()),
+  );
+  useEffect(() => {
+    if (draftPrompt) {
+      setQuestionInput((prev) => [prev, draftPrompt.text].filter(Boolean).join('\n'));
+      clearDraft();
+      composerRef.current?.focus();
+    }
+  }, [draftPrompt, clearDraft, composerRef]);
   const current = qaHistory.find((q) => q.trace.traceId === trace?.traceId);
   return (
     <aside className="clew-right-drawer" aria-label={t('ui.rightDrawerLabel')}>
@@ -120,32 +147,39 @@ export function RightDrawer({
         )}
         {activeTab === 'qa' && (
           <div className="clew-qa-pane" data-testid="clew-qa-pane">
-            <div className="clew-qa-scroll" key={trace?.traceId}>
+            <div className="clew-qa-scroll" key={pending ? 'pending' : trace?.traceId}>
               {!trace && !qaHistory.length && !qaLoading && (
                 <div className="clew-qa-intro">
                   <p>{t('ui.qa.intro')}</p>
                   <small>{t('ui.qa.privacy')}</small>
                 </div>
               )}
-              {selectedNode && !current && (
-                <div className="clew-mini-card">
-                  <div className="clew-section-header">
-                    <span className="clew-mono clew-item-title">{selectedNode.qualifiedName}</span>
-                    <span className="clew-badge-subtle">{t('ui.kind.' + selectedNode.kind)}</span>
+              {pending && (
+                <div className="clew-mini-card" data-testid="clew-pending">
+                  <div className="clew-question">{pending.question}</div>
+                  <div role="status" className="clew-live">
+                    Clew · {t('ui.qa.' + pending.stage)}
                   </div>
-                  <div className="clew-item-sub">
-                    {selectedNode.file}:{selectedNode.startLine}–{selectedNode.endLine}
+                  <div className="clew-prose" aria-live="polite">
+                    {pending.claims.map((c, i) => (
+                      <div data-testid="clew-live-claim" key={i}>
+                        <SimpleMarkdown text={c.text} />
+                        <button
+                          className="clew-text-btn"
+                          type="button"
+                          onClick={() => onOpenCitation(c.file, c.line)}
+                        >
+                          {c.file.split('/').pop()}:{c.line} ↗
+                        </button>
+                      </div>
+                    ))}
                   </div>
-                  {selectedNode.summary && (
-                    <pre className="clew-code-snippet">{selectedNode.summary}</pre>
-                  )}
                 </div>
               )}
-
-              {trace && (
+              {!pending && trace && (
                 <div className="clew-mini-card" data-testid="clew-trace-narrative">
                   <div data-testid={current ? 'clew-qa-item' : undefined}>
-                    <div className="clew-section-title">{current?.question ?? trace.goal}</div>
+                    <div className="clew-question">{current?.question ?? trace.goal}</div>
                     <div className="clew-analysis-mode">
                       {t(trace.telemetry.agentEnhanced ? 'ui.qa.model' : 'ui.qa.static')}
                       {trace.telemetry.agentEnhanced &&
@@ -154,11 +188,55 @@ export function RightDrawer({
                       {trace.telemetry.fallbackReason &&
                         t(`ui.qa.reason.${trace.telemetry.fallbackReason}`)}
                     </div>
+                    {trace.partial && <p role="status">{t('ui.qa.partial')}</p>}
+                    {trace.intent === 'flow' && !trace.logicSteps.length && (
+                      <p role="status">{t('ui.graph.missing')}</p>
+                    )}
                     {trace.retrievalTerms.length > 0 && (
                       <div className="clew-item-sub">{trace.retrievalTerms.join(' · ')}</div>
                     )}
                     <div className="clew-prose">
-                      {trace.telemetry.agentEnhanced ? (
+                      {trace.notes?.length ? (
+                        <>
+                          <small>{t('ui.qa.review')}</small>
+                          {trace.notes.map((note, i) => {
+                            const saved = annotations.find(
+                              (a) =>
+                                a.file === note.file &&
+                                a.startLine === note.line &&
+                                a.body === note.text,
+                            );
+                            return (
+                              <div className="clew-note-preview" key={i}>
+                                <button
+                                  type="button"
+                                  className="clew-text-btn"
+                                  onClick={() => onOpenCitation(note.file, note.line)}
+                                >
+                                  {note.file}:{note.line} ↗
+                                </button>
+                                <p>{note.text}</p>
+                                <button
+                                  type="button"
+                                  className="clew-btn"
+                                  data-testid="clew-save-ai"
+                                  disabled={saving || !!saved}
+                                  onClick={async () => {
+                                    setSaving(true);
+                                    try {
+                                      await saveNote(note);
+                                    } finally {
+                                      setSaving(false);
+                                    }
+                                  }}
+                                >
+                                  {t(saved ? 'ui.qa.saved' : 'ui.qa.save')}
+                                </button>
+                              </div>
+                            );
+                          })}
+                        </>
+                      ) : trace.telemetry.agentEnhanced ? (
                         <SimpleMarkdown text={trace.narrative} />
                       ) : trace.nodes.length ? (
                         <div className="clew-item-sub">
@@ -184,7 +262,6 @@ export function RightDrawer({
                         </button>
                       ))}
                     </div>
-                    <CallPath trace={trace} t={t} jump={onOpenCitation} />
                   </div>
                   <div className="clew-telemetry-line">
                     {trace.telemetry.filesRead} {t('ui.qa.filesRead')} · ~
@@ -206,10 +283,13 @@ export function RightDrawer({
                       type="button"
                       className="clew-list-item-btn"
                       key={item.id}
+                      disabled={!!pending}
                       onClick={() => onRestore(item)}
                     >
                       <div className="clew-item-sub">
-                        {item.file}:{selectionLabel(item.range)}
+                        {item.file
+                          ? item.file + ':' + selectionLabel(item.range)
+                          : t('ui.qa.repository')}
                       </div>
                       {item.question}
                     </button>
@@ -228,7 +308,17 @@ export function RightDrawer({
               }}
             >
               <div className="clew-item-sub clew-mono" title={context}>
-                {context}
+                {context}{' '}
+                {clearContext && (
+                  <button
+                    type="button"
+                    className="clew-text-btn"
+                    onClick={clearContext}
+                    title={t('ui.qa.repository')}
+                  >
+                    ×
+                  </button>
+                )}
               </div>
               <textarea
                 ref={composerRef}
@@ -276,6 +366,17 @@ export function RightDrawer({
               </button>
             </div>
 
+            {annotations.length > 0 && (
+              <input
+                className="clew-input-sm"
+                type="search"
+                aria-label={t('ui.annotations.search')}
+                placeholder={t('ui.annotations.search')}
+                value={filter}
+                onChange={(e) => setFilter(e.target.value)}
+              />
+            )}
+            {filter && !filtered.length && <p>{t('ui.graph.noResults')}</p>}
             {draftAnnotationRange && (
               <form
                 className="clew-mini-card"
@@ -326,8 +427,9 @@ export function RightDrawer({
             {annotations.length === 0 && !draftAnnotationRange ? (
               <p className="clew-empty-hint">{t('ui.annotations.empty')}</p>
             ) : (
-              annotations.map((ann) => (
+              filtered.map((ann) => (
                 <div
+                  data-ai={ann.tags.includes('AI')}
                   id={'clew-note-' + ann.id}
                   tabIndex={-1}
                   key={ann.id}
@@ -347,13 +449,48 @@ export function RightDrawer({
                     </span>
                   </div>
                   {ann.title && <div className="clew-item-title">{ann.title}</div>}
-                  <div className="clew-prose">{ann.body}</div>
+                  {ann.tags.includes('AI') && <small>✦ AI</small>}
+                  {ann.anchorLineText && <pre>{ann.anchorLineText}</pre>}
+                  {editing?.id === ann.id ? (
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        onUpdateAnnotation(ann.id, { body: editing.body.trim() });
+                        setEditing(null);
+                      }}
+                    >
+                      <textarea
+                        className="clew-textarea"
+                        value={editing.body}
+                        onChange={(e) => setEditing({ ...editing, body: e.target.value })}
+                      />
+                      <button type="submit" className="clew-btn" disabled={!editing.body.trim()}>
+                        {t('ui.annotations.save')}
+                      </button>
+                      <button
+                        type="button"
+                        className="clew-text-btn"
+                        onClick={() => setEditing(null)}
+                      >
+                        {t('ui.cancel')}
+                      </button>
+                    </form>
+                  ) : (
+                    <div className="clew-prose">{ann.body}</div>
+                  )}
                   {ann.replies.map((rep) => (
                     <div key={rep.id} className="clew-ann-reply">
                       <span className="clew-mono">{t('ui.author.' + rep.author)}:</span> {rep.body}
                     </div>
                   ))}
                   <div className="clew-btn-row" style={{ marginTop: 6 }}>
+                    <button
+                      type="button"
+                      className="clew-btn-xs"
+                      onClick={() => setEditing({ id: ann.id, body: ann.body })}
+                    >
+                      {t('ui.annotations.edit')}
+                    </button>
                     <button
                       type="button"
                       className="clew-btn-xs"
