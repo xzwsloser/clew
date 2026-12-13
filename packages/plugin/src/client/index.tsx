@@ -8,6 +8,7 @@ import type {
   FileTreeNode,
   JobState,
   ModelRoute,
+  UiLanguage,
   LineCommitInfo,
   ReadingPathRecord,
   ReadingStatus,
@@ -24,6 +25,7 @@ import type { DshClientContext } from '../types/dsh.js';
 import { callClewRpc } from './api.js';
 import { readerPage, type ReaderLine } from './reader-pages.js';
 import { CodeReader, type CodeHighlightBand, type OpenTabState } from './components/CodeReader.js';
+import { HelpDialog } from './components/HelpDialog.js';
 import { LeftRail } from './components/LeftRail.js';
 import {
   CommandPaletteModal,
@@ -58,7 +60,36 @@ interface HistoryEntry {
   line: number;
 }
 
-function ClewWorkbench({ ctx, t }: { ctx: DshClientContext; t: (key: string) => string }) {
+const dictionaries = { zh: flattenDict(zh), en: flattenDict(en) };
+
+function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
+  const [preferred, setPreferred] = useState<UiLanguage | null>(null);
+  const language: UiLanguage =
+    preferred ?? (ctx.locale.getSnapshot().active.toLowerCase().startsWith('zh') ? 'zh' : 'en');
+  const t = useCallback(
+    (key: string) => dictionaries[language][key] ?? dictionaries.en[key] ?? key,
+    [language],
+  );
+  const [showHelp, setShowHelp] = useState(false);
+  const [savingLanguage, setSavingLanguage] = useState(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    void callClewRpc<{ language: UiLanguage | null }>('language/get', {}, controller.signal).then(
+      (res) => {
+        if (res.ok && !controller.signal.aborted)
+          setPreferred((previous) => previous ?? res.value.language);
+      },
+    );
+    return () => controller.abort();
+  }, []);
+  async function switchLanguage() {
+    const next = language === 'zh' ? 'en' : 'zh';
+    setPreferred(next);
+    setSavingLanguage(true);
+    const result = await callClewRpc('language/set', { language: next });
+    setSavingLanguage(false);
+    if (!result.ok) setErrorBanner(dictionaries[next]['ui.saveFailed']!);
+  }
   const [localeRev, setLocaleRev] = useState(() => ctx.locale.getSnapshot().revision);
   const [repos, setRepos] = useState<RepoRecord[]>([]);
   const [activeRepoId, setActiveRepoId] = useState<string | null>(null);
@@ -96,7 +127,7 @@ function ClewWorkbench({ ctx, t }: { ctx: DshClientContext; t: (key: string) => 
   const [activeJob, setActiveJob] = useState<JobState | null>(null);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
 
-  const [viewMode, setViewMode] = useState<CenterViewMode>('split');
+  const [viewMode, setViewMode] = useState<CenterViewMode>('code');
   const [leftOpen, setLeftOpen] = useState(true);
   const [rightOpen, setRightOpen] = useState(true);
   const [leftWidth, setLeftWidth] = useState(() =>
@@ -209,6 +240,7 @@ function ClewWorkbench({ ctx, t }: { ctx: DshClientContext; t: (key: string) => 
     setPeekData(null);
     setLineCommits([]);
     setTrace(null);
+    setViewMode('code');
     generation.current++;
     navigation.current++;
     setQaHistory([]);
@@ -319,6 +351,12 @@ function ClewWorkbench({ ctx, t }: { ctx: DshClientContext; t: (key: string) => 
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (showHelp) return;
+      if (e.key === 'F1') {
+        e.preventDefault();
+        setShowHelp(true);
+        return;
+      }
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'p') {
         if (activeRepoId) {
           e.preventDefault();
@@ -336,6 +374,7 @@ function ClewWorkbench({ ctx, t }: { ctx: DshClientContext; t: (key: string) => 
         e.preventDefault();
         goForward();
       } else if (e.key === 'Escape') {
+        setShowHelp(false);
         setShowPalette(false);
         setShowGlobalSearch(false);
         setShowImportModal(false);
@@ -346,7 +385,7 @@ function ClewWorkbench({ ctx, t }: { ctx: DshClientContext; t: (key: string) => 
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeRepoId, goBack, goForward]);
+  }, [activeRepoId, goBack, goForward, showHelp]);
 
   useEffect(() => {
     const onMouseMove = (e: MouseEvent) => {
@@ -378,6 +417,7 @@ function ClewWorkbench({ ctx, t }: { ctx: DshClientContext; t: (key: string) => 
       setTraceLoading(true);
       setErrorBanner(null);
       const res = await callClewRpc<{ trace: TraceGraph }>('trace/run', {
+        language,
         modelRoute,
         repoId: activeRepoId,
         goal,
@@ -399,7 +439,7 @@ function ClewWorkbench({ ctx, t }: { ctx: DshClientContext; t: (key: string) => 
         void openFileAt(firstNode.file, firstNode.startLine, 'trace_node', firstNode.qualifiedName);
       }
     },
-    [activeRepoId, goalInput, openFileAt, modelRoute],
+    [activeRepoId, goalInput, openFileAt, modelRoute, language],
   );
 
   const handleGotoDefinition = useCallback(
@@ -416,7 +456,7 @@ function ClewWorkbench({ ctx, t }: { ctx: DshClientContext; t: (key: string) => 
         return;
       }
       if (res.value.mode === 'not_found') {
-        setErrorBanner(`No definition found for "${symbolName}".`);
+        setErrorBanner(t('ui.reader.noDefinition') + ' ' + symbolName);
         return;
       }
       if (res.value.mode === 'jump' && res.value.candidates[0]) {
@@ -426,7 +466,7 @@ function ClewWorkbench({ ctx, t }: { ctx: DshClientContext; t: (key: string) => 
         setPeekCandidates(res.value.candidates);
       }
     },
-    [activeRepoId, activeFile, openFileAt],
+    [activeRepoId, activeFile, openFileAt, t],
   );
 
   const handlePeekSymbol = useCallback(
@@ -443,12 +483,12 @@ function ClewWorkbench({ ctx, t }: { ctx: DshClientContext; t: (key: string) => 
         return;
       }
       if (!res.value.peek.found) {
-        setErrorBanner(`No symbol preview found for "${symbolName}".`);
+        setErrorBanner(t('ui.reader.noPreview') + ' ' + symbolName);
         return;
       }
       setPeekData(res.value.peek);
     },
-    [activeRepoId, activeFile],
+    [activeRepoId, activeFile, t],
   );
 
   useEffect(() => {
@@ -508,6 +548,7 @@ function ClewWorkbench({ ctx, t }: { ctx: DshClientContext; t: (key: string) => 
       setRightTab('qa');
       setRightOpen(true);
       const res = await callClewRpc<{ trace: TraceGraph }>('qa/ask', {
+        language,
         modelRoute,
         repoId: activeRepoId,
         question,
@@ -542,7 +583,17 @@ function ClewWorkbench({ ctx, t }: { ctx: DshClientContext; t: (key: string) => 
         },
       ]);
     },
-    [activeRepoId, activeFile, selectedRange, focusedLine, trace, qaHistory, runTrace, modelRoute],
+    [
+      activeRepoId,
+      activeFile,
+      selectedRange,
+      focusedLine,
+      trace,
+      qaHistory,
+      runTrace,
+      modelRoute,
+      language,
+    ],
   );
 
   function jumpToEvidence(file: string, line: number, symbol?: string) {
@@ -577,8 +628,19 @@ function ClewWorkbench({ ctx, t }: { ctx: DshClientContext; t: (key: string) => 
   }, [activeFile, trace]);
 
   return (
-    <div className="clew-root" data-clew-locale-rev={localeRev} data-testid="clew-workbench">
+    <div
+      lang={language === 'zh' ? 'zh-CN' : 'en'}
+      className="clew-root"
+      data-clew-locale-rev={localeRev}
+      data-testid="clew-workbench"
+    >
       <TopBar
+        language={language}
+        onLanguage={() => void switchLanguage()}
+        savingLanguage={savingLanguage}
+        onHelp={() => setShowHelp(true)}
+        leftOpen={leftOpen}
+        rightOpen={rightOpen}
         t={t}
         repos={repos}
         activeRepoId={activeRepoId}
@@ -599,7 +661,6 @@ function ClewWorkbench({ ctx, t }: { ctx: DshClientContext; t: (key: string) => 
         onOpenGlobalSearch={() => setShowGlobalSearch(true)}
         viewMode={viewMode}
         onChangeViewMode={setViewMode}
-        onOpenDiagnostics={() => setShowDiagnostics(true)}
         onToggleLeftRail={() => setLeftOpen((v) => !v)}
         onToggleRightDrawer={() => setRightOpen((v) => !v)}
       />
@@ -607,14 +668,19 @@ function ClewWorkbench({ ctx, t }: { ctx: DshClientContext; t: (key: string) => 
       {errorBanner && (
         <div className="clew-error-banner" role="alert">
           <span>{errorBanner}</span>
-          <button type="button" className="clew-text-btn" onClick={() => setErrorBanner(null)}>
+          <button
+            type="button"
+            aria-label={t('ui.help.close')}
+            className="clew-text-btn"
+            onClick={() => setErrorBanner(null)}
+          >
             ×
           </button>
         </div>
       )}
 
       <div className="clew-workbench-body">
-        {leftOpen && (
+        {activeRepoId && leftOpen && (
           <>
             <div style={{ width: leftWidth, height: '100%', flexShrink: 0 }}>
               <LeftRail
@@ -676,7 +742,26 @@ function ClewWorkbench({ ctx, t }: { ctx: DshClientContext; t: (key: string) => 
         )}
 
         <main className="clew-center-pane">
-          {(viewMode === 'split' || viewMode === 'graph') && (
+          {!activeRepoId && (
+            <div className="clew-welcome">
+              <ClewBrandMark size={88} />
+              <h1>{t('panel.tagline')}</h1>
+              <p>{t('ui.emptyRepoHint')}</p>
+              <div className="clew-btn-row">
+                <button
+                  className="clew-btn clew-btn-primary"
+                  type="button"
+                  onClick={() => setShowImportModal(true)}
+                >
+                  {t('ui.importRepo')}
+                </button>
+                <button className="clew-btn" type="button" onClick={() => setShowHelp(true)}>
+                  {t('ui.help.title')}
+                </button>
+              </div>
+            </div>
+          )}
+          {activeRepoId && (viewMode === 'split' || viewMode === 'graph') && (
             <div className={viewMode === 'graph' ? 'clew-center-full' : 'clew-center-top'}>
               <TraceGraphCanvas
                 t={t}
@@ -694,7 +779,7 @@ function ClewWorkbench({ ctx, t }: { ctx: DshClientContext; t: (key: string) => 
             </div>
           )}
 
-          {(viewMode === 'split' || viewMode === 'code') && (
+          {activeRepoId && (viewMode === 'split' || viewMode === 'code') && (
             <div className={viewMode === 'code' ? 'clew-center-full' : 'clew-center-bottom'}>
               <CodeReader
                 t={t}
@@ -769,7 +854,7 @@ function ClewWorkbench({ ctx, t }: { ctx: DshClientContext; t: (key: string) => 
           )}
         </main>
 
-        {rightOpen && (
+        {activeRepoId && rightOpen && (
           <>
             <div
               className="clew-resizer"
@@ -910,6 +995,16 @@ function ClewWorkbench({ ctx, t }: { ctx: DshClientContext; t: (key: string) => 
         />
       )}
 
+      {showHelp && (
+        <HelpDialog
+          t={t}
+          onClose={() => setShowHelp(false)}
+          onDiagnostics={() => {
+            setShowHelp(false);
+            setShowDiagnostics(true);
+          }}
+        />
+      )}
       {showDiagnostics && <DiagnosticsModal t={t} onClose={() => setShowDiagnostics(false)} />}
     </div>
   );
@@ -918,10 +1013,7 @@ function ClewWorkbench({ ctx, t }: { ctx: DshClientContext; t: (key: string) => 
 export const inject = ['locale', 'slots', 'connection'];
 
 export function apply(ctx: DshClientContext): void {
-  ctx.effect(
-    () => ctx.locale.register(NS, { en: flattenDict(en), zh: flattenDict(zh) }),
-    'clew:locale',
-  );
+  ctx.effect(() => ctx.locale.register(NS, dictionaries), 'clew:locale');
   const t = ctx.locale.bind(NS);
 
   ctx.effect(() => {
@@ -954,7 +1046,7 @@ export function apply(ctx: DshClientContext): void {
         key: PANEL_ID,
         locale: NS,
       },
-      () => <ClewWorkbench ctx={ctx} t={t} />,
+      () => <ClewWorkbench ctx={ctx} />,
     ),
   );
 }

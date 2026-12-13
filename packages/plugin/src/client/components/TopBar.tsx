@@ -1,5 +1,6 @@
+import { useEffect, useRef, type ReactNode } from 'react';
 import brandMark from '../../../icon.svg';
-import type { JobState, RepoRecord } from '@clew/shared/contracts';
+import type { JobState, RepoRecord, UiLanguage } from '@clew/shared/contracts';
 
 export type CenterViewMode = 'split' | 'graph' | 'code';
 
@@ -18,13 +19,61 @@ interface TopBarProps {
   onOpenGlobalSearch: () => void;
   viewMode: CenterViewMode;
   onChangeViewMode: (mode: CenterViewMode) => void;
-  onOpenDiagnostics: () => void;
+  language: UiLanguage;
+  onLanguage: () => void;
+  savingLanguage: boolean;
+  onHelp: () => void;
+  leftOpen: boolean;
+  rightOpen: boolean;
   onToggleLeftRail: () => void;
   onToggleRightDrawer: () => void;
 }
 
 export function ClewBrandMark({ size = 20 }: { size?: number }) {
   return <img src={brandMark} width={size} height={size} alt="" aria-hidden="true" />;
+}
+
+function ToolbarMenu({ label, children }: { label: string; children: ReactNode }) {
+  const root = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    function outside(event: Event) {
+      const el = root.current;
+      if (el?.open && !el.contains(event.target as Node)) el.open = false;
+    }
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('focusin', outside);
+    return () => {
+      document.removeEventListener('pointerdown', outside);
+      document.removeEventListener('focusin', outside);
+    };
+  }, []);
+  return (
+    <details
+      className="clew-toolbar-menu"
+      ref={root}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') {
+          root.current!.open = false;
+          root.current!.querySelector('summary')?.focus();
+        }
+      }}
+    >
+      <summary>
+        {label}
+        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+          <path d="M2 4l4 4 4-4" stroke="currentColor" fill="none" strokeWidth="1.4" />
+        </svg>
+      </summary>
+      <div
+        className="clew-menu-items"
+        onClick={(e) => {
+          if ((e.target as Element).closest('button')) root.current!.open = false;
+        }}
+      >
+        {children}
+      </div>
+    </details>
+  );
 }
 
 export function TopBar({
@@ -42,7 +91,12 @@ export function TopBar({
   onOpenGlobalSearch,
   viewMode,
   onChangeViewMode,
-  onOpenDiagnostics,
+  language,
+  onLanguage,
+  savingLanguage,
+  onHelp,
+  leftOpen,
+  rightOpen,
   onToggleLeftRail,
   onToggleRightDrawer,
 }: TopBarProps) {
@@ -55,23 +109,10 @@ export function TopBar({
   return (
     <header className="clew-topbar">
       <div className="clew-topbar-left">
-        <button
-          type="button"
-          className="clew-icon-btn"
-          onClick={onToggleLeftRail}
-          title={t('ui.toggleLeft')}
-          aria-label={t('ui.toggleLeft')}
-        >
-          ◧
-        </button>
-        <div className="clew-brand-inline">
-          <ClewBrandMark size={22} />
+        <div className="clew-brand-inline" title={t('ui.readOnlyTooltip')}>
+          <ClewBrandMark size={31} />
           <span className="clew-brand-name">{t('panel.label')}</span>
-          <span className="clew-badge" title={t('ui.readOnlyTooltip')}>
-            {t('panel.badge')}
-          </span>
         </div>
-
         <select
           className="clew-select"
           value={activeRepoId ?? ''}
@@ -97,94 +138,108 @@ export function TopBar({
         </button>
       </div>
 
-      <form
-        className="clew-goal-form"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (activeRepoId && goalInput.trim()) onRunTrace();
-        }}
-      >
-        <input
-          type="text"
-          className="clew-goal-input"
-          value={goalInput}
-          onChange={(e) => onGoalInputChange(e.target.value)}
-          placeholder={t('ui.goalPlaceholder')}
-          disabled={!activeRepoId}
-          data-testid="clew-goal-input"
-        />
-        {isRunning && activeJob ? (
-          <button
-            type="button"
-            className="clew-btn clew-btn-danger"
-            onClick={() => onCancelJob(activeJob.jobId)}
-            data-testid="clew-cancel-job"
-          >
-            {t('ui.cancel')} ({activeJob.stage})
-          </button>
-        ) : (
-          <button
-            type="submit"
-            className="clew-btn clew-btn-primary"
-            disabled={!activeRepoId || !goalInput.trim()}
-            data-testid="clew-trace-submit"
-          >
-            {t('ui.traceBtn')}
-          </button>
-        )}
-      </form>
+      {activeRepoId && (
+        <form
+          className="clew-goal-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!isRunning && activeRepoId && goalInput.trim()) onRunTrace();
+          }}
+        >
+          <input
+            type="text"
+            className="clew-goal-input"
+            value={goalInput}
+            onChange={(e) => onGoalInputChange(e.target.value)}
+            maxLength={4000}
+            aria-label={t('ui.goalPlaceholder')}
+            placeholder={t('ui.goalPlaceholder')}
+            disabled={!activeRepoId}
+            data-testid="clew-goal-input"
+          />
+          {isRunning && activeJob ? (
+            <button
+              type="button"
+              className="clew-btn clew-btn-danger"
+              onClick={() => onCancelJob(activeJob.jobId)}
+              data-testid="clew-cancel-job"
+            >
+              {t('ui.cancel')} · {t('ui.stage.' + activeJob.stage)}
+            </button>
+          ) : (
+            <button
+              type="submit"
+              className="clew-btn clew-btn-primary"
+              disabled={!activeRepoId || !goalInput.trim()}
+              data-testid="clew-trace-submit"
+            >
+              {t('ui.traceBtn')}
+            </button>
+          )}
+        </form>
+      )}
 
       <div className="clew-topbar-right">
+        {activeRepoId && (
+          <>
+            <ToolbarMenu label={t('ui.find')}>
+              <button
+                type="button"
+                onClick={onOpenPalette}
+                disabled={!activeRepoId}
+                data-testid="clew-cmd-p-btn"
+              >
+                {t('ui.help.findFile')} <kbd>Ctrl P</kbd>
+              </button>
+              <button
+                type="button"
+                onClick={onOpenGlobalSearch}
+                disabled={!activeRepoId}
+                data-testid="clew-search-btn"
+              >
+                {t('ui.help.findText')} <kbd>Ctrl ⇧ F</kbd>
+              </button>
+            </ToolbarMenu>
+            <ToolbarMenu label={t('ui.viewMode')}>
+              {(['split', 'graph', 'code'] as const).map((mode) => (
+                <button
+                  type="button"
+                  key={mode}
+                  aria-pressed={mode === viewMode}
+                  onClick={() => onChangeViewMode(mode)}
+                >
+                  {t('ui.view.' + mode)} {mode === viewMode && <span>✓</span>}
+                </button>
+              ))}
+              <hr />
+              <button type="button" onClick={onToggleLeftRail}>
+                {t(leftOpen ? 'ui.hideFiles' : 'ui.showFiles')}
+              </button>
+              <button type="button" onClick={onToggleRightDrawer}>
+                {t(rightOpen ? 'ui.hideAssistant' : 'ui.showAssistant')}
+              </button>
+            </ToolbarMenu>
+          </>
+        )}
         <button
           type="button"
-          className="clew-btn"
-          onClick={onOpenPalette}
-          disabled={!activeRepoId}
-          title="Cmd/Ctrl + P"
-          aria-label="Command Palette (Cmd/Ctrl+P)"
-          data-testid="clew-cmd-p-btn"
+          className="clew-text-btn"
+          data-testid="clew-language"
+          title={t('ui.switchLanguage')}
+          aria-label={t('ui.switchLanguage')}
+          disabled={savingLanguage}
+          onClick={onLanguage}
         >
-          ⌘P
+          {language === 'zh' ? 'English' : '中文'}
         </button>
         <button
           type="button"
-          className="clew-btn"
-          onClick={onOpenGlobalSearch}
-          disabled={!activeRepoId}
-          title="Cmd/Ctrl + Shift + F"
-          aria-label="Global Search (Cmd/Ctrl+Shift+F)"
-          data-testid="clew-search-btn"
+          className="clew-text-btn"
+          title={t('ui.help.title') + ' (F1)'}
+          data-testid="clew-help-btn"
+          onClick={onHelp}
         >
-          ⌘⇧F
-        </button>
-        <div className="clew-segmented" role="group" aria-label={t('ui.viewMode')}>
-          {(['split', 'graph', 'code'] as const).map((mode) => (
-            <button
-              key={mode}
-              type="button"
-              className={`clew-seg-btn ${viewMode === mode ? 'active' : ''}`}
-              onClick={() => onChangeViewMode(mode)}
-            >
-              {t(`ui.view.${mode}`)}
-            </button>
-          ))}
-        </div>
-        <button
-          type="button"
-          className="clew-btn"
-          onClick={onOpenDiagnostics}
-          data-testid="clew-diagnostics-btn"
-        >
-          {t('ui.diagnostics')}
-        </button>
-        <button
-          type="button"
-          className="clew-icon-btn"
-          onClick={onToggleRightDrawer}
-          title={t('ui.toggleRight')}
-          aria-label={t('ui.toggleRight')}
-        >
-          ◨
+          {t('ui.help.button')}
         </button>
       </div>
     </header>

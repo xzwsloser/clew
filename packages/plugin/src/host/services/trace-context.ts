@@ -6,7 +6,7 @@ import {
   type ContextItem,
   type RetrievedSubgraph,
 } from '@clew/engine';
-import type { TraceEdge } from '@clew/shared';
+import type { TraceEdge, UiLanguage } from '@clew/shared';
 import type { ProjectService } from './project-service.js';
 
 export interface Selection {
@@ -95,9 +95,17 @@ export function analysisPrompt(
   items: ContextItem[],
   edges: TraceEdge[],
   commits: string[],
+  language?: UiLanguage,
 ) {
+  const instruction =
+    language === 'zh'
+      ? '所有 claims 的 text 必须使用简体中文回答，即使问题、源码或历史对话为英文。保留原始代码标识符、路径和 JSON 字段名。'
+      : language === 'en'
+        ? 'Write every claim in English even if the question or conversation is in another language. Preserve code identifiers and file paths.'
+        : 'Answer in the language of the question.';
   return (
-    'Answer the question or reading goal in its language. Explain module responsibilities and how control or data moves. Distinguish inferred calls from verified sites. Cite an exact numbered excerpt line per claim. Select one directed path of relation indices. Each target must equal the next source. Sibling calls cannot be chained. Use a single relevant edge or [] when necessary. Format {"claims":[{"text":"...","file":"...","line":1}],"path":[0]}.\n' +
+    instruction +
+    ' Answer the current selection question first if present, otherwise answer the reading goal. Explain module responsibilities and how control or data moves. Distinguish inferred calls from verified sites. Cite an exact numbered excerpt line per claim. Select one directed path of relation indices. Each target must equal the next source. Sibling calls cannot be chained. Use a single relevant edge or [] when necessary. Format {"claims":[{"text":"...","file":"...","line":1}],"path":[0]}.\n' +
     JSON.stringify({
       goal,
       selection,

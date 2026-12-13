@@ -1,3 +1,4 @@
+import { toolbarStyles } from './styles/toolbar.js';
 import { explorerStyles } from './styles/explorer.js';
 import { panelStyles } from './styles/panels.js';
 export const CLEW_SCOPED_CSS = `
@@ -1190,4 +1191,5 @@ body[data-ds-dark-theme] .clew-root {
 }
 ${explorerStyles}
 ${panelStyles}
+${toolbarStyles}
 `;

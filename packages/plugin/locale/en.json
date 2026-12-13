@@ -16,14 +16,14 @@
     "selectRepo": "Select repository",
     "noRepoOption": "No repository imported",
     "importRepo": "Import Repo",
-    "goalPlaceholder": "Ask a reading goal (e.g. How does request scheduling dispatch work?)...",
-    "traceBtn": "Trace",
+    "goalPlaceholder": "How does a login request flow through the code?",
+    "traceBtn": "Trace calls",
     "cancel": "Cancel",
-    "viewMode": "Center View Mode",
+    "viewMode": "View",
     "view": {
-      "split": "Split",
-      "graph": "Graph",
-      "code": "Code"
+      "split": "Graph and source",
+      "graph": "Graph only",
+      "code": "Source only"
     },
     "diagnostics": "Diagnostics",
     "leftRailLabel": "Repository Navigation",
@@ -63,7 +63,9 @@
       "emptyTitle": "Implementation Trace Graph",
       "emptyDesc": "Enter a natural-language reading goal above or pick a symbol to generate a verified call & dependency graph.",
       "filterPlaceholder": "Filter nodes...",
-      "reset": "Reset"
+      "reset": "Reset",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out"
     },
     "confidence": {
       "source_verified_call": "Verified",
@@ -77,12 +79,12 @@
       "emptyDesc": "Select a file from the tree, press Cmd/Ctrl+P, or click a trace node.",
       "outline": "Outline",
       "symbolPlaceholder": "symbol...",
-      "askAi": "Ask AI",
-      "annotate": "Annotate",
-      "definition": "Definition",
-      "references": "References",
-      "pin": "Pin",
-      "peek": "Peek",
+      "askAi": "Explain",
+      "annotate": "Add note",
+      "definition": "Go to definition",
+      "references": "Find references",
+      "pin": "Add to trail",
+      "peek": "Peek definition",
       "peekClose": "Close",
       "openDef": "Open Definition",
       "splitCompare": "Split Compare",
@@ -96,7 +98,14 @@
         "core_entry": "Core Entry",
         "deep_dive": "Deep Dive",
         "understood": "Understood"
-      }
+      },
+      "back": "Back",
+      "forward": "Forward",
+      "more": "More actions",
+      "definitionHint": "Open the symbol definition",
+      "symbolHint": "Enter the symbol to look up",
+      "noDefinition": "Definition not found for",
+      "noPreview": "Preview unavailable for"
     },
     "right": {
       "qa": "Ask AI",
@@ -128,7 +137,9 @@
         "failed": "Agent failed",
         "invalid_evidence": "Invalid source citations",
         "no_match": "No matching entry point"
-      }
+      },
+      "intro": "Select a line and ask below. Shift-click another line to extend the selection.",
+      "privacy": "DSH may share relevant snippets with the selected model."
     },
     "annotations": {
       "title": "Line Annotations",
@@ -136,7 +147,7 @@
       "titlePlaceholder": "Short title (optional)",
       "bodyPlaceholder": "Write a note anchored to these lines...",
       "save": "Save Note",
-      "empty": "Select lines in the reader and click Annotate to record persistent notes.",
+      "empty": "Select a line and choose Add note to start a note here.",
       "resolve": "Resolve",
       "reopen": "Reopen",
       "replyPlaceholder": "Add a reply and press Enter..."
@@ -178,6 +189,96 @@
       "lastRun": "Last Trace Telemetry",
       "clearCache": "Clear Index Cache",
       "logs": "Recent Host Logs"
-    }
+    },
+    "saveFailed": "Language preference could not be saved. It applies to this page only.",
+    "find": "Find",
+    "hideFiles": "Hide explorer",
+    "showFiles": "Show explorer",
+    "hideAssistant": "Hide assistant",
+    "showAssistant": "Show assistant",
+    "switchLanguage": "切换为中文",
+    "cacheHit": "Cached",
+    "fresh": "Fresh",
+    "snapshots": "snapshots",
+    "repos": "repos",
+    "notes": "notes",
+    "paths": "paths",
+    "files": "files",
+    "case": "Match case",
+    "regex": "Regular expression",
+    "commit": "Commit",
+    "entry": "Entry points and bootstrap",
+    "tour": "Core modules tour",
+    "stage": {
+      "queued": "Queued",
+      "scanning": "Scanning",
+      "parsing": "Parsing",
+      "indexing": "Indexing",
+      "retrieving": "Retrieving",
+      "agent_analyzing": "Analyzing",
+      "verifying": "Verifying",
+      "ready": "Ready",
+      "cancelled": "Cancelled",
+      "failed": "Failed"
+    },
+    "kind": {
+      "function": "function",
+      "method": "method",
+      "class": "class",
+      "struct": "struct",
+      "interface": "interface",
+      "trait": "trait",
+      "enum": "enum",
+      "type": "type",
+      "variable": "variable",
+      "constant": "constant",
+      "module": "module",
+      "call": "call",
+      "reference": "reference",
+      "import": "import",
+      "declaration": "declaration",
+      "file": "file",
+      "symbol": "symbol"
+    },
+    "status": {
+      "open": "Open",
+      "resolved": "Resolved",
+      "stale": "Stale"
+    },
+    "author": {
+      "user": "You",
+      "assistant": "Assistant"
+    },
+    "action": {
+      "open": "Open",
+      "definition": "Definition",
+      "reference": "Reference",
+      "trace_node": "Graph node",
+      "search": "Search",
+      "citation": "Citation"
+    },
+    "help": {
+      "title": "Clew help",
+      "button": "Help",
+      "findFile": "Open file or symbol",
+      "findText": "Search repository",
+      "navigate": "Back and forward",
+      "send": "Send question",
+      "close": "Close",
+      "shortcuts": "Keyboard shortcuts",
+      "start": "Start with a repository",
+      "startBody": "Import a local directory or Git URL. After indexing, open files in the explorer. Use Find to search files, symbols or text.",
+      "trace": "Follow a request",
+      "traceBody": "Ask “Where is the token checked after login?” at the top and choose Trace calls. Click a node for its definition or an edge for evidence. Scroll to zoom and drag the background to pan. Change layouts under View.",
+      "selection": "Ask about code",
+      "selectionBody": "Click a line number and choose Explain, or ask a follow-up on the right. The model picker applies to both tracing and questions. Static results are labeled when the model is unavailable.",
+      "notes": "Take notes and navigate",
+      "notesBody": "Select a line and choose Add note. Go to definition uses the symbol field. More actions offers previews, references and trail entries.",
+      "language": "Change language",
+      "languageBody": "Switch languages at the top right. New questions and traces request answers in the selected language. Earlier answers and source stay unchanged.",
+      "privacy": "Code and privacy",
+      "privacyBody": "Clew never edits source or runs imported scripts. Traces and questions may send relevant snippets to the selected model via DSH. Check inferred links against source."
+    },
+    "edge": "Relationship"
   }
 }

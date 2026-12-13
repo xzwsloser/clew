@@ -103,11 +103,17 @@ export function RightDrawer({
         {activeTab === 'qa' && (
           <div className="clew-qa-pane" data-testid="clew-qa-pane">
             <div className="clew-qa-scroll" key={trace?.traceId}>
+              {!trace && !qaHistory.length && !qaLoading && (
+                <div className="clew-qa-intro">
+                  <p>{t('ui.qa.intro')}</p>
+                  <small>{t('ui.qa.privacy')}</small>
+                </div>
+              )}
               {selectedNode && !current && (
                 <div className="clew-mini-card">
                   <div className="clew-section-header">
                     <span className="clew-mono clew-item-title">{selectedNode.qualifiedName}</span>
-                    <span className="clew-badge-subtle">{selectedNode.kind}</span>
+                    <span className="clew-badge-subtle">{t('ui.kind.' + selectedNode.kind)}</span>
                   </div>
                   <div className="clew-item-sub">
                     {selectedNode.file}:{selectedNode.startLine}–{selectedNode.endLine}
@@ -165,7 +171,9 @@ export function RightDrawer({
                   <div className="clew-telemetry-line">
                     {trace.telemetry.filesRead} {t('ui.qa.filesRead')} · ~
                     {trace.telemetry.estimatedTokens} tok ·{' '}
-                    {trace.telemetry.cacheHit ? 'cache hit' : `${trace.telemetry.durationMs}ms`}
+                    {trace.telemetry.cacheHit
+                      ? t('ui.cacheHit')
+                      : `${trace.telemetry.durationMs}ms`}
                   </div>
                 </div>
               )}
@@ -216,6 +224,7 @@ export function RightDrawer({
                 rows={2}
                 value={questionInput}
                 onChange={(e) => setQuestionInput(e.target.value)}
+                aria-label={t('ui.qa.placeholder')}
                 placeholder={t('ui.qa.placeholder')}
                 data-testid="clew-qa-input"
               />
@@ -314,13 +323,15 @@ export function RightDrawer({
                     >
                       {ann.file.split('/').pop()}:{ann.startLine}–{ann.endLine}
                     </button>
-                    <span className={`clew-status-pill status-${ann.status}`}>{ann.status}</span>
+                    <span className={`clew-status-pill status-${ann.status}`}>
+                      {t('ui.status.' + ann.status)}
+                    </span>
                   </div>
                   {ann.title && <div className="clew-item-title">{ann.title}</div>}
                   <div className="clew-prose">{ann.body}</div>
                   {ann.replies.map((rep) => (
                     <div key={rep.id} className="clew-ann-reply">
-                      <span className="clew-mono">{rep.author}:</span> {rep.body}
+                      <span className="clew-mono">{t('ui.author.' + rep.author)}:</span> {rep.body}
                     </div>
                   ))}
                   <div className="clew-btn-row" style={{ marginTop: 6 }}>
@@ -393,7 +404,7 @@ export function RightDrawer({
                         <span className="clew-mono">
                           {ref.file}:{ref.line}
                         </span>
-                        <span className="clew-badge-subtle">{ref.kind}</span>
+                        <span className="clew-badge-subtle">{t('ui.kind.' + ref.kind)}</span>
                       </div>
                       <div className="clew-item-sub clew-mono">{ref.lineText.trim()}</div>
                     </button>
@@ -428,8 +439,10 @@ export function RightDrawer({
                 trace.edges.map((edge) => (
                   <div key={edge.id} className="clew-mini-card">
                     <div className="clew-section-header">
-                      <span className="clew-mono">{edge.label ?? 'edge'}</span>
-                      <span className="clew-badge-subtle">{edge.confidence}</span>
+                      <span className="clew-mono">{edge.label ?? t('ui.edge')}</span>
+                      <span className="clew-badge-subtle">
+                        {t('ui.confidence.' + edge.confidence)}
+                      </span>
                     </div>
                     {edge.file && edge.line && (
                       <button

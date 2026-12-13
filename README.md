@@ -1,10 +1,11 @@
 <div align="center">
-  <img src="assets/brand/clew-icon.svg" alt="Clew Logo" width="88" height="88" />
+  <img src="assets/brand/clew-icon-128.png" alt="Clew Logo" width="88" height="88" />
   <h1>Clew</h1>
   <p><strong>Find your way through complex codebases.</strong> · 循着线索，读懂复杂源码。</p>
   <p>An interactive, AI-agent-driven, strictly read-only source code reading & understanding workbench distributed as a native <strong>DeepSeek Harness (<code>dsh</code>)</strong> plugin.</p>
   <p>
     <a href="README.zh-CN.md">简体中文</a> ·
+    <a href="HELP.md">Help</a> ·
     <a href="https://xzwsloser.github.io/clew/">Product Homepage</a> ·
     <a href="docs/ARCHITECTURE.md">Architecture</a> ·
     <a href="DESIGN.md">Design Spec</a> ·

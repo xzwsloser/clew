@@ -287,14 +287,25 @@ export const TraceEdgeSchema = z.object({
 export type TraceEdge = z.infer<typeof TraceEdgeSchema>;
 
 export const AnalysisReasonSchema = z.enum([
-  'unavailable', 'timeout', 'transport', 'empty', 'failed', 'invalid_evidence', 'no_match',
+  'unavailable',
+  'timeout',
+  'transport',
+  'empty',
+  'failed',
+  'invalid_evidence',
+  'no_match',
 ]);
 export type AnalysisReason = z.infer<typeof AnalysisReasonSchema>;
 
-export const ModelRouteSchema = z.object({
-  provider: z.string().min(1).max(256),
-  model: z.string().min(1).max(256),
-}).strict();
+export const UiLanguageSchema = z.enum(['zh', 'en']);
+export type UiLanguage = z.infer<typeof UiLanguageSchema>;
+
+export const ModelRouteSchema = z
+  .object({
+    provider: z.string().min(1).max(256),
+    model: z.string().min(1).max(256),
+  })
+  .strict();
 export type ModelRoute = z.infer<typeof ModelRouteSchema>;
 export const ModelCatalogSchema = z.object({
   current: ModelRouteSchema.optional(),

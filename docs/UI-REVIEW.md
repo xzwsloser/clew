@@ -65,3 +65,11 @@ The host reported a transport failure in this run. These screenshots document re
 [Live Flash follow-up](screenshots/reading-live-zh.png) · [Dark palette](screenshots/explorer-palette-en.png) · [Import dialog](screenshots/import-dialog-zh.png)
 
 Tested with a small nested TypeScript project in an isolated DSH profile. A file filter revealed the two parent folders of storage.ts. ArrowDown, End and Enter opened it. Ctrl+P found files and symbols. Escape returned to the reader. The light Chinese and dark English workbenches both listed Flash and Pro. Flash answered a reading goal and a follow-up across two source files. Checked layouts at 1280×800, 1440×900 and 1920×1080. The final pass shortened unique model labels and fixed identifier selection on import lines.
+
+## M11 · Bilingual workbench
+
+Chromium and DSH web, with a small isolated TypeScript account service. The [Chinese trace and follow-up](screenshots/bilingual-trace-zh.png) use real DeepSeek Flash responses to English questions. Verified locale persistence across page reloads, F1 and Escape, explorer filtering, keyboard navigation, Find, hiding and restoring the assistant, and model selection. A second pass covered the final welcome screen and narrower toolbar layout.
+
+- [Chinese help](screenshots/bilingual-help-zh.png)
+- [Chinese View menu at 1120 × 780](screenshots/bilingual-view-zh.png)
+- [English source reader in dark mode](screenshots/bilingual-reader-en.png)

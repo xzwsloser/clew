@@ -16,14 +16,14 @@
     "selectRepo": "选择仓库",
     "noRepoOption": "暂未导入仓库",
     "importRepo": "导入仓库",
-    "goalPlaceholder": "输入阅读目标（例如：请求调度是如何分发执行的？）...",
-    "traceBtn": "追踪链路",
+    "goalPlaceholder": "例如，登录请求经过哪些函数？",
+    "traceBtn": "追踪调用",
     "cancel": "取消",
-    "viewMode": "中栏视图模式",
+    "viewMode": "视图",
     "view": {
-      "split": "分屏",
-      "graph": "图谱",
-      "code": "源码"
+      "split": "调用图与源码",
+      "graph": "仅调用图",
+      "code": "仅源码"
     },
     "diagnostics": "诊断",
     "leftRailLabel": "仓库导航",
@@ -63,7 +63,9 @@
       "emptyTitle": "实现链路图谱",
       "emptyDesc": "在上方输入自然语言源码问题或选择符号，生成带源码证据的实现链路图。",
       "filterPlaceholder": "过滤图谱节点...",
-      "reset": "重置视图"
+      "reset": "重置视图",
+      "zoomIn": "放大",
+      "zoomOut": "缩小"
     },
     "confidence": {
       "source_verified_call": "源码证实",
@@ -77,12 +79,12 @@
       "emptyDesc": "从左侧文件树打开文件、按 Cmd/Ctrl+P 搜索，或点击链路图节点。",
       "outline": "大纲",
       "symbolPlaceholder": "符号名...",
-      "askAi": "问 AI",
-      "annotate": "批注",
-      "definition": "跳定义",
-      "references": "查引用",
+      "askAi": "解释选区",
+      "annotate": "写批注",
+      "definition": "转到定义",
+      "references": "查找引用",
       "pin": "加入轨迹",
-      "peek": "结构速览",
+      "peek": "预览定义",
       "peekClose": "关闭",
       "openDef": "打开定义",
       "splitCompare": "双栏对照",
@@ -96,7 +98,14 @@
         "core_entry": "核心入口",
         "deep_dive": "深入研读",
         "understood": "已理解"
-      }
+      },
+      "back": "后退",
+      "forward": "前进",
+      "more": "更多操作",
+      "definitionHint": "打开符号的定义位置",
+      "symbolHint": "输入要查找的符号名",
+      "noDefinition": "找不到定义",
+      "noPreview": "无法预览"
     },
     "right": {
       "qa": "上下文问答",
@@ -128,7 +137,9 @@
         "failed": "模型调用失败",
         "invalid_evidence": "引用校验失败",
         "no_match": "没有匹配的源码入口"
-      }
+      },
+      "intro": "选择代码行后，在下方提问。按住 Shift 再点击另一行可扩大选区。",
+      "privacy": "相关代码片段会通过 DSH 交给所选模型分析。"
     },
     "annotations": {
       "title": "行级批注",
@@ -136,7 +147,7 @@
       "titlePlaceholder": "批注标题（可选）",
       "bodyPlaceholder": "输入锚定到当前代码行的笔记...",
       "save": "保存批注",
-      "empty": "在阅读器中选中代码行并点击「批注」即可创建持久化笔记。",
+      "empty": "选中代码行后点击「写批注」，即可在这里记录笔记。",
       "resolve": "标记已解决",
       "reopen": "重新打开",
       "replyPlaceholder": "输入回复并按回车..."
@@ -178,6 +189,96 @@
       "lastRun": "最近分析遥测",
       "clearCache": "清理索引缓存",
       "logs": "宿主结构化日志"
-    }
+    },
+    "saveFailed": "语言设置保存失败，本次切换仅在当前页面生效。",
+    "find": "查找",
+    "hideFiles": "隐藏仓库导航",
+    "showFiles": "显示仓库导航",
+    "hideAssistant": "隐藏问答与批注",
+    "showAssistant": "显示问答与批注",
+    "switchLanguage": "Switch to English",
+    "cacheHit": "已缓存",
+    "fresh": "新分析",
+    "snapshots": "份快照",
+    "repos": "个仓库",
+    "notes": "条批注",
+    "paths": "条路径",
+    "files": "个文件",
+    "case": "区分大小写",
+    "regex": "正则表达式",
+    "commit": "提交",
+    "entry": "入口与启动流程",
+    "tour": "核心模块导读",
+    "stage": {
+      "queued": "排队中",
+      "scanning": "扫描中",
+      "parsing": "解析中",
+      "indexing": "索引中",
+      "retrieving": "检索中",
+      "agent_analyzing": "模型分析中",
+      "verifying": "核对证据中",
+      "ready": "就绪",
+      "cancelled": "已取消",
+      "failed": "失败"
+    },
+    "kind": {
+      "function": "函数",
+      "method": "方法",
+      "class": "类",
+      "struct": "结构体",
+      "interface": "接口",
+      "trait": "特征",
+      "enum": "枚举",
+      "type": "类型",
+      "variable": "变量",
+      "constant": "常量",
+      "module": "模块",
+      "call": "调用",
+      "reference": "引用",
+      "import": "导入",
+      "declaration": "声明",
+      "file": "文件",
+      "symbol": "符号"
+    },
+    "status": {
+      "open": "待处理",
+      "resolved": "已解决",
+      "stale": "锚点失效"
+    },
+    "author": {
+      "user": "我",
+      "assistant": "助手"
+    },
+    "action": {
+      "open": "打开",
+      "definition": "定义",
+      "reference": "引用",
+      "trace_node": "图节点",
+      "search": "搜索",
+      "citation": "引文"
+    },
+    "help": {
+      "title": "Clew 使用帮助",
+      "button": "帮助",
+      "findFile": "打开文件或符号",
+      "findText": "全文搜索",
+      "navigate": "后退与前进",
+      "send": "发送问题",
+      "close": "关闭",
+      "shortcuts": "键盘快捷键",
+      "start": "从仓库开始",
+      "startBody": "导入本地目录或 Git 地址，索引后从左侧文件树打开源码。用「查找」搜索文件、符号或正文。",
+      "trace": "追踪一个流程",
+      "traceBody": "在顶部输入问题，例如“登录后在哪里校验令牌？”，点击「追踪调用」。点节点看定义，点连线核对调用位置。滚轮缩放，拖动空白区域平移。用「视图」调整布局。",
+      "selection": "结合代码提问",
+      "selectionBody": "点击行号选择源码，点「解释选区」或在右侧追问。右侧的模型选择同时用于追踪和问答。模型不可用时会标明静态分析。",
+      "notes": "记录与跳转",
+      "notesBody": "选中行后点「写批注」保存笔记。「转到定义」使用符号框中的名字，「更多操作」可预览定义、查引用或加入轨迹。",
+      "language": "切换语言",
+      "languageBody": "右上角切换中英文。新问题和追踪会要求模型使用界面语言，历史回答和源码保持原样。",
+      "privacy": "源码与隐私",
+      "privacyBody": "Clew 不修改源码，也不运行导入仓库的脚本。追踪和问答可能通过 DSH 把相关片段发送给所选模型。推断关系请回到源码核对。"
+    },
+    "edge": "关系"
   }
 }

@@ -169,8 +169,8 @@ export function CodeReader({
             className="clew-btn-xs"
             disabled={!canBack}
             onClick={onBack}
-            title="Alt+Left"
-            aria-label="Back"
+            title={t('ui.reader.back') + ' (Alt + ←)'}
+            aria-label={t('ui.reader.back')}
           >
             ←
           </button>
@@ -179,8 +179,8 @@ export function CodeReader({
             className="clew-btn-xs"
             disabled={!canForward}
             onClick={onForward}
-            title="Alt+Right"
-            aria-label="Forward"
+            title={t('ui.reader.forward') + ' (Alt + →)'}
+            aria-label={t('ui.reader.forward')}
           >
             →
           </button>
@@ -197,7 +197,7 @@ export function CodeReader({
               type="button"
               className="clew-tab-close"
               onClick={() => onCloseTab(tab.file)}
-              aria-label={`Close ${tab.file}`}
+              aria-label={t('ui.help.close') + ' ' + tab.file}
             >
               ×
             </button>
@@ -255,12 +255,11 @@ export function CodeReader({
               </option>
               {activeTab.outline.map((item) => (
                 <option key={item.symbolId} value={item.startLine}>
-                  {item.kind} · {item.name} (:{item.startLine})
+                  {t('ui.kind.' + item.kind)} · {item.name} (:{item.startLine})
                 </option>
               ))}
             </select>
           )}
-          <span className="clew-badge-subtle">{activeTab.language}</span>
         </div>
       </div>
 
@@ -274,6 +273,8 @@ export function CodeReader({
           <input
             type="text"
             className="clew-input-xs"
+            title={t('ui.reader.symbolHint')}
+            aria-label={t('ui.reader.symbolHint')}
             value={symbolPick}
             onChange={(e) => setSymbolPick(e.target.value)}
             placeholder={activeWord || t('ui.reader.symbolPlaceholder')}
@@ -282,6 +283,7 @@ export function CodeReader({
             type="button"
             className="clew-btn-xs clew-btn-accent"
             onClick={() => onAskAi(selectedRange.start, selectedRange.end)}
+            title={t('ui.qa.explain')}
             data-testid="clew-ask-ai-selection"
           >
             {t('ui.reader.askAi')}
@@ -290,6 +292,7 @@ export function CodeReader({
             type="button"
             className="clew-btn-xs"
             onClick={() => onAnnotate(selectedRange.start, selectedRange.end)}
+            title={t('ui.annotations.bodyPlaceholder')}
             data-testid="clew-annotate-selection"
           >
             {t('ui.reader.annotate')}
@@ -298,36 +301,42 @@ export function CodeReader({
             type="button"
             className="clew-btn-xs"
             disabled={!activeWord}
-            onClick={() => onPeekSymbol(selectedRange.start, activeWord)}
-            data-testid="clew-peek-btn"
-          >
-            {t('ui.reader.peek')}
-          </button>
-          <button
-            type="button"
-            className="clew-btn-xs"
-            disabled={!activeWord}
+            title={t('ui.reader.definitionHint')}
             onClick={() => onGotoDefinition(selectedRange.start, activeWord)}
             data-testid="clew-goto-def-btn"
           >
             {t('ui.reader.definition')}
           </button>
-          <button
-            type="button"
-            className="clew-btn-xs"
-            disabled={!activeWord}
-            onClick={() => onFindReferences(activeWord)}
-            data-testid="clew-find-refs-btn"
+          <select
+            aria-label={t('ui.reader.more')}
+            className="clew-select-xs"
+            value=""
+            data-testid="clew-reader-more"
+            onChange={(e) => {
+              switch (e.target.value) {
+                case 'peek':
+                  onPeekSymbol(selectedRange.start, activeWord);
+                  break;
+                case 'references':
+                  onFindReferences(activeWord);
+                  break;
+                case 'pin':
+                  onPinToTrail(selectedRange.start, activeWord || undefined);
+                  break;
+              }
+            }}
           >
-            {t('ui.reader.references')}
-          </button>
-          <button
-            type="button"
-            className="clew-btn-xs"
-            onClick={() => onPinToTrail(selectedRange.start, activeWord || undefined)}
-          >
-            {t('ui.reader.pin')}
-          </button>
+            <option disabled value="">
+              {t('ui.reader.more')}
+            </option>
+            <option disabled={!activeWord} value="peek">
+              {t('ui.reader.peek')}
+            </option>
+            <option disabled={!activeWord} value="references">
+              {t('ui.reader.references')}
+            </option>
+            <option value="pin">{t('ui.reader.pin')}</option>
+          </select>
         </div>
       )}
 
@@ -336,7 +345,7 @@ export function CodeReader({
         <div className="clew-peek-card" data-testid="clew-peek-card">
           <div className="clew-section-header">
             <div className="clew-btn-row">
-              <span className="clew-badge-subtle">{peekData.symbol.kind}</span>
+              <span className="clew-badge-subtle">{t('ui.kind.' + peekData.symbol.kind)}</span>
               <span className="clew-mono clew-item-title">{peekData.symbol.qualifiedName}</span>
               <span className="clew-item-sub clew-mono">
                 {peekData.symbol.file}:{peekData.symbol.startLine}

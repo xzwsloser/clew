@@ -13,6 +13,7 @@ import {
   ExplorationStepSchema,
   FileStatusRecordSchema,
   ModelRouteSchema,
+  UiLanguageSchema,
   HealthCheckRequestSchema,
   HealthCheckResponseSchema,
   ReadingPathRecordSchema,
@@ -37,6 +38,7 @@ export const inject = ['connection', 'storageDomain', 'tools', 'skills'];
 const PLUGIN_VERSION = '0.1.0';
 
 const ClewGlobalStateSchema = z.object({
+  language: UiLanguageSchema.optional(),
   persistedPings: z.number().int().nonnegative(),
   lastPingAt: z.string().nullable(),
 });
@@ -137,6 +139,7 @@ export async function apply(ctx: DshHostContext): Promise<void> {
   async function bumpPing(): Promise<number> {
     const current = domain.global.get();
     const next: ClewGlobalState = {
+      ...current,
       persistedPings: current.persistedPings + 1,
       lastPingAt: new Date().toISOString(),
     };
@@ -301,6 +304,17 @@ export async function apply(ctx: DshHostContext): Promise<void> {
         return rpcOk({ hits: await projects.textSearch(parsed.repoId, parsed) });
       }
 
+      case 'language/get': {
+        z.object({})
+          .strict()
+          .parse(payload ?? {});
+        return rpcOk({ language: domain.global.get().language ?? null });
+      }
+      case 'language/set': {
+        const { language } = z.object({ language: UiLanguageSchema }).strict().parse(payload);
+        await domain.global.set({ ...domain.global.get(), language });
+        return rpcOk({ language });
+      }
       case 'models/list': {
         z.object({})
           .strict()
@@ -311,6 +325,7 @@ export async function apply(ctx: DshHostContext): Promise<void> {
       case 'trace/run': {
         const parsed = z
           .object({
+            language: UiLanguageSchema.optional(),
             modelRoute: ModelRouteSchema.optional(),
             repoId: z.string().min(1),
             goal: z.string().trim().min(1).max(4000),
@@ -324,6 +339,7 @@ export async function apply(ctx: DshHostContext): Promise<void> {
       case 'qa/ask': {
         const parsed = z
           .object({
+            language: UiLanguageSchema.optional(),
             modelRoute: ModelRouteSchema.optional(),
             repoId: z.string().min(1),
             question: z.string().trim().min(1).max(4000),

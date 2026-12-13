@@ -99,7 +99,7 @@ export function LeftRail({
                   </div>
                   {overview.git.headSha && (
                     <div className="clew-kv-compact">
-                      <span>Commit</span>
+                      <span>{t('ui.commit')}</span>
                       <span className="clew-mono">{overview.git.headSha.slice(0, 8)}</span>
                     </div>
                   )}
@@ -150,7 +150,13 @@ export function LeftRail({
                     <div className="clew-section-title">{t('ui.overview.recommendedPaths')}</div>
                     {overview.recommendedPaths.map((rp) => (
                       <div key={rp.title} className="clew-mini-card">
-                        <div className="clew-item-title">{rp.title}</div>
+                        <div className="clew-item-title">
+                          {rp.title === 'Entry Points & Core Bootstrap'
+                            ? t('ui.entry')
+                            : rp.title === 'Core Modules Tour'
+                              ? t('ui.tour')
+                              : rp.title}
+                        </div>
                         {rp.steps.map((st, idx) => (
                           <button
                             key={`${st.file}:${st.line}:${idx}`}
@@ -200,7 +206,7 @@ export function LeftRail({
                           {i + 1}. {step.symbolName ?? step.file}
                         </div>
                         <div className="clew-item-sub">
-                          {step.file}:{step.line} · {step.action}
+                          {step.file}:{step.line} · {t('ui.action.' + step.action)}
                         </div>
                       </button>
                     ))}

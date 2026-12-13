@@ -1,10 +1,11 @@
 <div align="center">
-  <img src="assets/brand/clew-icon.svg" alt="Clew 标志" width="88" height="88" />
+  <img src="assets/brand/clew-icon-128.png" alt="Clew 标志" width="88" height="88" />
   <h1>Clew · 源码线索工作台</h1>
   <p><strong>循着线索，读懂复杂源码。</strong> · <em>Find your way through complex codebases.</em></p>
   <p>面向大型复杂代码仓库的只读交互式源码阅读与实现链路理解工作台，作为 <strong>DeepSeek Harness (<code>dsh</code>)</strong> 原生插件发布。</p>
   <p>
     <a href="README.md">English</a> ·
+    <a href="HELP.md">使用帮助</a> ·
     <a href="https://xzwsloser.github.io/clew/">产品主页</a> ·
     <a href="docs/ARCHITECTURE.md">架构文档</a> ·
     <a href="DESIGN.md">设计规范</a> ·

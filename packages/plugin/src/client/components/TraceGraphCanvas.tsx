@@ -151,8 +151,8 @@ export function TraceGraphCanvas({
             type="button"
             className="clew-btn-xs"
             onClick={() => scale(0.8)}
-            aria-label="Zoom out"
-            title="Zoom out"
+            aria-label={t('ui.graph.zoomOut')}
+            title={t('ui.graph.zoomOut')}
           >
             −
           </button>
@@ -161,8 +161,8 @@ export function TraceGraphCanvas({
             type="button"
             className="clew-btn-xs"
             onClick={() => scale(1.25)}
-            aria-label="Zoom in"
-            title="Zoom in"
+            aria-label={t('ui.graph.zoomIn')}
+            title={t('ui.graph.zoomIn')}
           >
             +
           </button>

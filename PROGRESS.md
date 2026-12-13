@@ -1,5 +1,11 @@
 # PROGRESS.md — Session Recovery & Live Status
 
+## 2026-12-13 · M11 双语工作台（develop，基于 61f8fd6）
+
+- 已接入 DSH 配置域保存语言，追踪与问答携带语言，缓存分离。双语帮助见 HELP.md。新图标采用 GPT Image 原创像素狐狸。设计依据见 DESIGN.md。
+- 隔离 DSH 测试时，启动日志有时只出现代理警告，未能读取访问地址。改用 Node 等待带端口的启动地址出现后再连接。真实 Flash 在中文模式对英文追踪和追问均返回中文。最终版重新验证浅色中文和深色英文的语言持久化、帮助、查找、视图与文件树。截图见 docs/UI-REVIEW.md。
+- typecheck、lint、29 项测试、build 通过。本机 127.0.0.1:18765 重启后已在浏览器验证中文帮助。历史回答、源码和宿主界面不参与翻译。
+
 ## 2026-12-13 · M10 AI reading (develop, base 95d647b)
 
 - 继承已有检索、验证、分页、Git 刷新等工作区改动，见 docs/AI-READING.md。基线沙箱外 19/20，旧索引文件检测失败，现已修复。

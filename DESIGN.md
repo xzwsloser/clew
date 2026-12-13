@@ -18,18 +18,14 @@
 
 ## 2. Brand Identity & Visual Concept Archive
 
-> **Strict Rule**: Concept explorations were produced during brand/design alignment via GPT Image (`image_gen`) and refined into optical vector SVG. Product showcases in `README.md`, `docs/UI-REVIEW.md`, and `website/` MUST always use real running browser screenshots, and the **Mascot (`clew-mascot.png`)** is reserved strictly for welcome/README surfaces—never crammed into tiny plugin toolbars (`TopBar`, `sidebar.panellist` icon).
+The product mark is an original GPT Image pixel illustration of an orange fox reading a glowing book against indigo. The PNG master lives in `assets/brand/concepts/clew-reading-fox.png`. The SVG files embed raster exports for host and website compatibility. The earlier Pathfinder Fox remains an editorial illustration. Product screenshots must come from the running application.
 
-### Brand Palette (Brand Mark & Editorial Companion)
-- **Forest Green** (`#1B4332` / border `#2D6A4F`): Primary tile & structural ground
-- **Moss Green** (`#40916C` / UI highlight `#52B788`): Continuous clue trail accent
-- **Warm White** (`#F6F4EE`): High-contrast primary **C** silhouette
-- **Warm Amber** (`#E87A24` / `#D97706`): Single focal clue beacon (also harmonized with `--accent-primary`)
+The explorer and right-hand conversation follow the panel placement described in the [VS Code UI guide](https://code.visualstudio.com/docs/getstarted/userinterface). The [Zed project panel and file finder](https://zed.dev/docs/visual-customization) informed the separation between tree filtering and global navigation. Keep the primary trace action visible after import, group search and layout commands under Find and View, and put secondary selection actions under More actions. F1 and Help open the same localized guide.
 
 | Asset | Purpose | Preview |
 |---|---|---|
-| **Formal Logo (Optical SVG)** | Folded ribbon **C** with a terminal chevron and orange endpoint (`16px`–`512px`, light/dark legible, zero text/robots) | ![Clew Icon](assets/brand/clew-icon.svg) |
-| **Transparent PNG Matrix** | Raster exports (`16, 24, 32, 64, 128, 256, 512` px) verified on `#FFFFFF` / `#F8F7F4` / `#181B21` / `#111317` | `assets/brand/clew-icon-{16..512}.png` |
+| Reading fox | DSH sidebar, workbench and website | ![Clew](assets/brand/clew-icon-64.png) |
+| PNG exports | 16, 24, 32, 64, 128, 256 and 512 px | `assets/brand/clew-icon-{size}.png` |
 | **Project Mascot** | Pathfinder Forest Fox holding a yarn clew over an unfolded trail map (README & welcome pages only) | ![Clew Mascot](assets/brand/clew-mascot.png) |
 | **Brand Concept Archive** | 3 GPT Image formal logo concepts + 2 mascot concepts | `assets/brand/concepts/{logo-concept-1..3,mascot-concept-1..2}.png` |
 | **Workbench Concept** | Original design-phase 3-column workbench moodboard (`1376x768`) | ![Workbench Concept](assets/design/workbench-concept.png) |

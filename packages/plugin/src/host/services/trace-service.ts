@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { TraceGraphSchema, type TraceGraph, type ModelRoute } from '@clew/shared';
+import { TraceGraphSchema, type TraceGraph, type ModelRoute, type UiLanguage } from '@clew/shared';
 import { retrieveSubgraph, type RepositoryIndex } from '@clew/engine';
 import type { DshHostContext } from '../../types/dsh.js';
 import type { ClewEventBus } from './event-bus.js';
@@ -44,6 +44,7 @@ export class TraceService {
     maxTokens?: number;
     selection?: Selection;
     modelRoute?: ModelRoute;
+    language?: UiLanguage;
   }): Promise<TraceGraph> {
     const startedAt = Date.now();
     const index = await this.projects.ensureIndex(input.repoId);
@@ -55,6 +56,7 @@ export class TraceService {
     const model = await this.models.resolve(input.modelRoute);
     const cacheKey = JSON.stringify([
       model,
+      input.language,
       input.goal.trim(),
       input.focusSymbolId,
       input.maxTokens ?? 4800,
@@ -121,7 +123,7 @@ export class TraceService {
           : packet.items.length
             ? await requestAnalysis(
                 agents,
-                analysisPrompt(input.goal, selection, packet.items, edges, commits),
+                analysisPrompt(input.goal, selection, packet.items, edges, commits, input.language),
                 signal,
                 model,
               )
@@ -136,6 +138,7 @@ export class TraceService {
               selection?.question ?? input.goal,
               sub.nodes,
               sub.edges,
+              input.language,
             );
         const citations = analysis
           ? analysis.claims.map(({ file, line }) => ({ file, line, verified: true }))
@@ -207,9 +210,14 @@ export class TraceService {
   }
 
   async askContextualQuestion(
-    input: Selection & { repoId: string; goal?: string; modelRoute?: ModelRoute },
+    input: Selection & {
+      repoId: string;
+      goal?: string;
+      modelRoute?: ModelRoute;
+      language?: UiLanguage;
+    },
   ) {
-    const { repoId, goal, modelRoute, ...selection } = input;
+    const { repoId, goal, modelRoute, language, ...selection } = input;
     const index = await this.projects.ensureIndex(repoId);
     await this.projects.assertIndexed(index, selection.file);
     const focus = (index.symbolsByFile.get(selection.file) ?? [])
@@ -218,6 +226,7 @@ export class TraceService {
     const trace = await this.runTrace({
       repoId,
       modelRoute,
+      language,
       goal: goal || selection.question,
       selection,
       focusSymbolId: focus?.id,
@@ -237,11 +246,15 @@ export class TraceService {
     goal: string,
     nodes: TraceGraph['nodes'],
     edges: TraceGraph['edges'],
+    language?: UiLanguage,
   ): string {
     if (nodes.length === 0) {
+      if (language === 'zh') return '未找到与目标匹配的符号，请尝试函数名或模块名。';
       return `No matching symbols found for "${goal}" in the indexed repository.`;
     }
     const verifiedCount = edges.filter((e) => e.confidence === 'source_verified_call').length;
+    if (language === 'zh')
+      return `静态分析找到 ${nodes.length} 个符号、${edges.length} 条关系，其中 ${verifiedCount} 处调用已通过源码核对。`;
     const entries = nodes.filter((n) => n.role === 'entry').map((n) => `\`${n.qualifiedName}\``);
     return [
       `Deterministic trace for **"${goal}"** resolved **${nodes.length} nodes** and **${edges.length} edges** (${verifiedCount} \`source_verified_call\`).`,

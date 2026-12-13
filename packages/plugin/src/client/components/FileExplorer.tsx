@@ -229,7 +229,10 @@ export function FileExplorer({
               <EntryIcon node={node} open={open} />
               <span className="clew-tree-name">{node.name}</span>
               {status && status !== 'unread' && (
-                <span className={'clew-tree-status status-' + status} title={status} />
+                <span
+                  className={'clew-tree-status status-' + status}
+                  title={t('ui.reader.status.' + status)}
+                />
               )}
             </button>
           );

@@ -458,13 +458,15 @@ it('plans a semantic trace without lexical hits and grounds selection answers ac
       file: 'a.ts',
       startLine: 2,
       endLine: 2,
-      question: '结果来自哪里',
+      question: 'Where does the result come from?',
+      language: 'zh',
     });
     if (!qa.ok) throw Error(qa.error.message);
     expect(qa.value.trace.modelRoute).toEqual(modelRoute);
     expect(qa.value.trace.telemetry.agentEnhanced).toBe(true);
     expect(qa.value.trace.pathEdgeIds).toEqual([qa.value.trace.edges[0]!.id]);
     expect(qa.value.trace.citations[0]?.file).toBe('b.ts');
+    expect(prompts[2]).toContain('简体中文');
     expect(prompts[2]).toContain('return 42');
     expect(prompts[2]).toContain('resolveAccount');
     expect(restrictions).toEqual(Array(3).fill({ allow: [] }));
@@ -475,6 +477,22 @@ it('plans a semantic trace without lexical hits and grounds selection answers ac
     });
     expect(switched.ok && switched.value.trace.telemetry.cacheHit).toBe(false);
     expect(switched.ok && switched.value.trace.modelRoute).toEqual(modelRoute);
+    const goal = 'resolveAccount';
+    for (const language of ['zh', 'en']) {
+      const response = await stub.callRpc<Result>('trace/run', {
+        repoId,
+        goal,
+        modelRoute,
+        language,
+      });
+      expect(response.ok && response.value.trace.telemetry.cacheHit).toBe(false);
+      expect(prompts.at(-1)).toContain(language === 'zh' ? '简体中文' : 'in English');
+    }
+    expect((await stub.callRpc('trace/run', { repoId, goal, language: 'bad' })).ok).toBe(false);
+    expect((await stub.callRpc('language/set', { language: 'zh' })).ok).toBe(true);
+    await stub.callRpc('health', {});
+    expect(await stub.callRpc('language/get', {})).toEqual({ ok: true, value: { language: 'zh' } });
+    expect((await stub.callRpc('language/set', { language: 'arbitrary' })).ok).toBe(false);
   } finally {
     await stub.disposeAll();
     if (prior === undefined) delete process.env.DSH_HOME;

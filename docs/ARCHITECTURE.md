@@ -137,3 +137,9 @@ stateDiagram-v2
 ## Intelligent reading workflow
 
 See [AI reading design](AI-READING.md) for retrieval planning, evidence validation and the shared Q&A graph.
+
+## Clew language selection
+
+The web client uses the host locale until a user selects English or simplified Chinese. The plugin stores the validated preference in the active DSH profile through `language/get` and `language/set` in the global storage domain. A failed save leaves a session override and a visible warning. DSH shell labels remain host-controlled.
+
+Each `trace/run` and `qa/ask` takes an optional `language` validated by the shared schema. The request snapshots the display language. Trace cache keys include it. Selection questions bypass the cache. Retrieval still preserves exact identifiers. The evidence prompt requests localized claim text while retaining paths, JSON keys and citation coordinates. Older callers omitting the field follow the question language for model output. Static fallback summaries use the explicit locale. Stored notes and previous answers keep their original text.
