@@ -1,3 +1,4 @@
+import { selectedSource, selectionLabel, type SourceSelection } from '../source-selection.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import type {
@@ -7,13 +8,14 @@ import type {
   SupportedLanguage,
   SymbolPeekResult,
 } from '@clew/shared/contracts';
-import { tokenizeCodeLine } from '../syntax-highlight.js';
+import { loadedLine, readerPage, type ReaderPages } from '../reader-pages.js';
+import { tokenizeCodeLine, navigationSymbol } from '../syntax-highlight.js';
 
 export interface OpenTabState {
   file: string;
   language: SupportedLanguage;
   totalLines: number;
-  lines: Array<{ number: number; text: string }>;
+  pages: ReaderPages;
   outline: OutlineNode[];
 }
 
@@ -24,21 +26,25 @@ export interface CodeHighlightBand {
 }
 
 interface CodeReaderProps {
+  onStartGuide?: () => void;
   t: (key: string) => string;
   tabs: OpenTabState[];
   activeTab: OpenTabState | null;
   focusedLine: number | null;
   highlights: CodeHighlightBand[];
   annotations: AnnotationRecord[];
+  onOpenNote: (id: string) => void;
   canBack: boolean;
   canForward: boolean;
+  onLoadPage: (file: string, line: number) => void;
   onSelectTab: (file: string) => void;
   onCloseTab: (file: string) => void;
   onBack: () => void;
   onForward: () => void;
-  onSelectLineRange: (start: number, end: number) => void;
-  selectedRange: { start: number; end: number } | null;
-  onAskAi: (start: number, end: number) => void;
+  onSelectLineRange: (selection: SourceSelection) => void;
+  selectedRange: SourceSelection | null;
+  onAskAi: () => void;
+  onAskCustom: () => void;
   onAnnotate: (start: number, end: number) => void;
   onGotoDefinition: (line: number, symbolName: string) => void;
   onPeekSymbol: (line: number, symbolName: string) => void;
@@ -54,21 +60,25 @@ interface CodeReaderProps {
 }
 
 export function CodeReader({
+  onStartGuide,
   t,
   tabs,
   activeTab,
   focusedLine,
   highlights,
   annotations,
+  onOpenNote,
   canBack,
   canForward,
   onSelectTab,
+  onLoadPage,
   onCloseTab,
   onBack,
   onForward,
   onSelectLineRange,
   selectedRange,
   onAskAi,
+  onAskCustom,
   onAnnotate,
   onGotoDefinition,
   onPeekSymbol,
@@ -85,7 +95,7 @@ export function CodeReader({
   const scrollParentRef = useRef<HTMLDivElement | null>(null);
   const [symbolPick, setSymbolPick] = useState<string>('');
   const compareTab = useMemo(
-    () => (splitCompareFile ? tabs.find((tb) => tb.file === splitCompareFile) ?? null : null),
+    () => (splitCompareFile ? (tabs.find((tb) => tb.file === splitCompareFile) ?? null) : null),
     [splitCompareFile, tabs],
   );
 
@@ -93,21 +103,34 @@ export function CodeReader({
     setSymbolPick('');
   }, [activeTab?.file]);
 
-  const lines = activeTab?.lines ?? [];
+  const totalLines = activeTab?.totalLines ?? 0;
+  const file = activeTab?.file;
   const rowVirtualizer = useVirtualizer({
-    count: lines.length,
+    count: totalLines,
     getScrollElement: () => scrollParentRef.current,
-    estimateSize: () => 22,
+    estimateSize: () => 24,
     overscan: 20,
   });
 
   useEffect(() => {
-    if (focusedLine && activeTab && lines.length > 0) {
-      rowVirtualizer.scrollToIndex(Math.min(lines.length - 1, Math.max(0, focusedLine - 5)), {
+    if (focusedLine && file && totalLines > 0) {
+      rowVirtualizer.scrollToIndex(Math.min(totalLines - 1, Math.max(0, focusedLine - 5)), {
         align: 'start',
       });
     }
-  }, [focusedLine, activeTab, lines.length, rowVirtualizer]);
+  }, [focusedLine, file, totalLines, rowVirtualizer]);
+
+  const visible = rowVirtualizer.getVirtualItems();
+  const first = visible[0]?.index;
+  const last = visible.at(-1)?.index;
+  useEffect(() => {
+    if (!activeTab || first === undefined || last === undefined) return;
+    for (let line = first + 1; line <= last + 1;) {
+      const page = readerPage(line);
+      if (!activeTab.pages[page.startLine]) onLoadPage(activeTab.file, line);
+      line = page.endLine + 1;
+    }
+  }, [activeTab, first, last, onLoadPage]);
 
   const annotatedLines = useMemo(() => {
     const map = new Map<number, AnnotationRecord[]>();
@@ -123,20 +146,57 @@ export function CodeReader({
     return map;
   }, [annotations, activeTab]);
 
+  useEffect(() => {
+    const root = scrollParentRef.current;
+    if (!root || !selectedRange?.columns || !globalThis.CSS?.highlights) return;
+    const { columns, start, end } = selectedRange;
+    const highlight = new Highlight();
+    for (const line of root.querySelectorAll<HTMLElement>('[data-source-line]')) {
+      const number = Number(line.dataset.sourceLine);
+      if (number < start || number > end) continue;
+      let offset = 0;
+      for (const token of line.children) {
+        const text = token.firstChild;
+        if (!(text instanceof Text)) continue;
+        const from = number === start ? Math.max(0, columns.start - offset) : 0;
+        const to = number === end ? Math.min(text.length, columns.end - offset) : text.length;
+        if (to > from) {
+          const range = document.createRange();
+          range.setStart(text, from);
+          range.setEnd(text, to);
+          highlight.add(range);
+        }
+        offset += text.length;
+      }
+    }
+    CSS.highlights.set('clew-source', highlight);
+    return () => {
+      CSS.highlights.delete('clew-source');
+    };
+  }, [selectedRange, first, last, activeTab]);
   if (!activeTab) {
     return (
       <div className="clew-reader-empty" data-testid="clew-reader-empty">
         <div className="clew-empty-title">{t('ui.reader.emptyTitle')}</div>
         <p className="clew-empty-hint">{t('ui.reader.emptyDesc')}</p>
+        {onStartGuide && (
+          <button
+            type="button"
+            data-testid="clew-guide-start"
+            className="clew-btn clew-btn-primary"
+            onClick={onStartGuide}
+          >
+            {t('ui.guide.begin')} →
+          </button>
+        )}
       </div>
     );
   }
 
   const guessWordOnLine = (lineNumber: number): string => {
-    const lineObj = lines.find((l) => l.number === lineNumber);
+    const lineObj = loadedLine(activeTab.pages, lineNumber);
     if (!lineObj) return '';
-    const match = /[A-Za-z_][A-Za-z0-9_]{2,}/.exec(lineObj.text.trim());
-    return match?.[0] ?? '';
+    return navigationSymbol(lineObj.text, activeTab.language);
   };
 
   const activeWord =
@@ -152,8 +212,8 @@ export function CodeReader({
             className="clew-btn-xs"
             disabled={!canBack}
             onClick={onBack}
-            title="Alt+Left"
-            aria-label="Back"
+            title={t('ui.reader.back') + ' (Alt + ←)'}
+            aria-label={t('ui.reader.back')}
           >
             ←
           </button>
@@ -162,8 +222,8 @@ export function CodeReader({
             className="clew-btn-xs"
             disabled={!canForward}
             onClick={onForward}
-            title="Alt+Right"
-            aria-label="Forward"
+            title={t('ui.reader.forward') + ' (Alt + →)'}
+            aria-label={t('ui.reader.forward')}
           >
             →
           </button>
@@ -180,7 +240,7 @@ export function CodeReader({
               type="button"
               className="clew-tab-close"
               onClick={() => onCloseTab(tab.file)}
-              aria-label={`Close ${tab.file}`}
+              aria-label={t('ui.help.close') + ' ' + tab.file}
             >
               ×
             </button>
@@ -228,42 +288,50 @@ export function CodeReader({
               onChange={(e) => {
                 const ln = Number(e.target.value);
                 if (ln > 0) {
-                  onSelectLineRange(ln, ln);
-                  rowVirtualizer.scrollToIndex(Math.max(0, ln - 3), { align: 'start' });
+                  onJumpToFileLine(activeTab.file, ln);
                 }
               }}
               aria-label={t('ui.reader.outline')}
             >
-              <option value="">{t('ui.reader.outline')} ({activeTab.outline.length})</option>
+              <option value="">
+                {t('ui.reader.outline')} ({activeTab.outline.length})
+              </option>
               {activeTab.outline.map((item) => (
                 <option key={item.symbolId} value={item.startLine}>
-                  {item.kind} · {item.name} (:{item.startLine})
+                  {t('ui.kind.' + item.kind)} · {item.name} (:{item.startLine})
                 </option>
               ))}
             </select>
           )}
-          <span className="clew-badge-subtle">{activeTab.language}</span>
         </div>
       </div>
 
       {/* Floating Selection Toolbar */}
       {selectedRange && (
         <div className="clew-selection-toolbar" data-testid="clew-selection-toolbar">
-          <span className="clew-mono">
-            L{selectedRange.start}
-            {selectedRange.end > selectedRange.start ? `–L${selectedRange.end}` : ''}
-          </span>
+          <span className="clew-mono">{selectionLabel(selectedRange)}</span>
           <input
             type="text"
             className="clew-input-xs"
+            title={t('ui.reader.symbolHint')}
+            aria-label={t('ui.reader.symbolHint')}
             value={symbolPick}
             onChange={(e) => setSymbolPick(e.target.value)}
             placeholder={activeWord || t('ui.reader.symbolPlaceholder')}
           />
           <button
             type="button"
+            className="clew-btn-xs"
+            data-testid="clew-ask-custom"
+            onClick={onAskCustom}
+          >
+            {t('ui.reader.askCustom')}
+          </button>
+          <button
+            type="button"
             className="clew-btn-xs clew-btn-accent"
-            onClick={() => onAskAi(selectedRange.start, selectedRange.end)}
+            onClick={onAskAi}
+            title={t('ui.qa.explain')}
             data-testid="clew-ask-ai-selection"
           >
             {t('ui.reader.askAi')}
@@ -272,6 +340,7 @@ export function CodeReader({
             type="button"
             className="clew-btn-xs"
             onClick={() => onAnnotate(selectedRange.start, selectedRange.end)}
+            title={t('ui.annotations.bodyPlaceholder')}
             data-testid="clew-annotate-selection"
           >
             {t('ui.reader.annotate')}
@@ -280,36 +349,42 @@ export function CodeReader({
             type="button"
             className="clew-btn-xs"
             disabled={!activeWord}
-            onClick={() => onPeekSymbol(selectedRange.start, activeWord)}
-            data-testid="clew-peek-btn"
-          >
-            {t('ui.reader.peek')}
-          </button>
-          <button
-            type="button"
-            className="clew-btn-xs"
-            disabled={!activeWord}
+            title={t('ui.reader.definitionHint')}
             onClick={() => onGotoDefinition(selectedRange.start, activeWord)}
             data-testid="clew-goto-def-btn"
           >
             {t('ui.reader.definition')}
           </button>
-          <button
-            type="button"
-            className="clew-btn-xs"
-            disabled={!activeWord}
-            onClick={() => onFindReferences(activeWord)}
-            data-testid="clew-find-refs-btn"
+          <select
+            aria-label={t('ui.reader.more')}
+            className="clew-select-xs"
+            value=""
+            data-testid="clew-reader-more"
+            onChange={(e) => {
+              switch (e.target.value) {
+                case 'peek':
+                  onPeekSymbol(selectedRange.start, activeWord);
+                  break;
+                case 'references':
+                  onFindReferences(activeWord);
+                  break;
+                case 'pin':
+                  onPinToTrail(selectedRange.start, activeWord || undefined);
+                  break;
+              }
+            }}
           >
-            {t('ui.reader.references')}
-          </button>
-          <button
-            type="button"
-            className="clew-btn-xs"
-            onClick={() => onPinToTrail(selectedRange.start, activeWord || undefined)}
-          >
-            {t('ui.reader.pin')}
-          </button>
+            <option disabled value="">
+              {t('ui.reader.more')}
+            </option>
+            <option disabled={!activeWord} value="peek">
+              {t('ui.reader.peek')}
+            </option>
+            <option disabled={!activeWord} value="references">
+              {t('ui.reader.references')}
+            </option>
+            <option value="pin">{t('ui.reader.pin')}</option>
+          </select>
         </div>
       )}
 
@@ -318,7 +393,7 @@ export function CodeReader({
         <div className="clew-peek-card" data-testid="clew-peek-card">
           <div className="clew-section-header">
             <div className="clew-btn-row">
-              <span className="clew-badge-subtle">{peekData.symbol.kind}</span>
+              <span className="clew-badge-subtle">{t('ui.kind.' + peekData.symbol.kind)}</span>
               <span className="clew-mono clew-item-title">{peekData.symbol.qualifiedName}</span>
               <span className="clew-item-sub clew-mono">
                 {peekData.symbol.file}:{peekData.symbol.startLine}
@@ -346,84 +421,117 @@ export function CodeReader({
           </div>
           {peekData.docComment && <div className="clew-peek-doc">{peekData.docComment}</div>}
           <pre className="clew-code-snippet">
-            {peekData.snippetLines.map((ln) => `${String(ln.number).padStart(4, ' ')}  ${ln.text}`).join('\n')}
+            {peekData.snippetLines
+              .map((ln) => `${String(ln.number).padStart(4, ' ')}  ${ln.text}`)
+              .join('\n')}
           </pre>
         </div>
       )}
 
       {/* Virtualized Code Lines (with optional Side-by-Side Split Compare) */}
       <div className={compareTab ? 'clew-split-code-grid' : 'clew-single-code-grid'}>
-        <div ref={scrollParentRef} className="clew-code-scroll">
         <div
-          style={{
-            height: `${rowVirtualizer.getTotalSize()}px`,
-            width: '100%',
-            position: 'relative',
+          ref={scrollParentRef}
+          className="clew-code-scroll"
+          onMouseUp={(e) => {
+            if (e.button !== 0 || e.shiftKey) return;
+            const selection = selectedSource(e.currentTarget);
+            if (!selection) return;
+            const text = window.getSelection()?.toString().trim() ?? '';
+            setSymbolPick(/^[A-Za-z_][A-Za-z0-9_]*$/.test(text) ? text : '');
+            onSelectLineRange(selection);
           }}
         >
-          {rowVirtualizer.getVirtualItems().map((vRow) => {
-            const line = lines[vRow.index];
-            if (!line) return null;
+          <div
+            style={{
+              height: `${rowVirtualizer.getTotalSize()}px`,
+              width: '100%',
+              position: 'relative',
+            }}
+          >
+            {visible.map((vRow) => {
+              const line = loadedLine(activeTab.pages, vRow.index + 1);
+              if (!line) return null;
 
-            const isSelected =
-              selectedRange !== null &&
-              line.number >= selectedRange.start &&
-              line.number <= selectedRange.end;
-            const isFocused = focusedLine === line.number;
-            const band = highlights.find(
-              (h) => line.number >= h.startLine && line.number <= h.endLine,
-            );
-            const lineAnns = annotatedLines.get(line.number);
-            const tokens = tokenizeCodeLine(line.text, activeTab.language);
+              const isSelected =
+                selectedRange !== null &&
+                line.number >= selectedRange.start &&
+                line.number <= selectedRange.end;
+              const isFocused = focusedLine === line.number;
+              const band = highlights.find(
+                (h) => line.number >= h.startLine && line.number <= h.endLine,
+              );
+              const lineAnns = annotatedLines.get(line.number);
+              const tokens = tokenizeCodeLine(line.text, activeTab.language);
 
-            return (
-              <div
-                key={line.number}
-                className={`clew-code-line ${isSelected ? 'selected' : ''} ${isFocused ? 'focused' : ''} ${band ? `band-${band.kind}` : ''}`}
-                style={{
-                  position: 'absolute',
-                  top: 0,
-                  left: 0,
-                  width: '100%',
-                  height: `${vRow.size}px`,
-                  transform: `translateY(${vRow.start}px)`,
-                }}
-                onClick={(e) => {
-                  if (e.shiftKey && selectedRange) {
-                    const start = Math.min(selectedRange.start, line.number);
-                    const end = Math.max(selectedRange.start, line.number);
-                    onSelectLineRange(start, end);
-                  } else {
-                    onSelectLineRange(line.number, line.number);
-                  }
-                  const sel = window.getSelection()?.toString().trim();
-                  if (sel && /^[A-Za-z_][A-Za-z0-9_]*$/.test(sel)) {
-                    setSymbolPick(sel);
-                  }
-                }}
-                onDoubleClick={() => {
-                  const sel = window.getSelection()?.toString().trim();
-                  if (sel && /^[A-Za-z_][A-Za-z0-9_]*$/.test(sel)) {
-                    setSymbolPick(sel);
-                    onGotoDefinition(line.number, sel);
-                  }
-                }}
-              >
-                <span className="clew-gutter-dot">
-                  {lineAnns && lineAnns.length > 0 ? '●' : ''}
-                </span>
-                <span className="clew-line-num">{line.number}</span>
-                <span className="clew-line-code">
-                  {tokens.map((tok, idx) => (
-                    <span key={idx} className={`clew-tok-${tok.kind}`}>
-                      {tok.text}
-                    </span>
-                  ))}
-                </span>
-              </div>
-            );
-          })}
-        </div>
+              return (
+                <div
+                  key={line.number}
+                  className={`clew-code-line ${isSelected ? 'selected' : ''} ${isFocused ? 'focused' : ''} ${band ? `band-${band.kind}` : ''}`}
+                  style={{
+                    position: 'absolute',
+                    top: 0,
+                    left: 0,
+                    width: '100%',
+                    height: `${vRow.size}px`,
+                    transform: `translateY(${vRow.start}px)`,
+                  }}
+                  onClick={(e) => {
+                    if (
+                      !e.shiftKey &&
+                      (e.target as Element).closest('[data-source-line]') &&
+                      selectedSource(scrollParentRef.current!)
+                    )
+                      return;
+                    window.getSelection()?.removeAllRanges();
+                    setSymbolPick('');
+                    if (e.shiftKey && selectedRange) {
+                      const start = Math.min(selectedRange.start, line.number);
+                      const end = Math.max(selectedRange.start, line.number);
+                      onSelectLineRange({ start, end });
+                    } else {
+                      onSelectLineRange({ start: line.number, end: line.number });
+                    }
+                  }}
+                  onDoubleClick={() => {
+                    const sel = window.getSelection()?.toString().trim();
+                    if (sel && /^[A-Za-z_][A-Za-z0-9_]*$/.test(sel)) {
+                      setSymbolPick(sel);
+                      onGotoDefinition(line.number, sel);
+                    }
+                  }}
+                >
+                  <span className="clew-gutter-dot">
+                    {lineAnns?.length ? (
+                      <button
+                        type="button"
+                        className={'clew-note-pin ' + lineAnns[0]!.status}
+                        title={lineAnns.map((a) => a.title || a.body).join(' · ')}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onOpenNote(lineAnns[0]!.id);
+                        }}
+                      >
+                        {lineAnns.some((a) => a.startLine === line.number) ? lineAnns.length : '│'}
+                      </button>
+                    ) : band?.kind === 'citation' ? (
+                      '◆'
+                    ) : (
+                      ''
+                    )}
+                  </span>
+                  <span className="clew-line-num">{line.number}</span>
+                  <span className="clew-line-code" data-source-line={line.number}>
+                    {tokens.map((tok, idx) => (
+                      <span key={idx} className={`clew-tok-${tok.kind}`}>
+                        {tok.text}
+                      </span>
+                    ))}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
         </div>
         {compareTab && (
           <div className="clew-compare-pane" data-testid="clew-compare-pane">
@@ -450,18 +558,21 @@ export function CodeReader({
               </button>
             </div>
             <div className="clew-compare-scroll">
-              {compareTab.lines.slice(0, 600).map((ln) => (
-                <div key={ln.number} className="clew-code-line">
-                  <span className="clew-line-num">{ln.number}</span>
-                  <span className="clew-line-code">
-                    {tokenizeCodeLine(ln.text, compareTab.language).map((tok, idx) => (
-                      <span key={idx} className={`clew-tok-${tok.kind}`}>
-                        {tok.text}
-                      </span>
-                    ))}
-                  </span>
-                </div>
-              ))}
+              {Object.values(compareTab.pages)
+                .flat()
+                .slice(0, 600)
+                .map((ln) => (
+                  <div key={ln.number} className="clew-code-line">
+                    <span className="clew-line-num">{ln.number}</span>
+                    <span className="clew-line-code">
+                      {tokenizeCodeLine(ln.text, compareTab.language).map((tok, idx) => (
+                        <span key={idx} className={`clew-tok-${tok.kind}`}>
+                          {tok.text}
+                        </span>
+                      ))}
+                    </span>
+                  </div>
+                ))}
             </div>
           </div>
         )}

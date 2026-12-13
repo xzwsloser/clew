@@ -52,6 +52,7 @@ const clientResult = await esbuild.build({
   platform: 'browser',
   target: ['es2022'],
   jsx: 'automatic',
+  loader: { '.svg': 'dataurl' },
   sourcemap: false,
   external: [
     'react',

@@ -1,10 +1,11 @@
 <div align="center">
-  <img src="assets/brand/clew-icon.svg" alt="Clew Logo" width="88" height="88" />
+  <img src="assets/brand/clew-icon-128.png" alt="Clew Logo" width="88" height="88" />
   <h1>Clew</h1>
   <p><strong>Find your way through complex codebases.</strong> · 循着线索，读懂复杂源码。</p>
   <p>An interactive, AI-agent-driven, strictly read-only source code reading & understanding workbench distributed as a native <strong>DeepSeek Harness (<code>dsh</code>)</strong> plugin.</p>
   <p>
     <a href="README.zh-CN.md">简体中文</a> ·
+    <a href="HELP.md">Help</a> ·
     <a href="https://xzwsloser.github.io/clew/">Product Homepage</a> ·
     <a href="docs/ARCHITECTURE.md">Architecture</a> ·
     <a href="DESIGN.md">Design Spec</a> ·
@@ -20,6 +21,12 @@
 
 ---
 
+## Reading a new repository
+
+Choose **Start tour** after import to find the README and likely entries. Trace a feature, then open **Guide** to step through definitions and call sites. Predict the return value before sending a suggested question.
+
+![Reading a new repository](docs/screenshots/guide-path-en.png)
+
 ## Why Clew
 
 Large repositories are rarely read top-to-bottom. Developers need to trace execution paths, jump cleanly across modules without fighting broken LSP toolchains, verify claims directly against source code, and preserve personal reading notes across sessions.
@@ -34,7 +41,17 @@ Clew acts as a **zero-config, read-only code reading workbench** inside DeepSeek
 
 ---
 
+## Reading with questions
+
+The model picker below the question box follows DSH by default. A manual selection applies to traces and questions in the current workbench. Refresh the list after adding models in DSH. Import a repository and enter a goal. Click a line and Shift-click another to ask about a range. Select an edge label to open a call site or a node to open a definition. Scroll to zoom at the pointer, drag the canvas to pan and use Reset to fit.
+
+Planning samples symbol names. Analysis can send the selection, related source, relationships, recent commit subjects and up to three related exchanges to the model configured in DSH. Check repository disclosure permissions first. Clew labels static fallback results. Citation checks establish line locations only. Review model interpretations and inferred calls against the source.
+
 ## Real Product Screenshots
+
+### File explorer, trace and live DeepSeek follow-up on a TypeScript sample
+
+![Clew workbench with a live response](docs/screenshots/reading-live-zh.png)
 
 ### 3-Column Dark Workbench (`1440×900`, Rust `ripgrep`)
 ![Clew Dark Workbench](docs/screenshots/workbench-dark-en.png)

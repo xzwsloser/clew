@@ -1,3 +1,5 @@
+import { callGuide, repositoryGuide, type ReadingStop } from './reading-guide.js';
+import { selectionLabel, type SourceSelection } from './source-selection.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   AnnotationRecord,
@@ -7,14 +9,14 @@ import type {
   FileStatusRecord,
   FileTreeNode,
   JobState,
+  ModelRoute,
+  UiLanguage,
   LineCommitInfo,
-  OutlineNode,
   ReadingPathRecord,
   ReadingStatus,
   ReferenceHit,
   RepoOverview,
   RepoRecord,
-  SupportedLanguage,
   SymbolPeekResult,
   TraceGraph,
   TraceNode,
@@ -23,7 +25,9 @@ import en from '../../locale/en.json' with { type: 'json' };
 import zh from '../../locale/zh.json' with { type: 'json' };
 import type { DshClientContext } from '../types/dsh.js';
 import { callClewRpc } from './api.js';
+import { readerPage, type ReaderLine } from './reader-pages.js';
 import { CodeReader, type CodeHighlightBand, type OpenTabState } from './components/CodeReader.js';
+import { HelpDialog } from './components/HelpDialog.js';
 import { LeftRail } from './components/LeftRail.js';
 import {
   CommandPaletteModal,
@@ -58,7 +62,37 @@ interface HistoryEntry {
   line: number;
 }
 
-function ClewWorkbench({ ctx, t }: { ctx: DshClientContext; t: (key: string) => string }) {
+const dictionaries = { zh: flattenDict(zh), en: flattenDict(en) };
+
+function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
+  const composerRef = useRef<HTMLTextAreaElement>(null);
+  const [preferred, setPreferred] = useState<UiLanguage | null>(null);
+  const language: UiLanguage =
+    preferred ?? (ctx.locale.getSnapshot().active.toLowerCase().startsWith('zh') ? 'zh' : 'en');
+  const t = useCallback(
+    (key: string) => dictionaries[language][key] ?? dictionaries.en[key] ?? key,
+    [language],
+  );
+  const [showHelp, setShowHelp] = useState(false);
+  const [savingLanguage, setSavingLanguage] = useState(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    void callClewRpc<{ language: UiLanguage | null }>('language/get', {}, controller.signal).then(
+      (res) => {
+        if (res.ok && !controller.signal.aborted)
+          setPreferred((previous) => previous ?? res.value.language);
+      },
+    );
+    return () => controller.abort();
+  }, []);
+  async function switchLanguage() {
+    const next = language === 'zh' ? 'en' : 'zh';
+    setPreferred(next);
+    setSavingLanguage(true);
+    const result = await callClewRpc('language/set', { language: next });
+    setSavingLanguage(false);
+    if (!result.ok) setErrorBanner(dictionaries[next]['ui.saveFailed']!);
+  }
   const [localeRev, setLocaleRev] = useState(() => ctx.locale.getSnapshot().revision);
   const [repos, setRepos] = useState<RepoRecord[]>([]);
   const [activeRepoId, setActiveRepoId] = useState<string | null>(null);
@@ -68,13 +102,14 @@ function ClewWorkbench({ ctx, t }: { ctx: DshClientContext; t: (key: string) => 
   const [tabs, setTabs] = useState<OpenTabState[]>([]);
   const [activeFile, setActiveFile] = useState<string | null>(null);
   const [focusedLine, setFocusedLine] = useState<number | null>(null);
-  const [selectedRange, setSelectedRange] = useState<{ start: number; end: number } | null>(null);
+  const [selectedRange, setSelectedRange] = useState<SourceSelection | null>(null);
 
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   const [historyIndex, setHistoryIndex] = useState<number>(-1);
   const [trail, setTrail] = useState<ExplorationStep[]>([]);
   const [savedPaths, setSavedPaths] = useState<ReadingPathRecord[]>([]);
 
+  const [modelRoute, setModelRoute] = useState<ModelRoute>();
   const [goalInput, setGoalInput] = useState('');
   const [trace, setTrace] = useState<TraceGraph | null>(null);
   const [traceLoading, setTraceLoading] = useState(false);
@@ -95,7 +130,7 @@ function ClewWorkbench({ ctx, t }: { ctx: DshClientContext; t: (key: string) => 
   const [activeJob, setActiveJob] = useState<JobState | null>(null);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
 
-  const [viewMode, setViewMode] = useState<CenterViewMode>('split');
+  const [viewMode, setViewMode] = useState<CenterViewMode>('code');
   const [leftOpen, setLeftOpen] = useState(true);
   const [rightOpen, setRightOpen] = useState(true);
   const [leftWidth, setLeftWidth] = useState(() =>
@@ -133,7 +168,21 @@ function ClewWorkbench({ ctx, t }: { ctx: DshClientContext; t: (key: string) => 
     });
   }, [ctx]);
 
+  const tour = useMemo(() => repositoryGuide(overview, tree), [overview, tree]);
+  const chain = useMemo(() => callGuide(trace), [trace]);
+  const [guideMode, setGuideMode] = useState<'repo' | 'calls' | null>(null);
+  const [guideStop, setGuideStop] = useState<ReadingStop | null>(null);
+  const showCalls = chain.length > 0 && guideMode !== 'repo';
+  const stops = showCalls ? chain : tour;
+  function openStop(stop: ReadingStop) {
+    setGuideStop(stop);
+    setRightOpen(true);
+    setRightTab('guide');
+    jumpToEvidence(stop.file, stop.line, stop.symbolName);
+  }
+  const workspaceRequest = useRef(0);
   const loadRepoWorkspace = useCallback(async (repoId: string) => {
+    const request = ++workspaceRequest.current;
     const [treeRes, ovRes, annRes, pathRes, statusRes] = await Promise.all([
       callClewRpc<{ tree: FileTreeNode }>('repo/tree', { repoId }),
       callClewRpc<{ overview: RepoOverview }>('repo/overview', { repoId }),
@@ -142,6 +191,7 @@ function ClewWorkbench({ ctx, t }: { ctx: DshClientContext; t: (key: string) => 
       callClewRpc<{ statuses: FileStatusRecord[] }>('status/list', { repoId }),
     ]);
 
+    if (request !== workspaceRequest.current) return;
     if (treeRes.ok) setTree(treeRes.value.tree);
     if (ovRes.ok) setOverview(ovRes.value.overview);
     if (annRes.ok) setAnnotations(annRes.value.annotations);
@@ -191,6 +241,78 @@ function ClewWorkbench({ ctx, t }: { ctx: DshClientContext; t: (key: string) => 
     };
   }, []);
 
+  const generation = useRef(0);
+  const navigation = useRef(0);
+  type PageData = Omit<OpenTabState, 'file' | 'pages'> & { path: string; lines: ReaderLine[] };
+  const pendingPages = useRef(new Map<string, Promise<PageData | null>>());
+  const analysisRequest = useRef(0);
+  function resetReader() {
+    workspaceRequest.current++;
+    setTree(null);
+    setOverview(null);
+    setRightTab('qa');
+    setGuideMode(null);
+    setGuideStop(null);
+    analysisRequest.current++;
+    setDraftAnnRange(null);
+    setGoalInput('');
+    setTraceLoading(false);
+    setQaLoading(false);
+    setTabs([]);
+    setActiveFile(null);
+    setSplitCompareFile(null);
+    setPeekData(null);
+    setLineCommits([]);
+    setTrace(null);
+    setViewMode('code');
+    generation.current++;
+    navigation.current++;
+    setQaHistory([]);
+    setReferences([]);
+    setTrail([]);
+    setHistory([]);
+    setHistoryIndex(-1);
+    setSelectedNode(null);
+    setSelectedRange(null);
+    setFocusedLine(null);
+  }
+  const loadPage = useCallback(
+    async (file: string, line: number, open = false) => {
+      if (!activeRepoId) return false;
+      const range = readerPage(line);
+      if (tabs.find((tb) => tb.file === file)?.pages[range.startLine]) return true;
+      const epoch = generation.current;
+      const key = JSON.stringify([epoch, activeRepoId, file, range.startLine]);
+      let request = pendingPages.current.get(key);
+      if (!request) {
+        request = callClewRpc<PageData>('file/read', { repoId: activeRepoId, file, ...range })
+          .then((res) => {
+            if (res.ok) return res.value;
+            if (epoch === generation.current) setErrorBanner(res.error.message);
+            return null;
+          })
+          .finally(() => pendingPages.current.delete(key));
+        pendingPages.current.set(key, request);
+      }
+      const data = await request;
+      if (!data || generation.current !== epoch) return false;
+      setTabs((prev) => {
+        const tab = prev.find((tb) => tb.file === file);
+        if (!tab && !open) return prev;
+        const next = {
+          file,
+          language: data.language,
+          totalLines: data.totalLines,
+          outline: data.outline,
+          pages: { ...tab?.pages, [range.startLine]: data.lines },
+        };
+        return tab ? prev.map((tb) => (tb === tab ? next : tb)) : [...prev, next];
+      });
+      return true;
+    },
+    [activeRepoId, tabs],
+  );
+
   const openFileAt = useCallback(
     async (
       file: string,
@@ -198,36 +320,15 @@ function ClewWorkbench({ ctx, t }: { ctx: DshClientContext; t: (key: string) => 
       action: ExplorationStep['action'] = 'open',
       symbolName?: string,
       pushHistory = true,
+      restoreRange?: SourceSelection,
     ) => {
       if (!activeRepoId) return;
-      const existing = tabs.find((tb) => tb.file === file);
-      if (!existing) {
-        const res = await callClewRpc<{
-          path: string;
-          language: SupportedLanguage;
-          totalLines: number;
-          lines: Array<{ number: number; text: string }>;
-          outline: OutlineNode[];
-        }>('file/read', { repoId: activeRepoId, file, startLine: 1, endLine: 4000 });
-        if (!res.ok) {
-          setErrorBanner(`${res.error.code}: ${res.error.message}`);
-          return;
-        }
-        setTabs((prev) => [
-          ...prev,
-          {
-            file: res.value.path,
-            language: res.value.language,
-            totalLines: res.value.totalLines,
-            lines: res.value.lines,
-            outline: res.value.outline,
-          },
-        ]);
-      }
+      const sequence = ++navigation.current;
+      if (!(await loadPage(file, line, true)) || sequence !== navigation.current) return;
 
       setActiveFile(file);
       setFocusedLine(line);
-      setSelectedRange({ start: line, end: line });
+      setSelectedRange(restoreRange ?? { start: line, end: line });
 
       if (pushHistory) {
         setHistory((prev) => [...prev.slice(0, historyIndex + 1), { file, line }]);
@@ -252,7 +353,7 @@ function ClewWorkbench({ ctx, t }: { ctx: DshClientContext; t: (key: string) => 
         ];
       });
     },
-    [activeRepoId, tabs, historyIndex],
+    [activeRepoId, loadPage, historyIndex],
   );
 
   const goBack = useCallback(() => {
@@ -275,6 +376,12 @@ function ClewWorkbench({ ctx, t }: { ctx: DshClientContext; t: (key: string) => 
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (showHelp) return;
+      if (e.key === 'F1') {
+        e.preventDefault();
+        setShowHelp(true);
+        return;
+      }
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'p') {
         if (activeRepoId) {
           e.preventDefault();
@@ -292,6 +399,7 @@ function ClewWorkbench({ ctx, t }: { ctx: DshClientContext; t: (key: string) => 
         e.preventDefault();
         goForward();
       } else if (e.key === 'Escape') {
+        setShowHelp(false);
         setShowPalette(false);
         setShowGlobalSearch(false);
         setShowImportModal(false);
@@ -302,7 +410,7 @@ function ClewWorkbench({ ctx, t }: { ctx: DshClientContext; t: (key: string) => 
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeRepoId, goBack, goForward]);
+  }, [activeRepoId, goBack, goForward, showHelp]);
 
   useEffect(() => {
     const onMouseMove = (e: MouseEvent) => {
@@ -329,18 +437,26 @@ function ClewWorkbench({ ctx, t }: { ctx: DshClientContext; t: (key: string) => 
     async (goalOverride?: string, focusSymbolId?: string) => {
       const goal = (goalOverride ?? goalInput).trim();
       if (!activeRepoId || !goal) return;
+      const request = ++analysisRequest.current;
+      setQaLoading(false);
       setTraceLoading(true);
       setErrorBanner(null);
       const res = await callClewRpc<{ trace: TraceGraph }>('trace/run', {
+        language,
+        modelRoute,
         repoId: activeRepoId,
         goal,
         focusSymbolId,
       });
+      if (request !== analysisRequest.current) return;
       setTraceLoading(false);
       if (!res.ok) {
         setErrorBanner(`${res.error.code}: ${res.error.message}`);
         return;
       }
+      setRightOpen(true);
+      setViewMode('split');
+      setGuideMode(null);
       setTrace(res.value.trace);
       const firstNode = res.value.trace.nodes[0] ?? null;
       setSelectedNode(firstNode);
@@ -349,7 +465,7 @@ function ClewWorkbench({ ctx, t }: { ctx: DshClientContext; t: (key: string) => 
         void openFileAt(firstNode.file, firstNode.startLine, 'trace_node', firstNode.qualifiedName);
       }
     },
-    [activeRepoId, goalInput, openFileAt],
+    [activeRepoId, goalInput, openFileAt, modelRoute, language],
   );
 
   const handleGotoDefinition = useCallback(
@@ -366,7 +482,7 @@ function ClewWorkbench({ ctx, t }: { ctx: DshClientContext; t: (key: string) => 
         return;
       }
       if (res.value.mode === 'not_found') {
-        setErrorBanner(`No definition found for "${symbolName}".`);
+        setErrorBanner(t('ui.reader.noDefinition') + ' ' + symbolName);
         return;
       }
       if (res.value.mode === 'jump' && res.value.candidates[0]) {
@@ -376,7 +492,7 @@ function ClewWorkbench({ ctx, t }: { ctx: DshClientContext; t: (key: string) => 
         setPeekCandidates(res.value.candidates);
       }
     },
-    [activeRepoId, activeFile, openFileAt],
+    [activeRepoId, activeFile, openFileAt, t],
   );
 
   const handlePeekSymbol = useCallback(
@@ -393,12 +509,12 @@ function ClewWorkbench({ ctx, t }: { ctx: DshClientContext; t: (key: string) => 
         return;
       }
       if (!res.value.peek.found) {
-        setErrorBanner(`No symbol preview found for "${symbolName}".`);
+        setErrorBanner(t('ui.reader.noPreview') + ' ' + symbolName);
         return;
       }
       setPeekData(res.value.peek);
     },
-    [activeRepoId, activeFile],
+    [activeRepoId, activeFile, t],
   );
 
   useEffect(() => {
@@ -439,45 +555,82 @@ function ClewWorkbench({ ctx, t }: { ctx: DshClientContext; t: (key: string) => 
   );
 
   const handleAskQuestion = useCallback(
-    async (question: string, rangeOverride?: { start: number; end: number }) => {
-      if (!activeRepoId || !activeFile) return;
-      const range = rangeOverride ?? selectedRange ?? { start: focusedLine ?? 1, end: focusedLine ?? 1 };
+    async (question: string) => {
+      if (!activeRepoId) {
+        setShowImportModal(true);
+        return;
+      }
+      if (!activeFile) {
+        setGoalInput(question);
+        await runTrace(question);
+        return;
+      }
+      const range = selectedRange ?? { start: focusedLine ?? 1, end: focusedLine ?? 1 };
+      const request = ++analysisRequest.current;
+      setErrorBanner(null);
+      setTraceLoading(false);
       setQaLoading(true);
-      const res = await callClewRpc<{
-        answer: string;
-        citations: Array<{ file: string; line: number; symbolName?: string; verified: boolean }>;
-        agentEnhanced: boolean;
-      }>('qa/ask', {
+      setRightTab('qa');
+      setRightOpen(true);
+      const res = await callClewRpc<{ trace: TraceGraph }>('qa/ask', {
+        language,
+        modelRoute,
         repoId: activeRepoId,
         question,
         file: activeFile,
         startLine: range.start,
         endLine: range.end,
+        columns: range.columns,
         goal: trace?.goal,
+        history: qaHistory
+          .filter((q) => q.trace.goal === trace?.goal)
+          .slice(-3)
+          .map((q) => (q.question + '\n' + q.trace.narrative).slice(0, 1200)),
       });
+      if (request !== analysisRequest.current) return;
       setQaLoading(false);
       if (!res.ok) {
-        setErrorBanner(`${res.error.code}: ${res.error.message}`);
+        setErrorBanner(res.error.message);
         return;
       }
+      const next = res.value.trace;
+      setGuideMode(null);
+      setTrace(next);
+      setSelectedNode(next.nodes[0] ?? null);
+      setViewMode('split');
       setQaHistory((prev) => [
-        ...prev,
+        ...prev.slice(-19),
         {
-          id: `${Date.now()}`,
+          id: next.traceId,
+          trace: next,
           question,
-          answer: res.value.answer,
           file: activeFile,
-          startLine: range.start,
-          endLine: range.end,
-          citations: res.value.citations,
-          agentEnhanced: res.value.agentEnhanced,
+          range,
         },
       ]);
-      setRightOpen(true);
-      setRightTab('qa');
     },
-    [activeRepoId, activeFile, selectedRange, focusedLine, trace],
+    [
+      activeRepoId,
+      activeFile,
+      selectedRange,
+      focusedLine,
+      trace,
+      qaHistory,
+      runTrace,
+      modelRoute,
+      language,
+    ],
   );
+
+  function jumpToEvidence(file: string, line: number, symbol?: string) {
+    setViewMode((v) => (v === 'graph' ? 'split' : v));
+    setSelectedNode(
+      trace?.nodes
+        .filter((n) => n.file === file && n.startLine <= line && n.endLine >= line)
+        .sort((a, b) => a.endLine - a.startLine - (b.endLine - b.startLine))[0] ?? null,
+    );
+    void openFileAt(file, line, 'citation', symbol);
+  }
 
   const activeTab = useMemo(
     () => tabs.find((tb) => tb.file === activeFile) ?? null,
@@ -488,32 +641,38 @@ function ClewWorkbench({ ctx, t }: { ctx: DshClientContext; t: (key: string) => 
     if (!activeFile) return [];
     const bands: CodeHighlightBand[] = [];
     if (trace) {
+      for (const c of trace.citations)
+        if (c.file === activeFile)
+          bands.push({ startLine: c.line, endLine: c.line, kind: 'citation' });
       for (const n of trace.nodes) {
         if (n.file === activeFile) {
           bands.push({ startLine: n.startLine, endLine: n.endLine, kind: 'trace' });
         }
       }
     }
-    if (focusedLine) {
-      bands.push({ startLine: focusedLine, endLine: focusedLine, kind: 'citation' });
-    }
     return bands;
-  }, [activeFile, trace, focusedLine]);
+  }, [activeFile, trace]);
 
   return (
-    <div className="clew-root" data-clew-locale-rev={localeRev} data-testid="clew-workbench">
+    <div
+      lang={language === 'zh' ? 'zh-CN' : 'en'}
+      className="clew-root"
+      data-clew-locale-rev={localeRev}
+      data-testid="clew-workbench"
+    >
       <TopBar
+        language={language}
+        onLanguage={() => void switchLanguage()}
+        savingLanguage={savingLanguage}
+        onHelp={() => setShowHelp(true)}
+        leftOpen={leftOpen}
+        rightOpen={rightOpen}
         t={t}
         repos={repos}
         activeRepoId={activeRepoId}
         onSelectRepo={(id) => {
           setActiveRepoId(id);
-          setTabs([]);
-          setActiveFile(null);
-          setSplitCompareFile(null);
-          setPeekData(null);
-          setLineCommits([]);
-          setTrace(null);
+          resetReader();
           void loadRepoWorkspace(id);
         }}
         onOpenImport={() => setShowImportModal(true)}
@@ -528,7 +687,6 @@ function ClewWorkbench({ ctx, t }: { ctx: DshClientContext; t: (key: string) => 
         onOpenGlobalSearch={() => setShowGlobalSearch(true)}
         viewMode={viewMode}
         onChangeViewMode={setViewMode}
-        onOpenDiagnostics={() => setShowDiagnostics(true)}
         onToggleLeftRail={() => setLeftOpen((v) => !v)}
         onToggleRightDrawer={() => setRightOpen((v) => !v)}
       />
@@ -536,14 +694,19 @@ function ClewWorkbench({ ctx, t }: { ctx: DshClientContext; t: (key: string) => 
       {errorBanner && (
         <div className="clew-error-banner" role="alert">
           <span>{errorBanner}</span>
-          <button type="button" className="clew-text-btn" onClick={() => setErrorBanner(null)}>
+          <button
+            type="button"
+            aria-label={t('ui.help.close')}
+            className="clew-text-btn"
+            onClick={() => setErrorBanner(null)}
+          >
             ×
           </button>
         </div>
       )}
 
       <div className="clew-workbench-body">
-        {leftOpen && (
+        {activeRepoId && leftOpen && (
           <>
             <div style={{ width: leftWidth, height: '100%', flexShrink: 0 }}>
               <LeftRail
@@ -568,7 +731,12 @@ function ClewWorkbench({ ctx, t }: { ctx: DshClientContext; t: (key: string) => 
                 onLoadPath={(sp) => {
                   setTrail(sp.steps);
                   if (sp.steps[0]) {
-                    void openFileAt(sp.steps[0].file, sp.steps[0].line, 'open', sp.steps[0].symbolName);
+                    void openFileAt(
+                      sp.steps[0].file,
+                      sp.steps[0].line,
+                      'open',
+                      sp.steps[0].symbolName,
+                    );
                   }
                 }}
                 onDeletePath={(id) => {
@@ -600,14 +768,36 @@ function ClewWorkbench({ ctx, t }: { ctx: DshClientContext; t: (key: string) => 
         )}
 
         <main className="clew-center-pane">
-          {(viewMode === 'split' || viewMode === 'graph') && (
+          {!activeRepoId && (
+            <div className="clew-welcome">
+              <ClewBrandMark size={88} />
+              <h1>{t('panel.tagline')}</h1>
+              <p>{t('ui.emptyRepoHint')}</p>
+              <div className="clew-btn-row">
+                <button
+                  className="clew-btn clew-btn-primary"
+                  type="button"
+                  onClick={() => setShowImportModal(true)}
+                >
+                  {t('ui.importRepo')}
+                </button>
+                <button className="clew-btn" type="button" onClick={() => setShowHelp(true)}>
+                  {t('ui.help.title')}
+                </button>
+              </div>
+            </div>
+          )}
+          {activeRepoId && (viewMode === 'split' || viewMode === 'graph') && (
             <div className={viewMode === 'graph' ? 'clew-center-full' : 'clew-center-top'}>
               <TraceGraphCanvas
                 t={t}
                 trace={trace}
                 selectedNodeId={selectedNode?.id ?? null}
-                isLoading={traceLoading}
+                key={trace?.traceId}
+                onJump={jumpToEvidence}
+                isLoading={traceLoading || qaLoading}
                 onSelectNode={(node) => {
+                  setViewMode((v) => (v === 'graph' ? 'split' : v));
                   setSelectedNode(node);
                   void openFileAt(node.file, node.startLine, 'trace_node', node.qualifiedName);
                 }}
@@ -615,23 +805,36 @@ function ClewWorkbench({ ctx, t }: { ctx: DshClientContext; t: (key: string) => 
             </div>
           )}
 
-          {(viewMode === 'split' || viewMode === 'code') && (
+          {activeRepoId && (viewMode === 'split' || viewMode === 'code') && (
             <div className={viewMode === 'code' ? 'clew-center-full' : 'clew-center-bottom'}>
               <CodeReader
+                onStartGuide={stops.length ? () => openStop(stops[0]!) : undefined}
                 t={t}
                 tabs={tabs}
                 activeTab={activeTab}
                 focusedLine={focusedLine}
                 highlights={readerHighlights}
+                onOpenNote={(id) => {
+                  setRightOpen(true);
+                  setRightTab('annotations');
+                  requestAnimationFrame(() => document.getElementById('clew-note-' + id)?.focus());
+                }}
                 annotations={annotations}
                 canBack={historyIndex > 0}
                 canForward={historyIndex < history.length - 1}
-                onSelectTab={(file) => setActiveFile(file)}
+                onLoadPage={(file, line) => {
+                  void loadPage(file, line);
+                }}
+                onSelectTab={(file) => {
+                  void openFileAt(file);
+                }}
                 onCloseTab={(file) => {
                   setTabs((prev) => {
                     const remaining = prev.filter((tb) => tb.file !== file);
                     if (activeFile === file) {
                       setActiveFile(remaining[0]?.file ?? null);
+                      setSelectedRange(null);
+                      setFocusedLine(null);
                     }
                     if (splitCompareFile === file) {
                       setSplitCompareFile(null);
@@ -641,16 +844,16 @@ function ClewWorkbench({ ctx, t }: { ctx: DshClientContext; t: (key: string) => 
                 }}
                 onBack={goBack}
                 onForward={goForward}
-                onSelectLineRange={(start, end) => {
-                  setFocusedLine(start);
-                  setSelectedRange({ start, end });
+                onSelectLineRange={(range) => {
+                  setFocusedLine(range.columns ? null : range.start);
+                  setSelectedRange(range);
                 }}
                 selectedRange={selectedRange}
-                onAskAi={(start, end) => {
-                  void handleAskQuestion(
-                    `Explain lines ${start}-${end} in ${activeFile ?? 'file'}`,
-                    { start, end },
-                  );
+                onAskAi={() => void handleAskQuestion(t('ui.qa.explain'))}
+                onAskCustom={() => {
+                  setRightOpen(true);
+                  setRightTab('qa');
+                  requestAnimationFrame(() => composerRef.current?.focus());
                 }}
                 onAnnotate={(start, end) => {
                   if (!activeFile) return;
@@ -683,7 +886,7 @@ function ClewWorkbench({ ctx, t }: { ctx: DshClientContext; t: (key: string) => 
           )}
         </main>
 
-        {rightOpen && (
+        {activeRepoId && rightOpen && (
           <>
             <div
               className="clew-resizer"
@@ -693,15 +896,49 @@ function ClewWorkbench({ ctx, t }: { ctx: DshClientContext; t: (key: string) => 
             />
             <div style={{ width: rightWidth, height: '100%', flexShrink: 0 }}>
               <RightDrawer
+                guide={{
+                  stops,
+                  calls: showCalls,
+                  activeFile,
+                  line: selectedRange?.start,
+                  currentStop: guideStop,
+                  open: openStop,
+                  onSwitch:
+                    chain.length && tour.length
+                      ? () => setGuideMode(showCalls ? 'repo' : 'calls')
+                      : undefined,
+                }}
+                composerRef={composerRef}
+                modelRoute={modelRoute}
+                onModelChange={setModelRoute}
+                key={activeRepoId}
+                context={
+                  activeFile
+                    ? activeFile + ':' + selectionLabel(selectedRange ?? { start: 1, end: 1 })
+                    : t('ui.qa.repository')
+                }
+                onRestore={(item) => {
+                  setTrace(item.trace);
+                  setSelectedNode(item.trace.nodes[0] ?? null);
+                  setViewMode('split');
+                  void openFileAt(
+                    item.file,
+                    item.range.start,
+                    'citation',
+                    undefined,
+                    true,
+                    item.range,
+                  );
+                }}
                 t={t}
                 activeTab={rightTab}
                 onTabChange={setRightTab}
                 trace={trace}
                 selectedNode={selectedNode}
                 qaHistory={qaHistory}
-                qaLoading={qaLoading}
+                qaLoading={qaLoading || traceLoading}
                 onSubmitQuestion={(q) => void handleAskQuestion(q)}
-                onOpenCitation={(f, ln, sym) => void openFileAt(f, ln, 'citation', sym)}
+                onOpenCitation={jumpToEvidence}
                 annotations={annotations}
                 draftAnnotationRange={draftAnnRange}
                 onCreateAnnotation={(body, title) => {
@@ -765,7 +1002,10 @@ function ClewWorkbench({ ctx, t }: { ctx: DshClientContext; t: (key: string) => 
         <ImportRepoModal
           t={t}
           onClose={() => setShowImportModal(false)}
-          onImported={(repoId) => void refreshRepoList(repoId)}
+          onImported={(repoId) => {
+            resetReader();
+            void refreshRepoList(repoId);
+          }}
         />
       )}
 
@@ -803,9 +1043,17 @@ function ClewWorkbench({ ctx, t }: { ctx: DshClientContext; t: (key: string) => 
         />
       )}
 
-      {showDiagnostics && (
-        <DiagnosticsModal t={t} onClose={() => setShowDiagnostics(false)} />
+      {showHelp && (
+        <HelpDialog
+          t={t}
+          onClose={() => setShowHelp(false)}
+          onDiagnostics={() => {
+            setShowHelp(false);
+            setShowDiagnostics(true);
+          }}
+        />
       )}
+      {showDiagnostics && <DiagnosticsModal t={t} onClose={() => setShowDiagnostics(false)} />}
     </div>
   );
 }
@@ -813,10 +1061,7 @@ function ClewWorkbench({ ctx, t }: { ctx: DshClientContext; t: (key: string) => 
 export const inject = ['locale', 'slots', 'connection'];
 
 export function apply(ctx: DshClientContext): void {
-  ctx.effect(
-    () => ctx.locale.register(NS, { en: flattenDict(en), zh: flattenDict(zh) }),
-    'clew:locale',
-  );
+  ctx.effect(() => ctx.locale.register(NS, dictionaries), 'clew:locale');
   const t = ctx.locale.bind(NS);
 
   ctx.effect(() => {
@@ -849,7 +1094,7 @@ export function apply(ctx: DshClientContext): void {
         key: PANEL_ID,
         locale: NS,
       },
-      () => <ClewWorkbench ctx={ctx} t={t} />,
+      () => <ClewWorkbench ctx={ctx} />,
     ),
   );
 }

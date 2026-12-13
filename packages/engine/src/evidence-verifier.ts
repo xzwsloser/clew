@@ -29,7 +29,7 @@ export function verifyTraceEvidence(
 
     return {
       ...node,
-      verified: Boolean(hasFile && matchingSymbol),
+      verified: Boolean(hasFile && matchingSymbol?.file === node.file && matchingSymbol.qualifiedName === node.qualifiedName),
       startLine: matchingSymbol ? matchingSymbol.startLine : node.startLine,
       endLine: matchingSymbol ? matchingSymbol.endLine : node.endLine,
     };
@@ -43,7 +43,7 @@ export function verifyTraceEvidence(
     const srcNode = nodeById.get(edge.source);
     const dstNode = nodeById.get(edge.target);
 
-    if (!srcNode || !dstNode || !index.fileHashes.has(srcNode.file) || !index.fileHashes.has(dstNode.file)) {
+    if (!srcNode?.verified || !dstNode?.verified || !index.fileHashes.has(srcNode.file) || !index.fileHashes.has(dstNode.file)) {
       verifiedEdges.push({
         id: `${edge.source}->${edge.target}#${i}`,
         source: edge.source,
@@ -59,25 +59,23 @@ export function verifyTraceEvidence(
     const callsInSrc = index.callSitesByFile.get(srcNode.file) ?? [];
     const matchingCall = callsInSrc.find(
       (c) =>
+        c.callerSymbolId === srcNode.id &&
         c.calleeName === dstNode.label &&
-        (edge.line === undefined || Math.abs(c.line - edge.line) <= 3) &&
+        (edge.line === undefined || c.line === edge.line) &&
         c.line >= srcNode.startLine &&
         c.line <= srcNode.endLine,
     );
 
     if (matchingCall) {
-      // Confirm unique syntactic resolution OR explicit import relationship
-      const sameFileTargets = (index.symbolsByFile.get(srcNode.file) ?? []).filter(
-        (s) => s.name === dstNode.label,
-      );
-      const importsTarget = (index.importsByFile.get(srcNode.file) ?? []).some(
-        (imp) => imp.resolvedPath === dstNode.file,
-      );
-      const sameFile = srcNode.file === dstNode.file;
-      const confidence: EdgeConfidence =
-        sameFile || importsTarget || sameFileTargets.length === 1
-          ? 'source_verified_call'
-          : 'inferred_dynamic';
+      const local = (index.symbolsByFile.get(srcNode.file) ?? []).filter(s => s.name === dstNode.label);
+      const imports = index.importsByFile.get(srcNode.file) ?? [];
+      const imported = imports.filter(imp => imp.importedNames.includes(dstNode.label));
+      const uniqueImport = imported.length === 1 && imported[0]?.resolvedPath === dstNode.file &&
+        (index.symbolsByFile.get(dstNode.file) ?? []).filter(s => s.name === dstNode.label).length === 1;
+      const uniqueBinding = local.length === 1 ? local[0]?.id === dstNode.id : local.length === 0 && uniqueImport;
+      const confidence: EdgeConfidence = !matchingCall.qualifier && uniqueBinding
+        ? 'source_verified_call'
+        : 'inferred_dynamic';
 
       verifiedEdges.push({
         id: `${edge.source}->${edge.target}@${matchingCall.line}`,
@@ -108,7 +106,7 @@ export function verifyTraceEvidence(
     }
 
     const fallbackConfidence: EdgeConfidence =
-      edge.claimedConfidence === 'dataflow' ? 'dataflow' : 'unverified';
+      'unverified';
     verifiedEdges.push({
       id: `${edge.source}->${edge.target}#${i}`,
       source: edge.source,
@@ -130,7 +128,7 @@ export function verifyTraceEvidence(
 
   const deduped = new Map<string, TraceEdge>();
   for (const edge of verifiedEdges) {
-    const key = `${edge.source}|${edge.file ?? ''}|${edge.line ?? 0}|${edge.label ?? edge.target}`;
+    const key = `${edge.source}|${edge.target}|${edge.file ?? ''}|${edge.line ?? 0}|${edge.label ?? edge.target}`;
     const existing = deduped.get(key);
     if (!existing || RANK[edge.confidence] > RANK[existing.confidence]) {
       deduped.set(key, edge);

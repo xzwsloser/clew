@@ -133,3 +133,23 @@ stateDiagram-v2
 ### Storage Split Summary
 - **`ctx.storageDomain` (Durable User State)**: Imported repo metadata, saved reading paths, exploration trails, line annotations (with anchor commit/hash), user settings, and compact trace history.
 - **Disposable Local Disk Cache (`$DSH_HOME/cache/clew/`)**: Per-file parsed symbol tables, import graphs, and AST line maps keyed by `(repoRoot, gitHead, dirtyFingerprint, parserVersion)`. Automatically invalidated via `git diff --name-status` and safely rebuilt on miss or corruption.
+
+## Intelligent reading workflow
+
+See [AI reading design](AI-READING.md) for retrieval planning, evidence validation and the shared Q&A graph.
+
+## Clew language selection
+
+The web client uses the host locale until a user selects English or simplified Chinese. The plugin stores the validated preference in the active DSH profile through `language/get` and `language/set` in the global storage domain. A failed save leaves a session override and a visible warning. DSH shell labels remain host-controlled.
+
+Each `trace/run` and `qa/ask` takes an optional `language` validated by the shared schema. The request snapshots the display language. Trace cache keys include it. Selection questions bypass the cache. Retrieval still preserves exact identifiers. The evidence prompt requests localized claim text while retaining paths, JSON keys and citation coordinates. Older callers omitting the field follow the question language for model output. Static fallback summaries use the explicit locale. Stored notes and previous answers keep their original text.
+
+### Precise source selections
+
+The main reader normalizes a browser Range into one-based lines and optional zero-based UTF-16 columns with an exclusive end. Token wrappers, gutter labels and pins do not contribute to column offsets. The host validates the coordinates, reads the indexed source, checks both boundary lines and derives the exact numbered excerpt. The selected text gets priority over surrounding whole lines in the existing context budget. Model outputs still require line-based citation verification. Without columns, the existing whole-line behavior applies. Annotations stay line-based.
+
+## Graph views and guided reading
+
+The client projects an immutable trace into All, Neighbors or Path before ELK layout. A search keeps one-hop context. The SVG renderer rounds the worker's orthogonal bends and retains original endpoints. Larger results (over six nodes) initially show an available model path, then a direct neighborhood when possible. All remains accessible. Scope affects presentation only.
+
+Repository tours use the indexed root README and deduplicated overview candidates, up to six files. The call tour chooses a continuous run of source-verified calls from the selected model path or a bounded static walk when no eligible path edge exists. It alternates definition and call-site locations, stops at cycles and caps the tour at nine stops. Reading suggestions are local. Only explicit submission invokes existing DSH analysis. Navigation reuses the reader, graph selection and exploration trail.

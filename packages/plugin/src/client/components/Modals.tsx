@@ -42,11 +42,21 @@ export function ImportRepoModal({
   };
 
   return (
-    <div className="clew-modal-backdrop" role="dialog" aria-modal="true" data-testid="clew-import-modal">
+    <div
+      className="clew-modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      data-testid="clew-import-modal"
+    >
       <div className="clew-modal">
         <div className="clew-modal-header">
           <h2>{t('ui.importModal.title')}</h2>
-          <button type="button" className="clew-text-btn" onClick={onClose} aria-label="Close">
+          <button
+            type="button"
+            className="clew-text-btn"
+            onClick={onClose}
+            aria-label={t('ui.help.close')}
+          >
             ×
           </button>
         </div>
@@ -67,12 +77,13 @@ export function ImportRepoModal({
               {t('ui.importModal.git')}
             </button>
           </div>
-          <label className="clew-field-label">
+          <label htmlFor="clew-location" className="clew-field-label">
             {sourceType === 'local' ? t('ui.importModal.pathLabel') : t('ui.importModal.urlLabel')}
           </label>
           <input
             type="text"
             className="clew-input-full"
+            id="clew-location"
             value={location}
             onChange={(e) => setLocation(e.target.value)}
             placeholder={
@@ -81,10 +92,13 @@ export function ImportRepoModal({
             data-testid="clew-import-location"
             autoFocus
           />
-          <label className="clew-field-label">{t('ui.importModal.nameLabel')}</label>
+          <label htmlFor="clew-name" className="clew-field-label">
+            {t('ui.importModal.nameLabel')}
+          </label>
           <input
             type="text"
             className="clew-input-full"
+            id="clew-name"
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder={t('ui.importModal.namePlaceholder')}
@@ -128,6 +142,11 @@ export function CommandPaletteModal({
   const [query, setQuery] = useState('');
   const [items, setItems] = useState<FuzzyItem[]>([]);
   const [activeIdx, setActiveIdx] = useState(0);
+  useEffect(() => {
+    document
+      .querySelector('[data-testid="clew-palette-modal"] .clew-palette-row.active')
+      ?.scrollIntoView({ block: 'nearest' });
+  }, [activeIdx]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -146,7 +165,12 @@ export function CommandPaletteModal({
   }, [repoId, query]);
 
   return (
-    <div className="clew-modal-backdrop" role="dialog" aria-modal="true" data-testid="clew-palette-modal">
+    <div
+      className="clew-modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      data-testid="clew-palette-modal"
+    >
       <div className="clew-modal clew-modal-lg">
         <div className="clew-modal-header">
           <input
@@ -160,7 +184,7 @@ export function CommandPaletteModal({
             onKeyDown={(e) => {
               if (e.key === 'ArrowDown') {
                 e.preventDefault();
-                setActiveIdx((i) => Math.min(items.length - 1, i + 1));
+                setActiveIdx((i) => Math.min(Math.max(items.length - 1, 0), i + 1));
               } else if (e.key === 'ArrowUp') {
                 e.preventDefault();
                 setActiveIdx((i) => Math.max(0, i - 1));
@@ -188,7 +212,9 @@ export function CommandPaletteModal({
                   onClose();
                 }}
               >
-                <span className="clew-badge-subtle">{item.symbolKind ?? item.kind}</span>
+                <span className="clew-badge-subtle">
+                  {t('ui.kind.' + (item.symbolKind ?? item.kind))}
+                </span>
                 <span className="clew-mono">{item.label}</span>
                 <span className="clew-item-sub">{item.detail}</span>
               </button>
@@ -234,11 +260,21 @@ export function GlobalSearchModal({
   };
 
   return (
-    <div className="clew-modal-backdrop" role="dialog" aria-modal="true" data-testid="clew-search-modal">
+    <div
+      className="clew-modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      data-testid="clew-search-modal"
+    >
       <div className="clew-modal clew-modal-lg">
         <div className="clew-modal-header">
           <h2>{t('ui.searchModal.title')}</h2>
-          <button type="button" className="clew-text-btn" onClick={onClose} aria-label="Close">
+          <button
+            type="button"
+            className="clew-text-btn"
+            onClick={onClose}
+            aria-label={t('ui.help.close')}
+          >
             ×
           </button>
         </div>
@@ -264,11 +300,11 @@ export function GlobalSearchModal({
                 checked={caseSensitive}
                 onChange={(e) => setCaseSensitive(e.target.checked)}
               />
-              Aa
+              {t('ui.case')}
             </label>
             <label className="clew-check-label">
               <input type="checkbox" checked={regex} onChange={(e) => setRegex(e.target.checked)} />
-              .*
+              {t('ui.regex')}
             </label>
             <input
               type="text"
@@ -318,11 +354,21 @@ export function PeekModal({
   onSelect: (cand: DefinitionCandidate) => void;
 }) {
   return (
-    <div className="clew-modal-backdrop" role="dialog" aria-modal="true" data-testid="clew-peek-modal">
+    <div
+      className="clew-modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      data-testid="clew-peek-modal"
+    >
       <div className="clew-modal">
         <div className="clew-modal-header">
           <h2>{t('ui.peek.title')}</h2>
-          <button type="button" className="clew-text-btn" onClick={onClose} aria-label="Close">
+          <button
+            type="button"
+            className="clew-text-btn"
+            onClick={onClose}
+            aria-label={t('ui.help.close')}
+          >
             ×
           </button>
         </div>
@@ -377,11 +423,21 @@ export function DiagnosticsModal({
   };
 
   return (
-    <div className="clew-modal-backdrop" role="dialog" aria-modal="true" data-testid="clew-diagnostics-modal">
+    <div
+      className="clew-modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      data-testid="clew-diagnostics-modal"
+    >
       <div className="clew-modal clew-modal-lg">
         <div className="clew-modal-header">
           <h2>{t('ui.diagnosticsModal.title')}</h2>
-          <button type="button" className="clew-text-btn" onClick={onClose} aria-label="Close">
+          <button
+            type="button"
+            className="clew-text-btn"
+            onClick={onClose}
+            aria-label={t('ui.help.close')}
+          >
             ×
           </button>
         </div>
@@ -397,21 +453,26 @@ export function DiagnosticsModal({
               <div className="clew-kv-compact">
                 <span>{t('ui.diagnosticsModal.cacheSize')}</span>
                 <span className="clew-mono">
-                  {(diag.cacheBytes / 1024).toFixed(1)} KiB ({diag.cachedRepos} snapshots)
+                  {(diag.cacheBytes / 1024).toFixed(1)} KiB ({diag.cachedRepos} {t('ui.snapshots')})
                 </span>
               </div>
               <div className="clew-kv-compact">
                 <span>{t('ui.diagnosticsModal.counts')}</span>
                 <span className="clew-mono">
-                  {diag.reposCount} repos · {diag.annotationsCount} annotations · {diag.readingPathsCount} paths
+                  {diag.reposCount} {t('ui.repos')} · {diag.annotationsCount} {t('ui.notes')} ·{' '}
+                  {diag.readingPathsCount} {t('ui.paths')}
                 </span>
               </div>
               <div className="clew-kv-compact">
                 <span>{t('ui.diagnosticsModal.lastRun')}</span>
                 <span className="clew-mono">
-                  {diag.lastAnalysisDurationMs !== null ? `${diag.lastAnalysisDurationMs}ms` : '—'} ·{' '}
-                  {diag.lastFilesRead} files · ~{diag.lastEstimatedTokens} tok ·{' '}
-                  {diag.lastCacheHit === null ? '—' : diag.lastCacheHit ? 'cache hit' : 'fresh'}
+                  {diag.lastAnalysisDurationMs !== null ? `${diag.lastAnalysisDurationMs}ms` : '—'}{' '}
+                  · {diag.lastFilesRead} {t('ui.files')} · ~{diag.lastEstimatedTokens} tok ·{' '}
+                  {diag.lastCacheHit === null
+                    ? '—'
+                    : diag.lastCacheHit
+                      ? t('ui.cacheHit')
+                      : t('ui.fresh')}
                 </span>
               </div>
               <div style={{ marginTop: 10 }}>

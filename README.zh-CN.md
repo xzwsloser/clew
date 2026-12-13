@@ -1,10 +1,11 @@
 <div align="center">
-  <img src="assets/brand/clew-icon.svg" alt="Clew 标志" width="88" height="88" />
+  <img src="assets/brand/clew-icon-128.png" alt="Clew 标志" width="88" height="88" />
   <h1>Clew · 源码线索工作台</h1>
   <p><strong>循着线索，读懂复杂源码。</strong> · <em>Find your way through complex codebases.</em></p>
   <p>面向大型复杂代码仓库的只读交互式源码阅读与实现链路理解工作台，作为 <strong>DeepSeek Harness (<code>dsh</code>)</strong> 原生插件发布。</p>
   <p>
     <a href="README.md">English</a> ·
+    <a href="HELP.md">使用帮助</a> ·
     <a href="https://xzwsloser.github.io/clew/">产品主页</a> ·
     <a href="docs/ARCHITECTURE.md">架构文档</a> ·
     <a href="DESIGN.md">设计规范</a> ·
@@ -20,6 +21,12 @@
 
 ---
 
+## 第一次读陌生仓库
+
+导入后点 **开始导读**，从项目说明读到候选入口。追踪一个功能后，打开右侧 **导读**，逐步对照函数定义和实际调用位置。可以先自己猜测返回值，再把提示问题填进问答框。
+
+![第一次读陌生仓库](docs/screenshots/guide-calls-zh.png)
+
 ## 为什么选择 Clew
 
 面对跨模块、多语言的大型工程或开源代码库，传统阅读方式往往受限于脆弱的 LSP 环境配置与浅层的代码聊天问答。Clew 通过**确定性源码索引 + 零配置轻量导航 + 可验证实现链路图谱 + 持久化学习笔记**，帮开发者在完全零配置的前提下高效读懂复杂系统：
@@ -32,7 +39,17 @@
 
 ---
 
+## 用问题读源码
+
+在右下角选择模型，默认跟随 DSH。手动选择只影响当前 Clew 工作台的追踪和问答。宿主新增模型后点击刷新按钮重新获取列表。导入仓库后输入阅读目标。也可以单击行号，按住 Shift 选择多行，在右侧提问。点击关系列表中的调用跳到调用处，点击图节点跳到定义处。滚轮以指针为中心缩放，拖动空白处平移，点击重置视图重新适配。
+
+模型规划会使用有限的符号样本。分析可能将选区、相关源码、调用关系、近期提交摘要和最多三轮相关问答发给宿主配置的模型。请先确认代码允许发送。模型不可用时界面标出静态分析。引用标记表示行位置已核对，解释与推断调用仍需人工确认。详见[设计与验收](docs/AI-READING.md)。
+
 ## 真实运行界面截图
+
+### 文件树、调用图与真实 DeepSeek 追问（TypeScript 示例）
+
+![Clew 源码阅读与问答](docs/screenshots/reading-live-zh.png)
 
 ### 深色三栏核心工作台（`1440×900`，Rust `ripgrep`）
 ![Clew 深色工作台](docs/screenshots/workbench-dark-en.png)

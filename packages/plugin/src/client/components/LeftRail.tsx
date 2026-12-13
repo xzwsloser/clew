@@ -1,3 +1,4 @@
+import { FileExplorer } from './FileExplorer.js';
 import { useState } from 'react';
 import type {
   ExplorationStep,
@@ -15,7 +16,12 @@ interface LeftRailProps {
   overview: RepoOverview | null;
   activeFile: string | null;
   fileStatuses: Record<string, ReadingStatus>;
-  onOpenFile: (file: string, line?: number, action?: ExplorationStep['action'], symbolName?: string) => void;
+  onOpenFile: (
+    file: string,
+    line?: number,
+    action?: ExplorationStep['action'],
+    symbolName?: string,
+  ) => void;
   trail: ExplorationStep[];
   savedPaths: ReadingPathRecord[];
   onSavePath: (title: string) => void;
@@ -23,76 +29,6 @@ interface LeftRailProps {
   onDeletePath: (id: string) => void;
   onTraceFromTrail: () => void;
   onClearTrail: () => void;
-}
-
-function TreeRow({
-  node,
-  depth,
-  activeFile,
-  fileStatuses,
-  expanded,
-  onToggleDir,
-  onOpenFile,
-}: {
-  node: FileTreeNode;
-  depth: number;
-  activeFile: string | null;
-  fileStatuses: Record<string, ReadingStatus>;
-  expanded: Set<string>;
-  onToggleDir: (path: string) => void;
-  onOpenFile: (file: string) => void;
-}) {
-  if (node.kind === 'directory') {
-    const isOpen = depth === 0 || expanded.has(node.path);
-    return (
-      <div>
-        {depth > 0 && (
-          <button
-            type="button"
-            className="clew-tree-row"
-            style={{ paddingLeft: 8 + depth * 12 }}
-            onClick={() => onToggleDir(node.path)}
-          >
-            <span className="clew-tree-caret">{isOpen ? '▾' : '▸'}</span>
-            <span className="clew-tree-name">{node.name}</span>
-          </button>
-        )}
-        {isOpen &&
-          node.children?.map((child) => (
-            <TreeRow
-              key={child.path || child.name}
-              node={child}
-              depth={depth + 1}
-              activeFile={activeFile}
-              fileStatuses={fileStatuses}
-              expanded={expanded}
-              onToggleDir={onToggleDir}
-              onOpenFile={onOpenFile}
-            />
-          ))}
-      </div>
-    );
-  }
-
-  const status = fileStatuses[node.path];
-  return (
-    <button
-      type="button"
-      className={`clew-tree-row ${activeFile === node.path ? 'active' : ''}`}
-      style={{ paddingLeft: 8 + depth * 12 }}
-      onClick={() => onOpenFile(node.path)}
-      title={node.path}
-    >
-      <span className="clew-lang-dot" data-lang={node.language ?? 'text'} />
-      <span className="clew-tree-name">{node.name}</span>
-      {status && status !== 'unread' && (
-        <span className={`clew-tree-status status-${status}`} title={status} />
-      )}
-      {node.language && node.language !== 'text' && (
-        <span className="clew-tree-lang">{node.language}</span>
-      )}
-    </button>
-  );
 }
 
 export function LeftRail({
@@ -111,17 +47,7 @@ export function LeftRail({
   onClearTrail,
 }: LeftRailProps) {
   const [tab, setTab] = useState<LeftTab>('files');
-  const [expandedDirs, setExpandedDirs] = useState<Set<string>>(() => new Set(['src', 'packages', 'app']));
   const [pathTitle, setPathTitle] = useState('');
-
-  const toggleDir = (path: string) => {
-    setExpandedDirs((prev) => {
-      const next = new Set(prev);
-      if (next.has(path)) next.delete(path);
-      else next.add(path);
-      return next;
-    });
-  };
 
   return (
     <aside className="clew-left-rail" aria-label={t('ui.leftRailLabel')}>
@@ -139,24 +65,21 @@ export function LeftRail({
         ))}
       </div>
 
-      <div className="clew-rail-body">
-        {tab === 'files' && (
-          <div className="clew-tree-container" data-testid="clew-file-tree">
-            {!tree ? (
-              <p className="clew-empty-hint">{t('ui.emptyRepoHint')}</p>
-            ) : (
-              <TreeRow
-                node={tree}
-                depth={0}
-                activeFile={activeFile}
-                fileStatuses={fileStatuses}
-                expanded={expandedDirs}
-                onToggleDir={toggleDir}
-                onOpenFile={(file) => onOpenFile(file, 1, 'open')}
-              />
-            )}
-          </div>
-        )}
+      <div className={'clew-rail-body' + (tab === 'files' ? ' clew-rail-files' : '')}>
+        {tab === 'files' &&
+          (!tree ? (
+            <p className="clew-empty-hint">{t('ui.emptyRepoHint')}</p>
+          ) : (
+            <FileExplorer
+              key={overview?.repoId}
+              root={tree}
+              t={t}
+              name={overview?.name || tree.name}
+              activeFile={activeFile}
+              fileStatuses={fileStatuses}
+              onOpen={(file) => onOpenFile(file, 1, 'open')}
+            />
+          ))}
 
         {tab === 'overview' && (
           <div className="clew-overview-pane" data-testid="clew-overview-pane">
@@ -176,7 +99,7 @@ export function LeftRail({
                   </div>
                   {overview.git.headSha && (
                     <div className="clew-kv-compact">
-                      <span>Commit</span>
+                      <span>{t('ui.commit')}</span>
                       <span className="clew-mono">{overview.git.headSha.slice(0, 8)}</span>
                     </div>
                   )}
@@ -214,9 +137,7 @@ export function LeftRail({
                       className="clew-list-item-btn"
                       onClick={() => onOpenFile(ep.file, ep.line, 'open', ep.symbolName)}
                     >
-                      <div className="clew-mono clew-item-title">
-                        {ep.symbolName ?? ep.file}
-                      </div>
+                      <div className="clew-mono clew-item-title">{ep.symbolName ?? ep.file}</div>
                       <div className="clew-item-sub">
                         {ep.file}:{ep.line}
                       </div>
@@ -229,7 +150,13 @@ export function LeftRail({
                     <div className="clew-section-title">{t('ui.overview.recommendedPaths')}</div>
                     {overview.recommendedPaths.map((rp) => (
                       <div key={rp.title} className="clew-mini-card">
-                        <div className="clew-item-title">{rp.title}</div>
+                        <div className="clew-item-title">
+                          {rp.title === 'Entry Points & Core Bootstrap'
+                            ? t('ui.entry')
+                            : rp.title === 'Core Modules Tour'
+                              ? t('ui.tour')
+                              : rp.title}
+                        </div>
                         {rp.steps.map((st, idx) => (
                           <button
                             key={`${st.file}:${st.line}:${idx}`}
@@ -253,7 +180,9 @@ export function LeftRail({
           <div className="clew-trail-pane" data-testid="clew-trail-pane">
             <div className="clew-section">
               <div className="clew-section-header">
-                <span className="clew-section-title">{t('ui.trail.liveTitle')} ({trail.length})</span>
+                <span className="clew-section-title">
+                  {t('ui.trail.liveTitle')} ({trail.length})
+                </span>
                 {trail.length > 0 && (
                   <button type="button" className="clew-text-btn" onClick={onClearTrail}>
                     {t('ui.clear')}
@@ -277,7 +206,7 @@ export function LeftRail({
                           {i + 1}. {step.symbolName ?? step.file}
                         </div>
                         <div className="clew-item-sub">
-                          {step.file}:{step.line} · {step.action}
+                          {step.file}:{step.line} · {t('ui.action.' + step.action)}
                         </div>
                       </button>
                     ))}

@@ -1,7 +1,31 @@
 # PROGRESS.md — Session Recovery & Live Status
 
+## 2026-12-13 · M12 导读与调用图（基于 36d813e，发布目标 main）
+
+- 新增本地导读和术语表，按源码证据在定义与调用处之间跳转，保留并列调用的独立分支。提问草稿只填入输入框。参考 Archify 与 React Flow 调整分层、焦点、画布控制和全工作区视图。
+- 早期隔离测试遇到进程退出和切换仓库时输入被重置。改用独立用户服务并等待导入完成。宽度检查曾误用调整窗口前的读数，现以展开前的即时宽度作比较。
+- 浅色中文和深色英文实测通过，真实 Flash 分别分析账户示例和 Clew 引擎。证据、导读与展开截图见 docs/UI-REVIEW.md。typecheck、lint、35 项测试和构建通过。
+
+## 2026-12-13 · 源码区域提问（develop，基于 29029e4）
+
+- 主阅读器支持拖选任意连续文本，也保留行号与 Shift 连选。选区提问聚焦输入框，解释选区立即发送。问答历史保存范围，批注仍按行定位。宿主从已索引文件重建片段，越界拒绝。
+- 已验证 Chromium 单行局部与跨行反向拖选、行选、输入框焦点和高亮，真实 Flash 解释 readProfile(id)。跨行测试初版将点号偏移误写为 25，核对原始字符串后更正为 24。
+
+## 2026-12-13 · M11 双语工作台（develop，基于 61f8fd6）
+
+- 已接入 DSH 配置域保存语言，追踪与问答携带语言，缓存分离。双语帮助见 HELP.md。新图标采用 GPT Image 原创像素狐狸。设计依据见 DESIGN.md。
+- 隔离 DSH 测试时，启动日志有时只出现代理警告，未能读取访问地址。改用 Node 等待带端口的启动地址出现后再连接。真实 Flash 在中文模式对英文追踪和追问均返回中文。最终版重新验证浅色中文和深色英文的语言持久化、帮助、查找、视图与文件树。截图见 docs/UI-REVIEW.md。
+- typecheck、lint、29 项测试、build 通过。本机 127.0.0.1:18765 重启后已在浏览器验证中文帮助。历史回答、源码和宿主界面不参与翻译。
+
+## 2026-12-13 · M10 AI reading (develop, base 95d647b)
+
+- 继承已有检索、验证、分页、Git 刷新等工作区改动，见 docs/AI-READING.md。基线沙箱外 19/20，旧索引文件检测失败，现已修复。
+- 隔离 DSH 0.2.1-rc.5 暴露模型未绑定问题，已接入 agentDefaultModel。真实接口的三次诊断分别为默认环境、去掉代理、仅观察请求状态。模型列表成功，消息均报 TRANSPORT，第三次仅观察到 GET 200，未观察到消息 POST。停止对外重试，保留可导航静态结果。
+- 核对 dsh-llm UserMessage 和临时 session 日志，发现 Clew followup 缺少 role 和 id，宿主附加消息则有这两个字段。修正生产消息契约并单独做离线回归。后续真实 Flash 端到端验收通过，详见下条。
+- models/list 读取宿主模型，选择仅当前工作台有效。隔离 DSH 真实 Flash 已完成示例仓库目标追踪与跨文件追问。修复同源并列调用被模型串为路径时丢弃有效回答的问题。已验证目录筛选、键盘定位、亮暗主题与三个窗口尺寸。
+
 - **Current Version**: `0.1.0`
-- **Active Milestone**: `M9 Complete — Release v0.1.0 Ready`
+- **Active Milestone**: M10 — AI reading in progress
 - **Active Branch**: `main` / `develop`
 - **Last Stable Commit**: `Clew v0.1.0 P0 + P1 release`
 
@@ -24,15 +48,16 @@
 - **M9**: Passed clean-environment `dsh plugin add` / `list` / `dsh web` / `remove` lifecycle test; authored bilingual `README.md` & `README.zh-CN.md` (with real screenshots), `CHANGELOG.md`, `CONTRIBUTING.md`, `docs/release/DSH-PLUGIN-SUBMISSION.md`; synced `DESIGN.md` & `docs/ARCHITECTURE.md`; built and visually verified GitHub Pages static homepage (`website/` + `.github/workflows/pages.yml`) at desktop (`1440×900`) and mobile (`390×844`) across Dark/Light & EN/ZH (`0` console/HTTP errors, `0` horizontal overflow).
 
 ## In Progress
-- None (`v0.1.0` shipped).
+- M10 — see the dated entry above.
 
 ## Latest Test Results
+- M10 (2026-12-13) · typecheck, lint, 28 tests and build passed. Isolated DSH with intercepted provider SSE serialized three user-role POST requests after the role/id fix. See docs/UI-REVIEW.md.
 - `pnpm run build && pnpm run typecheck && pnpm run lint && pnpm run test`: 8 test files, 14 tests passing (`@clew/shared`, `@clew/engine`, `@clew/dsh-plugin`).
 - Real OSS E2E Validation (`ripgrep`, `gin`, `llama.cpp`): 100% warm cache hit reuse, 0 console/HTTP errors.
 - Round 2 Workbench & Website Browser Verifications: 0 console errors, 0 HTTP 4xx/5xx responses.
 
 ## Blockers & Technical Debt
-- None.
+- Live Flash verified on a small TypeScript fixture. Larger repositories and other providers still need evaluation.
 
 ## Next Actions
 1. Maintain `v0.1.0` on `main` and iterate P2 features (optional local LSP augmentation, multi-repo linking) on `develop`.

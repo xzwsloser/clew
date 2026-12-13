@@ -12,3 +12,20 @@
 | **M7** | Real Multi-Language E2E Validation | E2E validation across >=2 real OSS repos (Python/C++ + Go/Rust/C), pinned SHAs, bug fixes, `docs/validation/` | `done` |
 | **M8** | Polish, Visual Review & High-Value P1 | Two-round Impeccable + browser review (`docs/UI-REVIEW.md`), accessibility/perf/security audits, selected P1 features | `done` |
 | **M9** | Release & GitHub Pages Homepage | Full test suite, clean install/uninstall test, bilingual `README`, `CHANGELOG.md`, `docs/release/`, `website/` + Pages workflow | `done` |
+
+## M10 · AI 源码阅读（进行中）
+
+[评审、模块设计与验收](docs/AI-READING.md)。先合并目标追踪和问答证据，再验证图、源码与批注联动。
+
+已完成模型目录、当前工作台选模、资源管理器和对话框改造。真实 Flash 小仓库回归通过。下一步评估大型仓库入口召回。
+
+## M11 · 双语工作台与帮助（已完成）
+
+- 中英文切换、模型回答语言、按语言隔离追踪缓存、双语帮助与 F1 快捷键。
+- 简化欢迎页、工具栏和源码选区操作。上线像素风阅读狐狸图标。验收截图见 docs/UI-REVIEW.md。
+
+## M12 · 新手导读和调用图（已完成）
+
+- 仓库导读、候选入口、调用逐步阅读、术语表、可编辑问答草稿。
+- 全图、上下游和主链三种视角，搜索保留相邻节点，图可占满工作区并跳回源码。
+- 中英文帮助、真实浏览器截图和回归测试见 HELP.md、docs/UI-REVIEW.md。

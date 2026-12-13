@@ -1,4 +1,5 @@
 import type { SymbolRecord, TraceEdge, TraceNode } from '@clew/shared';
+import { verifyTraceEvidence } from './evidence-verifier.js';
 import { detectLanguage } from './language-detector.js';
 import { goToDefinition } from './navigation.js';
 import type { RepositoryIndex } from './symbol-index.js';
@@ -21,11 +22,20 @@ function moduleGroupOf(filePath: string): string {
   return parts.length <= 1 ? '(root)' : parts.slice(0, Math.min(2, parts.length - 1)).join('/');
 }
 
+const RETRIEVAL_TERMS: Record<string, string[]> = {
+  '点击': ['onclick', 'onselect'], '图谱': ['graph'], '节点': ['node'],
+  '阅读器': ['reader'], '定位': ['scrollto', 'openfileat'], '缓存': ['cache'],
+  '索引': ['index'], '搜索': ['search'], '请求': ['request'], '分词': ['tokeniz'],
+};
+
 function tokenizeQuery(goal: string): string[] {
-  return goal
-    .toLowerCase()
-    .split(/[^a-z0-9_]+/)
-    .filter((tok) => tok.length >= 2);
+  const words = goal.toLowerCase().match(/[a-z0-9_]+|[\p{Script=Han}]+/gu) ?? [];
+  const stopWords = new Set(['how', 'does', 'the', 'what', 'is', 'in', 'to', 'of', 'and', 'where', 'are', 'do', 'this']);
+  const tokens = new Set(words.filter(word => word.length >= 2 && !stopWords.has(word)));
+  for (const [concept, aliases] of Object.entries(RETRIEVAL_TERMS)) {
+    if (goal.includes(concept)) aliases.forEach(alias => tokens.add(alias));
+  }
+  return [...tokens];
 }
 
 function scoreSymbolForGoal(sym: SymbolRecord, tokens: string[]): number {
@@ -85,13 +95,6 @@ export function retrieveSubgraph(
     seeds = scored.slice(0, 4).map((x) => x.sym);
   }
 
-  if (seeds.length === 0) {
-    // Fallback to exported top-level symbols
-    seeds = Array.from(index.symbolsById.values())
-      .filter((s) => s.exported)
-      .slice(0, 3);
-  }
-
   const nodeMap = new Map<string, TraceNode>();
   const edgeMap = new Map<string, TraceEdge>();
   const queue: Array<{ sym: SymbolRecord; depth: number }> = [];
@@ -116,8 +119,10 @@ export function retrieveSubgraph(
         line: call.line,
         symbolName: call.calleeName,
       });
-      const target = def.candidates[0]?.symbol;
-      if (!target || target.id === sym.id) continue;
+      const candidates = def.mode === 'jump' ? def.candidates.slice(0, 1) : def.candidates;
+      for (const { symbol: target } of candidates) {
+      if (nodeMap.size >= maxNodes) break;
+      if (target.id === sym.id) continue;
 
       if (!nodeMap.has(target.id)) {
         const role: TraceNode['role'] =
@@ -142,6 +147,7 @@ export function retrieveSubgraph(
           evidenceSnippet: call.snippet,
           label: call.calleeName,
         });
+      }
       }
     }
 
@@ -175,8 +181,7 @@ export function retrieveSubgraph(
   }
 
   return {
-    nodes: Array.from(nodeMap.values()),
-    edges: Array.from(edgeMap.values()),
+    ...verifyTraceEvidence(index, [...nodeMap.values()], [...edgeMap.values()]),
     seedSymbols: seeds,
   };
 }

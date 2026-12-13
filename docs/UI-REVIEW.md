@@ -47,5 +47,44 @@
 ### Security & Strict Read-Only Compliance
 - **Zero Target Repo Execution**: Confirmed by code inspection (`core.hooksPath=/dev/null` on `git clone`, `execFile` without shell interpolation on `git`/`rg`, zero `eval`/script execution).
 - **Path Traversal & Symlink Escape Defense**: Guarded in `packages/shared/src/path-safety.ts` (`resolveSafeRepoPath`, `realpath` containment check) and `packages/engine/src/git-meta.ts` (`readLineGitContext` unit-tested with `../../etc/passwd` returning `[]`).
-- **XSS & Prompt Injection Isolation**: Code highlighting (`tokenizeCodeLine`) and Markdown (`SimpleMarkdown`) render strictly via React text/JSX nodes without `dangerouslySetInnerHTML`; repository code sent to DSH agents is wrapped in `<untrusted_source>` delimiters and re-verified against AST evidence (`verifyTraceEvidence`).
+- **XSS & Prompt Injection Isolation**: Code highlighting (`tokenizeCodeLine`) and Markdown (`SimpleMarkdown`) render strictly via React text/JSX nodes without `dangerouslySetInnerHTML`; M10 sends source as untrusted JSON data, verifies cited locations against excerpts and limits model-selected paths to indexed edges.
 - **Live Browser Audit**: `0` console errors, `0` uncaught exceptions, `0` HTTP `4xx`/`5xx` failures across `50` audited post-navigation requests in Round 2.
+
+## 2026-12-13 · M10 workbench review
+
+Chromium + isolated DSH web 0.2.1-rc.5, local TypeScript fixture. Tested 1280×800, 1440×900 and 1920×1080. Wheel zoom changed from 104% to 146%, a 60 px × 23 px drag moved the SVG by the same distance. Reset fitted the canvas. Call-site links opened line 4, the note pin focused its thread, and Ctrl+P followed by scrolling loaded line 1213. The symbol toolbar now prefers getAccount over export.
+
+[Static fallback, Chinese](screenshots/reading-graph-zh.png) · [Annotation focus](screenshots/reading-note-zh.png)
+
+The host reported a transport failure in this run. These screenshots document recovery and navigation. The model workflow uses structured JSON data and a scoped empty inherited tool allowlist. Citation checks establish location only.
+
+[Dark English DSH, offline protocol fixture](screenshots/reading-fixture-dark-en.png) shows a simulated provider response. After correcting the user message envelope, DSH serialized three user-role requests for planning, analysis and follow-up. The test intercepted fetch in an isolated process and returned synthetic SSE. This verifies message transport within the host and client rendering. It does not measure live model accuracy.
+
+### Model picker, explorer and dialogs
+
+[Live Flash follow-up](screenshots/reading-live-zh.png) · [Dark palette](screenshots/explorer-palette-en.png) · [Import dialog](screenshots/import-dialog-zh.png)
+
+Tested with a small nested TypeScript project in an isolated DSH profile. A file filter revealed the two parent folders of storage.ts. ArrowDown, End and Enter opened it. Ctrl+P found files and symbols. Escape returned to the reader. The light Chinese and dark English workbenches both listed Flash and Pro. Flash answered a reading goal and a follow-up across two source files. Checked layouts at 1280×800, 1440×900 and 1920×1080. The final pass shortened unique model labels and fixed identifier selection on import lines.
+
+## M11 · Bilingual workbench
+
+Chromium and DSH web, with a small isolated TypeScript account service. The [Chinese trace and follow-up](screenshots/bilingual-trace-zh.png) use real DeepSeek Flash responses to English questions. Verified locale persistence across page reloads, F1 and Escape, explorer filtering, keyboard navigation, Find, hiding and restoring the assistant, and model selection. A second pass covered the final welcome screen and narrower toolbar layout.
+
+- [Chinese help](screenshots/bilingual-help-zh.png)
+- [Chinese View menu at 1120 × 780](screenshots/bilingual-view-zh.png)
+- [English source reader in dark mode](screenshots/bilingual-reader-en.png)
+
+### Source selection
+
+[Chromium selection and composer](screenshots/source-selection-zh.png) shows the expression `readProfile(id)` on line 4. Verified reverse multi-line dragging, gutter selection, Shift-click extension, exact inline offsets [18, 33), focus transfer and retained highlighting. DeepSeek Flash answered the English question in Chinese with the expression's return value and subsequent use.
+
+## M12 · Guided reading and trace views
+
+Chromium with an isolated DSH profile and DeepSeek Flash. Tested light Chinese on a small TypeScript account service and dark English on Clew's own engine source at 36d813e. Reviewed 1280 × 800, 1440 × 900 and 1920 × 1080. The screenshots below are browser captures.
+
+- [Repository tour and glossary](screenshots/guide-start-zh.png) — advanced from README to a candidate entry. Generating a suggested question populated the composer with zero analysis requests.
+- [Call tour](screenshots/guide-calls-zh.png) — followed five stops across two files. The separate formatAccount branch stayed outside the numbered route.
+- [Model-selected path](screenshots/guide-path-en.png) — jumped to the goToDefinition call in graph.ts and followed its definition in navigation.ts.
+- [Expanded graph](screenshots/graph-expanded-en.png) — the Clew canvas grew from 642 to 1160 px after viewport resizing. Escape restored its width. Also checked filter no-results recovery, neighborhood view and keyboard activation of a source link in both locales.
+
+Static evidence verifies call sites only. Entry names are suggestions and a tour intentionally covers one branch. Long labels use ellipsis in the diagram, with the full name in the node tooltip.
