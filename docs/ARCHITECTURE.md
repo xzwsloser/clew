@@ -143,3 +143,7 @@ See [AI reading design](AI-READING.md) for retrieval planning, evidence validati
 The web client uses the host locale until a user selects English or simplified Chinese. The plugin stores the validated preference in the active DSH profile through `language/get` and `language/set` in the global storage domain. A failed save leaves a session override and a visible warning. DSH shell labels remain host-controlled.
 
 Each `trace/run` and `qa/ask` takes an optional `language` validated by the shared schema. The request snapshots the display language. Trace cache keys include it. Selection questions bypass the cache. Retrieval still preserves exact identifiers. The evidence prompt requests localized claim text while retaining paths, JSON keys and citation coordinates. Older callers omitting the field follow the question language for model output. Static fallback summaries use the explicit locale. Stored notes and previous answers keep their original text.
+
+### Precise source selections
+
+The main reader normalizes a browser Range into one-based lines and optional zero-based UTF-16 columns with an exclusive end. Token wrappers, gutter labels and pins do not contribute to column offsets. The host validates the coordinates, reads the indexed source, checks both boundary lines and derives the exact numbered excerpt. The selected text gets priority over surrounding whole lines in the existing context budget. Model outputs still require line-based citation verification. Without columns, the existing whole-line behavior applies. Annotations stay line-based.

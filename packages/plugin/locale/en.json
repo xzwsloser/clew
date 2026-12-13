@@ -105,7 +105,8 @@
       "definitionHint": "Open the symbol definition",
       "symbolHint": "Enter the symbol to look up",
       "noDefinition": "Definition not found for",
-      "noPreview": "Preview unavailable for"
+      "noPreview": "Preview unavailable for",
+      "askCustom": "Ask about selection"
     },
     "right": {
       "qa": "Ask AI",
@@ -138,7 +139,7 @@
         "invalid_evidence": "Invalid source citations",
         "no_match": "No matching entry point"
       },
-      "intro": "Select a line and ask below. Shift-click another line to extend the selection.",
+      "intro": "Drag across code for a precise selection, or click a line number and Shift-click another to select lines. Choose Ask about selection to write a question.",
       "privacy": "DSH may share relevant snippets with the selected model."
     },
     "annotations": {
@@ -271,7 +272,7 @@
       "trace": "Follow a request",
       "traceBody": "Ask “Where is the token checked after login?” at the top and choose Trace calls. Click a node for its definition or an edge for evidence. Scroll to zoom and drag the background to pan. Change layouts under View.",
       "selection": "Ask about code",
-      "selectionBody": "Click a line number and choose Explain, or ask a follow-up on the right. The model picker applies to both tracing and questions. Static results are labeled when the model is unavailable.",
+      "selectionBody": "Drag across code for a precise selection, or click a line number and Shift-click another to select lines. Choose Ask about selection to write a question. Explain sends immediately. The model picker applies to tracing and questions.",
       "notes": "Take notes and navigate",
       "notesBody": "Select a line and choose Add note. Go to definition uses the symbol field. More actions offers previews, references and trail entries.",
       "language": "Change language",

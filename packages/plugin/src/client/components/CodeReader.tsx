@@ -1,3 +1,4 @@
+import { selectedSource, selectionLabel, type SourceSelection } from '../source-selection.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import type {
@@ -39,9 +40,10 @@ interface CodeReaderProps {
   onCloseTab: (file: string) => void;
   onBack: () => void;
   onForward: () => void;
-  onSelectLineRange: (start: number, end: number) => void;
-  selectedRange: { start: number; end: number } | null;
-  onAskAi: (start: number, end: number) => void;
+  onSelectLineRange: (selection: SourceSelection) => void;
+  selectedRange: SourceSelection | null;
+  onAskAi: () => void;
+  onAskCustom: () => void;
   onAnnotate: (start: number, end: number) => void;
   onGotoDefinition: (line: number, symbolName: string) => void;
   onPeekSymbol: (line: number, symbolName: string) => void;
@@ -74,6 +76,7 @@ export function CodeReader({
   onSelectLineRange,
   selectedRange,
   onAskAi,
+  onAskCustom,
   onAnnotate,
   onGotoDefinition,
   onPeekSymbol,
@@ -141,6 +144,34 @@ export function CodeReader({
     return map;
   }, [annotations, activeTab]);
 
+  useEffect(() => {
+    const root = scrollParentRef.current;
+    if (!root || !selectedRange?.columns || !globalThis.CSS?.highlights) return;
+    const { columns, start, end } = selectedRange;
+    const highlight = new Highlight();
+    for (const line of root.querySelectorAll<HTMLElement>('[data-source-line]')) {
+      const number = Number(line.dataset.sourceLine);
+      if (number < start || number > end) continue;
+      let offset = 0;
+      for (const token of line.children) {
+        const text = token.firstChild;
+        if (!(text instanceof Text)) continue;
+        const from = number === start ? Math.max(0, columns.start - offset) : 0;
+        const to = number === end ? Math.min(text.length, columns.end - offset) : text.length;
+        if (to > from) {
+          const range = document.createRange();
+          range.setStart(text, from);
+          range.setEnd(text, to);
+          highlight.add(range);
+        }
+        offset += text.length;
+      }
+    }
+    CSS.highlights.set('clew-source', highlight);
+    return () => {
+      CSS.highlights.delete('clew-source');
+    };
+  }, [selectedRange, first, last, activeTab]);
   if (!activeTab) {
     return (
       <div className="clew-reader-empty" data-testid="clew-reader-empty">
@@ -266,10 +297,7 @@ export function CodeReader({
       {/* Floating Selection Toolbar */}
       {selectedRange && (
         <div className="clew-selection-toolbar" data-testid="clew-selection-toolbar">
-          <span className="clew-mono">
-            L{selectedRange.start}
-            {selectedRange.end > selectedRange.start ? `–L${selectedRange.end}` : ''}
-          </span>
+          <span className="clew-mono">{selectionLabel(selectedRange)}</span>
           <input
             type="text"
             className="clew-input-xs"
@@ -281,8 +309,16 @@ export function CodeReader({
           />
           <button
             type="button"
+            className="clew-btn-xs"
+            data-testid="clew-ask-custom"
+            onClick={onAskCustom}
+          >
+            {t('ui.reader.askCustom')}
+          </button>
+          <button
+            type="button"
             className="clew-btn-xs clew-btn-accent"
-            onClick={() => onAskAi(selectedRange.start, selectedRange.end)}
+            onClick={onAskAi}
             title={t('ui.qa.explain')}
             data-testid="clew-ask-ai-selection"
           >
@@ -382,7 +418,18 @@ export function CodeReader({
 
       {/* Virtualized Code Lines (with optional Side-by-Side Split Compare) */}
       <div className={compareTab ? 'clew-split-code-grid' : 'clew-single-code-grid'}>
-        <div ref={scrollParentRef} className="clew-code-scroll">
+        <div
+          ref={scrollParentRef}
+          className="clew-code-scroll"
+          onMouseUp={(e) => {
+            if (e.button !== 0 || e.shiftKey) return;
+            const selection = selectedSource(e.currentTarget);
+            if (!selection) return;
+            const text = window.getSelection()?.toString().trim() ?? '';
+            setSymbolPick(/^[A-Za-z_][A-Za-z0-9_]*$/.test(text) ? text : '');
+            onSelectLineRange(selection);
+          }}
+        >
           <div
             style={{
               height: `${rowVirtualizer.getTotalSize()}px`,
@@ -418,16 +465,20 @@ export function CodeReader({
                     transform: `translateY(${vRow.start}px)`,
                   }}
                   onClick={(e) => {
+                    if (
+                      !e.shiftKey &&
+                      (e.target as Element).closest('[data-source-line]') &&
+                      selectedSource(scrollParentRef.current!)
+                    )
+                      return;
+                    window.getSelection()?.removeAllRanges();
+                    setSymbolPick('');
                     if (e.shiftKey && selectedRange) {
                       const start = Math.min(selectedRange.start, line.number);
                       const end = Math.max(selectedRange.start, line.number);
-                      onSelectLineRange(start, end);
+                      onSelectLineRange({ start, end });
                     } else {
-                      onSelectLineRange(line.number, line.number);
-                    }
-                    const sel = window.getSelection()?.toString().trim();
-                    if (sel && /^[A-Za-z_][A-Za-z0-9_]*$/.test(sel)) {
-                      setSymbolPick(sel);
+                      onSelectLineRange({ start: line.number, end: line.number });
                     }
                   }}
                   onDoubleClick={() => {
@@ -458,7 +509,7 @@ export function CodeReader({
                     )}
                   </span>
                   <span className="clew-line-num">{line.number}</span>
-                  <span className="clew-line-code">
+                  <span className="clew-line-code" data-source-line={line.number}>
                     {tokens.map((tok, idx) => (
                       <span key={idx} className={`clew-tok-${tok.kind}`}>
                         {tok.text}

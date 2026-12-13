@@ -5,7 +5,7 @@
 ## 第一次读一个仓库
 
 1. 点 **导入仓库**，填写 DSH 所在机器上的绝对路径或 Git 地址。索引后在左侧筛选文件，或从 **概览** 找入口。
-2. 想了解一个流程，在顶部输入“登录请求在哪里校验令牌？”，点 **追踪调用**。想读一段实现，点源码行号，按住 Shift 再点末行，点 **解释选区**，也可以在右侧问“校验失败后哪一层处理错误？”。
+2. 想了解一个流程，在顶部输入“登录请求在哪里校验令牌？”，点 **追踪调用**。想读一段实现，点行号选整行，按住 Shift 再点末行可连续选行。也可以在主阅读器里拖选表达式或跨行的代码片段。点 **选区提问** 在右侧输入问题，或点 **解释选区** 直接发送。选区标签显示起止行列，结束位置不包含在内。批注仍按整行保存。
 3. 点图中节点打开定义，点连线或回答中的文件行号核对证据。滚轮缩放，拖动空白区域平移，**重置视图** 让全图重新居中。**视图** 可切换分屏、单独查看源码或调用图、隐藏两侧面板。
 4. 符号框可指定要查找的名字。**转到定义** 会打开源码，**更多操作** 可预览定义、查找引用或加入轨迹。**写批注** 保存到 Clew，源码不会变化。
 
@@ -31,7 +31,7 @@ Clew 不执行导入仓库的脚本。追踪、解释和问答可能将代码片
 Open **Clew** in the DeepSeek Harness web sidebar. Choose **English** or **中文** at the top right. Clew initially follows the host locale and remembers your choice in the current DSH profile. New questions and traces request the chosen language, regardless of the question language. Source, names, notes and previous answers stay unchanged.
 
 1. **Import Repo** accepts an absolute directory on the DSH machine or a Git URL. Once indexed, use the explorer, Overview or Find.
-2. Ask “Where is the login token checked?” at the top and choose **Trace calls**. For a narrower question, click a line number, Shift-click the last line and choose **Explain**. Ask follow-ups on the right. The model picker applies to both actions.
+2. Ask “Where is the login token checked?” at the top and choose **Trace calls**. Click a line number and Shift-click the last line for whole lines, or drag over an expression or across lines in the main reader. The end column is exclusive. **Ask about selection** focuses the composer. **Explain** sends immediately. Notes still attach to lines. Ask follow-ups on the right. The model picker applies to both actions.
 3. Click a node for its definition or a link for evidence. Follow file and line citations to verify claims. Scroll to zoom, drag empty space to pan and reset to fit. **View** controls the layout.
 4. Use the symbol field with **Go to definition**. **More actions** offers previews, references and trail entries. **Add note** saves to Clew without modifying source. See the shortcut table above or press F1.
 

@@ -53,6 +53,9 @@ export const toolbarStyles = `
 .clew-help dl { margin: 0; }
 .clew-help dl div, .clew-help-footer { display: flex; align-items: center; justify-content: space-between; padding: 4px 0; }
 .clew-help-footer { padding: 10px 16px; border-top: 1px solid var(--clew-border-subtle); }
+.clew-code-scroll .clew-line-code { cursor:text; user-select:text; }
+.clew-gutter-dot { user-select:none; }
+.clew-line-code::highlight(clew-source) { background-color:rgba(32,170,185,.35); }
 .clew-selection-toolbar { flex-wrap: wrap; }
 @container (max-width: 930px) {
   .clew-topbar .clew-goal-form { order: 3; flex-basis: 100%; }

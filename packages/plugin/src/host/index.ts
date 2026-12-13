@@ -14,6 +14,7 @@ import {
   FileStatusRecordSchema,
   ModelRouteSchema,
   UiLanguageSchema,
+  SelectionColumnsSchema,
   HealthCheckRequestSchema,
   HealthCheckResponseSchema,
   ReadingPathRecordSchema,
@@ -343,6 +344,7 @@ export async function apply(ctx: DshHostContext): Promise<void> {
             modelRoute: ModelRouteSchema.optional(),
             repoId: z.string().min(1),
             question: z.string().trim().min(1).max(4000),
+            columns: SelectionColumnsSchema.optional(),
             history: z.array(z.string().max(1200)).max(3).optional(),
             file: z.string().min(1),
             startLine: z.number().int().positive(),
@@ -350,6 +352,7 @@ export async function apply(ctx: DshHostContext): Promise<void> {
             goal: z.string().optional(),
           })
           .refine((v) => v.endLine >= v.startLine && v.endLine - v.startLine < 1000)
+          .refine((v) => !v.columns || v.endLine !== v.startLine || v.columns.end > v.columns.start)
           .parse(payload);
         return rpcOk(await traces.askContextualQuestion(parsed));
       }

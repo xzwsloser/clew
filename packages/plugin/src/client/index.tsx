@@ -1,3 +1,4 @@
+import { selectionLabel, type SourceSelection } from './source-selection.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   AnnotationRecord,
@@ -63,6 +64,7 @@ interface HistoryEntry {
 const dictionaries = { zh: flattenDict(zh), en: flattenDict(en) };
 
 function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
+  const composerRef = useRef<HTMLTextAreaElement>(null);
   const [preferred, setPreferred] = useState<UiLanguage | null>(null);
   const language: UiLanguage =
     preferred ?? (ctx.locale.getSnapshot().active.toLowerCase().startsWith('zh') ? 'zh' : 'en');
@@ -99,7 +101,7 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
   const [tabs, setTabs] = useState<OpenTabState[]>([]);
   const [activeFile, setActiveFile] = useState<string | null>(null);
   const [focusedLine, setFocusedLine] = useState<number | null>(null);
-  const [selectedRange, setSelectedRange] = useState<{ start: number; end: number } | null>(null);
+  const [selectedRange, setSelectedRange] = useState<SourceSelection | null>(null);
 
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   const [historyIndex, setHistoryIndex] = useState<number>(-1);
@@ -296,6 +298,7 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
       action: ExplorationStep['action'] = 'open',
       symbolName?: string,
       pushHistory = true,
+      restoreRange?: SourceSelection,
     ) => {
       if (!activeRepoId) return;
       const sequence = ++navigation.current;
@@ -303,7 +306,7 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
 
       setActiveFile(file);
       setFocusedLine(line);
-      setSelectedRange({ start: line, end: line });
+      setSelectedRange(restoreRange ?? { start: line, end: line });
 
       if (pushHistory) {
         setHistory((prev) => [...prev.slice(0, historyIndex + 1), { file, line }]);
@@ -529,7 +532,7 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
   );
 
   const handleAskQuestion = useCallback(
-    async (question: string, rangeOverride?: { start: number; end: number }) => {
+    async (question: string) => {
       if (!activeRepoId) {
         setShowImportModal(true);
         return;
@@ -539,8 +542,7 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
         await runTrace(question);
         return;
       }
-      const range = rangeOverride ??
-        selectedRange ?? { start: focusedLine ?? 1, end: focusedLine ?? 1 };
+      const range = selectedRange ?? { start: focusedLine ?? 1, end: focusedLine ?? 1 };
       const request = ++analysisRequest.current;
       setErrorBanner(null);
       setTraceLoading(false);
@@ -555,6 +557,7 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
         file: activeFile,
         startLine: range.start,
         endLine: range.end,
+        columns: range.columns,
         goal: trace?.goal,
         history: qaHistory
           .filter((q) => q.trace.goal === trace?.goal)
@@ -578,8 +581,7 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
           trace: next,
           question,
           file: activeFile,
-          startLine: range.start,
-          endLine: range.end,
+          range,
         },
       ]);
     },
@@ -806,6 +808,8 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
                     const remaining = prev.filter((tb) => tb.file !== file);
                     if (activeFile === file) {
                       setActiveFile(remaining[0]?.file ?? null);
+                      setSelectedRange(null);
+                      setFocusedLine(null);
                     }
                     if (splitCompareFile === file) {
                       setSplitCompareFile(null);
@@ -815,13 +819,16 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
                 }}
                 onBack={goBack}
                 onForward={goForward}
-                onSelectLineRange={(start, end) => {
-                  setFocusedLine(start);
-                  setSelectedRange({ start, end });
+                onSelectLineRange={(range) => {
+                  setFocusedLine(range.columns ? null : range.start);
+                  setSelectedRange(range);
                 }}
                 selectedRange={selectedRange}
-                onAskAi={(start, end) => {
-                  void handleAskQuestion(t('ui.qa.explain'), { start, end });
+                onAskAi={() => void handleAskQuestion(t('ui.qa.explain'))}
+                onAskCustom={() => {
+                  setRightOpen(true);
+                  setRightTab('qa');
+                  requestAnimationFrame(() => composerRef.current?.focus());
                 }}
                 onAnnotate={(start, end) => {
                   if (!activeFile) return;
@@ -864,23 +871,27 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
             />
             <div style={{ width: rightWidth, height: '100%', flexShrink: 0 }}>
               <RightDrawer
+                composerRef={composerRef}
                 modelRoute={modelRoute}
                 onModelChange={setModelRoute}
                 key={activeRepoId}
                 context={
                   activeFile
-                    ? activeFile +
-                      ':' +
-                      (selectedRange?.start ?? 1) +
-                      '–' +
-                      (selectedRange?.end ?? 1)
+                    ? activeFile + ':' + selectionLabel(selectedRange ?? { start: 1, end: 1 })
                     : t('ui.qa.repository')
                 }
                 onRestore={(item) => {
                   setTrace(item.trace);
                   setSelectedNode(item.trace.nodes[0] ?? null);
                   setViewMode('split');
-                  void openFileAt(item.file, item.startLine, 'citation');
+                  void openFileAt(
+                    item.file,
+                    item.range.start,
+                    'citation',
+                    undefined,
+                    true,
+                    item.range,
+                  );
                 }}
                 t={t}
                 activeTab={rightTab}

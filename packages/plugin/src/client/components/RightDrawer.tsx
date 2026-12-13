@@ -1,3 +1,4 @@
+import { selectionLabel, type SourceSelection } from '../source-selection.js';
 import { ModelPicker } from './ModelPicker.js';
 import { CallPath } from './CallPath.js';
 import { useState } from 'react';
@@ -18,11 +19,11 @@ export interface QaExchange {
   question: string;
   trace: TraceGraph;
   file: string;
-  startLine: number;
-  endLine: number;
+  range: SourceSelection;
 }
 
 interface RightDrawerProps {
+  composerRef: React.Ref<HTMLTextAreaElement>;
   t: (key: string) => string;
   activeTab: RightTab;
   modelRoute?: ModelRoute;
@@ -52,6 +53,7 @@ interface RightDrawerProps {
 }
 
 export function RightDrawer({
+  composerRef,
   t,
   activeTab,
   context,
@@ -191,7 +193,7 @@ export function RightDrawer({
                       onClick={() => onRestore(item)}
                     >
                       <div className="clew-item-sub">
-                        {item.file}:{item.startLine}–{item.endLine}
+                        {item.file}:{selectionLabel(item.range)}
                       </div>
                       {item.question}
                     </button>
@@ -213,6 +215,7 @@ export function RightDrawer({
                 {context}
               </div>
               <textarea
+                ref={composerRef}
                 maxLength={4000}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && !e.nativeEvent.isComposing) {

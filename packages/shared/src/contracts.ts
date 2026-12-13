@@ -499,3 +499,12 @@ export const LineCommitInfoSchema = z.object({
   subject: z.string(),
 });
 export type LineCommitInfo = z.infer<typeof LineCommitInfoSchema>;
+
+// UTF-16 offsets relative to the first and last lines, end exclusive.
+export const SelectionColumnsSchema = z
+  .object({
+    start: z.number().int().nonnegative(),
+    end: z.number().int().nonnegative(),
+  })
+  .strict();
+export type SelectionColumns = z.infer<typeof SelectionColumnsSchema>;

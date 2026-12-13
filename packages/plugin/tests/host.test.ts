@@ -458,6 +458,7 @@ it('plans a semantic trace without lexical hits and grounds selection answers ac
       file: 'a.ts',
       startLine: 2,
       endLine: 2,
+      columns: { start: 42, end: 50 },
       question: 'Where does the result come from?',
       language: 'zh',
     });
@@ -467,6 +468,23 @@ it('plans a semantic trace without lexical hits and grounds selection answers ac
     expect(qa.value.trace.pathEdgeIds).toEqual([qa.value.trace.edges[0]!.id]);
     expect(qa.value.trace.citations[0]?.file).toBe('b.ts');
     expect(prompts[2]).toContain('简体中文');
+    expect(prompts[2]).toContain('"content":"2: lookup()"');
+    for (const columns of [
+      { start: 4, end: 2 },
+      { start: -1, end: 2 },
+      { start: 1, end: 999 },
+    ]) {
+      const bad = await stub.callRpc('qa/ask', {
+        repoId,
+        file: 'a.ts',
+        startLine: 2,
+        endLine: 2,
+        columns,
+        question: 'why?',
+        modelRoute,
+      });
+      expect(bad.ok).toBe(false);
+    }
     expect(prompts[2]).toContain('return 42');
     expect(prompts[2]).toContain('resolveAccount');
     expect(restrictions).toEqual(Array(3).fill({ allow: [] }));
@@ -477,6 +495,22 @@ it('plans a semantic trace without lexical hits and grounds selection answers ac
     });
     expect(switched.ok && switched.value.trace.telemetry.cacheHit).toBe(false);
     expect(switched.ok && switched.value.trace.modelRoute).toEqual(modelRoute);
+    const multi = await stub.callRpc<Result>('qa/ask', {
+      repoId,
+      file: 'a.ts',
+      startLine: 1,
+      endLine: 2,
+      columns: { start: 24, end: 6 },
+      question: 'Explain these lines',
+      modelRoute,
+      language: 'zh',
+    });
+    expect(multi.ok).toBe(true);
+    const packet = JSON.parse(prompts.at(-1)!.split('\n').at(-1)!);
+    expect(packet.excerpts[0]).toMatchObject({
+      id: 'selected_text',
+      content: '1: ./b.js";\n2: export',
+    });
     const goal = 'resolveAccount';
     for (const language of ['zh', 'en']) {
       const response = await stub.callRpc<Result>('trace/run', {

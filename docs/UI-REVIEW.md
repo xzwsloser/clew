@@ -73,3 +73,7 @@ Chromium and DSH web, with a small isolated TypeScript account service. The [Chi
 - [Chinese help](screenshots/bilingual-help-zh.png)
 - [Chinese View menu at 1120 × 780](screenshots/bilingual-view-zh.png)
 - [English source reader in dark mode](screenshots/bilingual-reader-en.png)
+
+### Source selection
+
+[Chromium selection and composer](screenshots/source-selection-zh.png) shows the expression `readProfile(id)` on line 4. Verified reverse multi-line dragging, gutter selection, Shift-click extension, exact inline offsets [18, 33), focus transfer and retained highlighting. DeepSeek Flash answered the English question in Chinese with the expression's return value and subsequent use.
