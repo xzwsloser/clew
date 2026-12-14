@@ -224,6 +224,15 @@ export class ProjectService {
     }
   }
 
+  private readonly lineCounts = new WeakMap<RepositoryIndex, Map<string, number>>();
+  async checkReadingPosition(repoId: string, file: string, line: number) {
+    const index = await this.ensureIndex(repoId);
+    await this.assertIndexed(index, file);
+    const total =
+      this.lineCounts.get(index)?.get(file) ?? (await this.readFile(repoId, file, 1, 1)).totalLines;
+    if (line > total) throw new ClewError(CLEW_ERROR_CODES.INVALID_INPUT, 'Position outside file');
+  }
+
   async readFile(
     repoId: string,
     file: string,
@@ -233,6 +242,9 @@ export class ProjectService {
     const index = await this.ensureIndex(repoId);
     await this.assertIndexed(index, file);
     const span = await readFileSpan(index.repoRoot, file, startLine, endLine);
+    const counts = this.lineCounts.get(index) ?? new Map<string, number>();
+    counts.set(span.path, span.totalLines);
+    this.lineCounts.set(index, counts);
     const outline = index.outlineByFile.get(span.path) ?? [];
     return { ...span, outline };
   }

@@ -558,3 +558,12 @@ export const AnalysisResultSchema = z.discriminatedUnion('ok', [
     }),
   }),
 ]);
+
+export const ReadingSizeSchema = z.number().int().min(13).max(20);
+export const ReadingPositionSchema = z
+  .object({
+    file: z.string().min(1).max(4096),
+    line: z.number().int().positive().max(100000000),
+  })
+  .strict();
+export type ReadingPosition = z.infer<typeof ReadingPositionSchema>;

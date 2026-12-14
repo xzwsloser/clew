@@ -182,3 +182,20 @@ flowchart LR
 浏览器在现有 RPC 上声明接受 NDJSON。每个请求携带独立的阶段、已完成要点和最终 RPC 结果。非流式调用仍返回 JSON。推理帧、检索计划和未完成的 JSON 不进入预览。客户端按请求代次隔离仓库切换前的结果。最近三轮问答参与检索与解释，仓库级缓存包含历史。缺失有效阶段的流程不缓存。
 
 流程使用独立于静态调用边的有向图。每个阶段指向带行号的符号片段，可附加五处位置。只保留指向前序有效阶段的依赖，删除无效阶段后重映射索引，禁止补连、环和重复边。阶段依赖属于模型解读，行号校验仅说明引用在输入片段内。解释和笔记请求保留已打开的流程。模型没有笔记写权限，只有用户点击保存才调用 annotations/create。
+
+## M15 · 阅读状态与笔记
+
+```mermaid
+flowchart LR
+  View[CodeReader] -->|可见位置| Reading[useReading]
+  Reading -->|按仓库防抖| RPC[reading/position]
+  RPC --> Index[ProjectService 校验索引与行数]
+  Index --> Store[DSH positions]
+  Store -->|repo/list + reading/get| Reading
+  Reading -->|字号和行高| View
+  Notes[NotesPanel] -->|保存成功后更新| Service[AnnotationService]
+  Notes --> Filter[filterNotes]
+  Filter --> Download[本地 Markdown]
+```
+
+字号存入 DSH 全局配置。最近阅读位置单独按仓库保存，记录文件、行号和时间。会话中按文件记忆切换位置。索引对象通过弱引用关联文件总行数，复用读取结果，重新索引后重新计算。Markdown 下载在浏览器完成，正文、路径和源码使用长于内容中反引号串的围栏。详见 [M15](READER-UX.md)。

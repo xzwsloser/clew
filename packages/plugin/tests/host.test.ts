@@ -173,6 +173,29 @@ describe('@clew/dsh-plugin host services, tools & runtime skills', () => {
       const repoId = imp.value.repo.id;
       expect(imp.value.repo.totalFiles).toBe(3);
 
+      expect(await stub.callRpc('reading/get', { repoId })).toEqual({
+        ok: true,
+        value: { size: 15, position: null },
+      });
+      expect((await stub.callRpc('reading/size', { size: 21 })).ok).toBe(false);
+      expect((await stub.callRpc('reading/size', { size: 18 })).ok).toBe(true);
+      const position = { file: 'src/db.ts', line: 2 };
+      expect((await stub.callRpc('reading/position', { repoId, position })).ok).toBe(true);
+      for (const bad of [
+        { ...position, file: '../outside.ts' },
+        { ...position, line: 40 },
+      ]) {
+        expect((await stub.callRpc('reading/position', { repoId, position: bad })).ok).toBe(false);
+      }
+      expect(await stub.callRpc('reading/get', { repoId })).toEqual({
+        ok: true,
+        value: { size: 18, position },
+      });
+
+      expect(await stub.callRpc('repo/list', {})).toMatchObject({
+        ok: true,
+        value: { lastRead: repoId },
+      });
       // Trace goal & cache hit on repeat
       const trace1 = await stub.callRpc<{
         trace: { nodes: unknown[]; edges: unknown[]; telemetry: { cacheHit: boolean } };

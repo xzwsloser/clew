@@ -128,7 +128,9 @@
       "symbolHint": "Enter the symbol to look up",
       "noDefinition": "Definition not found for",
       "noPreview": "Preview unavailable for",
-      "askCustom": "Ask about selection"
+      "askCustom": "Ask about selection",
+      "font": "Reading size",
+      "resume": "Continue reading"
     },
     "right": {
       "qa": "Ask AI",
@@ -176,8 +178,8 @@
       "save": "Save annotation"
     },
     "annotations": {
-      "title": "Line Annotations",
-      "revalidate": "Revalidate",
+      "title": "Notebook",
+      "revalidate": "Check file",
       "titlePlaceholder": "Short title (optional)",
       "bodyPlaceholder": "Write a note anchored to these lines...",
       "save": "Save Note",
@@ -185,8 +187,16 @@
       "resolve": "Resolve",
       "reopen": "Reopen",
       "replyPlaceholder": "Add a reply and press Enter...",
-      "search": "Search notes, source, status or AI",
-      "edit": "Edit"
+      "search": "Search notes, replies, paths or code",
+      "edit": "Edit",
+      "recent": "Recent first",
+      "current": "This file",
+      "status": "Filter by status",
+      "all": "All states",
+      "exportHint": "Download matching notes, source excerpts and replies",
+      "export": "Export Markdown",
+      "reset": "No matches. Clear filters",
+      "confirm": "Delete this note and all replies?"
     },
     "evidence": {
       "referencesFor": "References for",
@@ -309,7 +319,7 @@
       "selection": "Ask about code",
       "selectionBody": "Select text or click line numbers. Shift extends the selection. Ask in chat or click × to return to repository scope.",
       "notes": "Take notes and navigate",
-      "notesBody": "Write a note or ask chat to annotate. Review and save suggestions individually. Search, edit and resolve notes without changing source.",
+      "notesBody": "Write a note or ask chat to annotate. Review and save suggestions individually. Search, edit and resolve notes without changing source. Filter by file, state or text. Markdown exports include source excerpts and replies. Unsaved drafts last only for the current repository session.",
       "language": "Change language",
       "languageBody": "Switch languages at the top right. New questions and traces request answers in the selected language. Earlier answers and source stay unchanged.",
       "privacy": "Code and privacy",
@@ -319,7 +329,7 @@
       "files": "Toggle explorer",
       "assistant": "Toggle assistant",
       "layout": "Themes and small screens",
-      "layoutBody": "Use the half-circle menu to choose a theme. Toggle either panel from the toolbar or double-click a divider. Smaller windows dock one panel or show a temporary drawer. Press Esc to dismiss it."
+      "layoutBody": "Use the half-circle menu to choose a theme. Toggle either panel from the toolbar or double-click a divider. Smaller windows dock one panel or show a temporary drawer. Press Esc to dismiss it. Change the reading font size from 13 to 20 px in the half-circle menu. After scrolling pauses Clew remembers the location. Choose Continue reading when you reopen the repository."
     },
     "edge": "Relationship",
     "guide": {
@@ -360,7 +370,7 @@
       "evidenceBody": "Click a link to inspect the call site. A call in source may or may not execute for a given input."
     },
     "theme": {
-      "title": "Theme",
+      "title": "Theme and text size",
       "host": "Follow host",
       "paper": "Paper",
       "sakura": "Sakura",

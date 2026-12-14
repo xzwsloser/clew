@@ -1,15 +1,10 @@
+import { NotesPanel, type NotesProps } from './NotesPanel.js';
 import { ReadingGuide, type GuideProps } from './ReadingGuide.js';
 import { selectionLabel, type SourceSelection } from '../source-selection.js';
 import { ModelPicker } from './ModelPicker.js';
 import type { PendingAnswer } from '../analysis-stream.js';
 import { useState, useEffect } from 'react';
-import type {
-  AnnotationRecord,
-  LineCommitInfo,
-  ModelRoute,
-  ReferenceHit,
-  TraceGraph,
-} from '@clew/shared/contracts';
+import type { LineCommitInfo, ModelRoute, ReferenceHit, TraceGraph } from '@clew/shared/contracts';
 import { SimpleMarkdown } from './SimpleMarkdown.js';
 
 export type RightTab = 'guide' | 'qa' | 'annotations' | 'evidence';
@@ -42,16 +37,7 @@ interface RightDrawerProps {
 
   onSubmitQuestion: (question: string) => void;
   onOpenCitation: (file: string, line: number, symbolName?: string) => void;
-  annotations: AnnotationRecord[];
-  draftAnnotationRange: { file: string; startLine: number; endLine: number } | null;
-  onCreateAnnotation: (body: string, title?: string) => void;
-  onCancelDraftAnnotation: () => void;
-  onUpdateAnnotation: (
-    id: string,
-    patch: { status?: AnnotationRecord['status']; replyBody?: string; body?: string },
-  ) => void;
-  onDeleteAnnotation: (id: string) => void;
-  onRevalidateAnnotations: () => void;
+  notes: NotesProps;
   references: ReferenceHit[];
   activeReferenceSymbol: string | null;
   lineCommits: LineCommitInfo[];
@@ -77,35 +63,15 @@ export function RightDrawer({
 
   onSubmitQuestion,
   onOpenCitation,
-  annotations,
-  draftAnnotationRange,
-  onCreateAnnotation,
-  onCancelDraftAnnotation,
-  onUpdateAnnotation,
-  onDeleteAnnotation,
-  onRevalidateAnnotations,
+  notes,
   references,
   activeReferenceSymbol,
   lineCommits,
 }: RightDrawerProps) {
+  const { annotations } = notes;
   const [questionInput, setQuestionInput] = useState('');
-  const [annTitle, setAnnTitle] = useState('');
-  const [annBody, setAnnBody] = useState('');
-  const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
-
   const qaLoading = !!pending;
   const [saving, setSaving] = useState(false);
-  const [filter, setFilter] = useState('');
-  const [editing, setEditing] = useState<{ id: string; body: string } | null>(null);
-  useEffect(() => {
-    if (activeTab !== 'annotations') setFilter('');
-  }, [activeTab]);
-  const filtered = annotations.filter((a) =>
-    [a.title, a.file, a.body, a.anchorLineText, ...a.tags, t('ui.status.' + a.status)]
-      .join(' ')
-      .toLowerCase()
-      .includes(filter.trim().toLowerCase()),
-  );
   useEffect(() => {
     if (draftPrompt) {
       setQuestionInput((prev) => [prev, draftPrompt.text].filter(Boolean).join('\n'));
@@ -126,7 +92,9 @@ export function RightDrawer({
             data-testid={`clew-right-tab-${k}`}
           >
             {t(`ui.right.${k}`)}
-            {k === 'annotations' && annotations.length > 0 ? ` (${annotations.length})` : ''}
+            {k === 'annotations' && notes.annotations.length > 0
+              ? ` (${notes.annotations.length})`
+              : ''}
           </button>
         ))}
       </div>
@@ -357,187 +325,12 @@ export function RightDrawer({
           </div>
         )}
 
-        {activeTab === 'annotations' && (
-          <div className="clew-ann-pane" data-testid="clew-annotations-pane">
-            <div className="clew-section-header">
-              <span className="clew-section-title">{t('ui.annotations.title')}</span>
-              <button type="button" className="clew-text-btn" onClick={onRevalidateAnnotations}>
-                {t('ui.annotations.revalidate')}
-              </button>
-            </div>
-
-            {annotations.length > 0 && (
-              <input
-                className="clew-input-sm"
-                type="search"
-                aria-label={t('ui.annotations.search')}
-                placeholder={t('ui.annotations.search')}
-                value={filter}
-                onChange={(e) => setFilter(e.target.value)}
-              />
-            )}
-            {filter && !filtered.length && <p>{t('ui.graph.noResults')}</p>}
-            {draftAnnotationRange && (
-              <form
-                className="clew-mini-card"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  if (annBody.trim()) {
-                    onCreateAnnotation(annBody.trim(), annTitle.trim() || undefined);
-                    setAnnTitle('');
-                    setAnnBody('');
-                  }
-                }}
-              >
-                <div className="clew-mono clew-item-sub">
-                  {draftAnnotationRange.file}:{draftAnnotationRange.startLine}–
-                  {draftAnnotationRange.endLine}
-                </div>
-                <input
-                  type="text"
-                  className="clew-input-sm"
-                  value={annTitle}
-                  onChange={(e) => setAnnTitle(e.target.value)}
-                  placeholder={t('ui.annotations.titlePlaceholder')}
-                />
-                <textarea
-                  className="clew-textarea"
-                  rows={3}
-                  value={annBody}
-                  onChange={(e) => setAnnBody(e.target.value)}
-                  placeholder={t('ui.annotations.bodyPlaceholder')}
-                  data-testid="clew-ann-body-input"
-                />
-                <div className="clew-btn-row">
-                  <button
-                    type="submit"
-                    className="clew-btn clew-btn-primary"
-                    disabled={!annBody.trim()}
-                    data-testid="clew-ann-save-btn"
-                  >
-                    {t('ui.annotations.save')}
-                  </button>
-                  <button type="button" className="clew-btn" onClick={onCancelDraftAnnotation}>
-                    {t('ui.cancel')}
-                  </button>
-                </div>
-              </form>
-            )}
-
-            {annotations.length === 0 && !draftAnnotationRange ? (
-              <p className="clew-empty-hint">{t('ui.annotations.empty')}</p>
-            ) : (
-              filtered.map((ann) => (
-                <div
-                  data-ai={ann.tags.includes('AI')}
-                  id={'clew-note-' + ann.id}
-                  tabIndex={-1}
-                  key={ann.id}
-                  className="clew-mini-card clew-note"
-                  data-testid="clew-annotation-card"
-                >
-                  <div className="clew-section-header">
-                    <button
-                      type="button"
-                      className="clew-link-row"
-                      onClick={() => onOpenCitation(ann.file, ann.startLine)}
-                    >
-                      {ann.file.split('/').pop()}:{ann.startLine}–{ann.endLine}
-                    </button>
-                    <span className={`clew-status-pill status-${ann.status}`}>
-                      {t('ui.status.' + ann.status)}
-                    </span>
-                  </div>
-                  {ann.title && <div className="clew-item-title">{ann.title}</div>}
-                  {ann.tags.includes('AI') && <small>✦ AI</small>}
-                  {ann.anchorLineText && <pre>{ann.anchorLineText}</pre>}
-                  {editing?.id === ann.id ? (
-                    <form
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        onUpdateAnnotation(ann.id, { body: editing.body.trim() });
-                        setEditing(null);
-                      }}
-                    >
-                      <textarea
-                        className="clew-textarea"
-                        value={editing.body}
-                        onChange={(e) => setEditing({ ...editing, body: e.target.value })}
-                      />
-                      <button type="submit" className="clew-btn" disabled={!editing.body.trim()}>
-                        {t('ui.annotations.save')}
-                      </button>
-                      <button
-                        type="button"
-                        className="clew-text-btn"
-                        onClick={() => setEditing(null)}
-                      >
-                        {t('ui.cancel')}
-                      </button>
-                    </form>
-                  ) : (
-                    <div className="clew-prose">{ann.body}</div>
-                  )}
-                  {ann.replies.map((rep) => (
-                    <div key={rep.id} className="clew-ann-reply">
-                      <span className="clew-mono">{t('ui.author.' + rep.author)}:</span> {rep.body}
-                    </div>
-                  ))}
-                  <div className="clew-btn-row" style={{ marginTop: 6 }}>
-                    <button
-                      type="button"
-                      className="clew-btn-xs"
-                      onClick={() => setEditing({ id: ann.id, body: ann.body })}
-                    >
-                      {t('ui.annotations.edit')}
-                    </button>
-                    <button
-                      type="button"
-                      className="clew-btn-xs"
-                      onClick={() =>
-                        onUpdateAnnotation(ann.id, {
-                          status: ann.status === 'resolved' ? 'open' : 'resolved',
-                        })
-                      }
-                    >
-                      {ann.status === 'resolved'
-                        ? t('ui.annotations.reopen')
-                        : t('ui.annotations.resolve')}
-                    </button>
-                    <button
-                      type="button"
-                      className="clew-btn-xs"
-                      onClick={() => onDeleteAnnotation(ann.id)}
-                    >
-                      {t('ui.delete')}
-                    </button>
-                  </div>
-                  <form
-                    className="clew-reply-form"
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      const text = replyDrafts[ann.id]?.trim();
-                      if (text) {
-                        onUpdateAnnotation(ann.id, { replyBody: text });
-                        setReplyDrafts((prev) => ({ ...prev, [ann.id]: '' }));
-                      }
-                    }}
-                  >
-                    <input
-                      type="text"
-                      className="clew-input-xs"
-                      value={replyDrafts[ann.id] ?? ''}
-                      onChange={(e) =>
-                        setReplyDrafts((prev) => ({ ...prev, [ann.id]: e.target.value }))
-                      }
-                      placeholder={t('ui.annotations.replyPlaceholder')}
-                    />
-                  </form>
-                </div>
-              ))
-            )}
-          </div>
-        )}
+        <NotesPanel
+          {...notes}
+          active={activeTab === 'annotations'}
+          t={t}
+          onOpenCitation={onOpenCitation}
+        />
 
         {activeTab === 'evidence' && (
           <div className="clew-evidence-pane" data-testid="clew-evidence-pane">

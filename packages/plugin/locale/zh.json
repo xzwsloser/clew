@@ -102,7 +102,7 @@
       "outline": "大纲",
       "symbolPlaceholder": "符号名...",
       "askAi": "解释选区",
-      "annotate": "写批注",
+      "annotate": "写笔记",
       "definition": "转到定义",
       "references": "查找引用",
       "pin": "加入轨迹",
@@ -128,11 +128,13 @@
       "symbolHint": "输入要查找的符号名",
       "noDefinition": "找不到定义",
       "noPreview": "无法预览",
-      "askCustom": "选区提问"
+      "askCustom": "选区提问",
+      "font": "阅读字号",
+      "resume": "继续阅读"
     },
     "right": {
       "qa": "AI 对话",
-      "annotations": "批注",
+      "annotations": "笔记",
       "evidence": "证据",
       "guide": "导读"
     },
@@ -176,17 +178,25 @@
       "save": "添加到笔记"
     },
     "annotations": {
-      "title": "行级批注",
-      "revalidate": "校验锚点",
-      "titlePlaceholder": "批注标题（可选）",
+      "title": "阅读笔记",
+      "revalidate": "校验当前文件",
+      "titlePlaceholder": "笔记标题（可选）",
       "bodyPlaceholder": "输入锚定到当前代码行的笔记...",
-      "save": "保存批注",
-      "empty": "选中代码行后点击「写批注」，即可在这里记录笔记。",
+      "save": "保存笔记",
+      "empty": "选中代码行后点击「写笔记」，即可在这里记录笔记。",
       "resolve": "标记已解决",
       "reopen": "重新打开",
       "replyPlaceholder": "输入回复并按回车...",
-      "search": "搜索笔记、源码、状态或 AI",
-      "edit": "编辑"
+      "search": "搜索正文、回复、路径或源码",
+      "edit": "编辑",
+      "recent": "最近更新",
+      "current": "当前文件",
+      "status": "按状态筛选",
+      "all": "全部状态",
+      "exportHint": "将筛选后的笔记、源码摘录和回复下载到本机",
+      "export": "导出 Markdown",
+      "reset": "没有匹配项，清空筛选",
+      "confirm": "删除这条笔记和全部回复？"
     },
     "evidence": {
       "referencesFor": "引用列表：",
@@ -230,14 +240,14 @@
     "find": "查找",
     "hideFiles": "隐藏仓库导航",
     "showFiles": "显示仓库导航",
-    "hideAssistant": "隐藏问答与批注",
-    "showAssistant": "显示问答与批注",
+    "hideAssistant": "隐藏问答与笔记",
+    "showAssistant": "显示问答与笔记",
     "switchLanguage": "Switch to English",
     "cacheHit": "已缓存",
     "fresh": "新分析",
     "snapshots": "份快照",
     "repos": "个仓库",
-    "notes": "条批注",
+    "notes": "条笔记",
     "paths": "条路径",
     "files": "个文件",
     "case": "区分大小写",
@@ -309,7 +319,7 @@
       "selection": "结合代码提问",
       "selectionBody": "拖选代码或点击行号，按 Shift 连选多行。点「选区提问」进入对话，点输入框上方的 × 回到全仓库。",
       "notes": "记录与跳转",
-      "notesBody": "选中代码后点击「写批注」，或在对话要求 AI 添加注释。逐条保存到笔记，可搜索、编辑和解决。源码始终只读。",
+      "notesBody": "选中代码后点击「写笔记」，或在对话要求 AI 添加注释。逐条保存到笔记，可搜索、编辑和解决。源码始终只读。按文件、状态和关键词筛选后可导出 Markdown，含源码摘录及回复。未保存草稿只在当前仓库会话内保留。",
       "language": "切换语言",
       "languageBody": "右上角切换中英文。新问题和追踪会要求模型使用界面语言，历史回答和源码保持原样。",
       "privacy": "源码与隐私",
@@ -319,7 +329,7 @@
       "files": "切换文件侧栏",
       "assistant": "切换问答侧栏",
       "layout": "主题与小屏阅读",
-      "layoutBody": "用顶部半圆按钮切换主题。左右面板按钮可以收起侧栏，也可双击分隔线。窄窗口只保留一个侧栏，更窄时侧栏浮在源码上，按 Esc 关闭。"
+      "layoutBody": "用顶部半圆按钮切换主题。左右面板按钮可以收起侧栏，也可双击分隔线。窄窗口只保留一个侧栏，更窄时侧栏浮在源码上，按 Esc 关闭。 半圆菜单也可以将阅读字号调到 13–20 px。滚动停稳后会记住所在行，重开仓库可点「继续阅读」。"
     },
     "edge": "关系",
     "guide": {
@@ -360,7 +370,7 @@
       "evidenceBody": "点击连线查看调用位置。源码能表明存在这个调用，运行时是否执行还取决于条件和输入。"
     },
     "theme": {
-      "title": "主题",
+      "title": "主题与字号",
       "host": "跟随宿主",
       "paper": "暖纸",
       "sakura": "樱花",

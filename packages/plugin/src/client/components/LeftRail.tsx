@@ -77,7 +77,7 @@ export function LeftRail({
               name={overview?.name || tree.name}
               activeFile={activeFile}
               fileStatuses={fileStatuses}
-              onOpen={(file) => onOpenFile(file, 1, 'open')}
+              onOpen={(file) => onOpenFile(file)}
             />
           ))}
 

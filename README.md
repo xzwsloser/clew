@@ -40,6 +40,10 @@ Open the full local URL printed by DSH and keep its sign-in token private. Choos
 
 After updating a linked local installation, rebuild, restart DSH web and reload the page. Run a new trace to see the latest logic steps.
 
+## Return to your reading
+
+Use the half-circle menu to adjust reading size from 13 to 20 px. **Continue reading** reopens the last location for the repository. In **Notes**, filter by file, state or text and export matching notes with excerpts and replies to Markdown. [Reader design and review](docs/READER-UX.md)
+
 ## Make room for the code
 
 Use the half-circle menu to follow the host or choose **Paper**, **Sakura**, **Fjord** or **Graphite**. Theme and language preferences belong to the current DSH profile. New analyses request the selected language. Previous answers keep their original text.

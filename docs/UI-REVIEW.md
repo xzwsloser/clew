@@ -112,3 +112,11 @@ The initial toolbar rule hid the repository selector when the goal form disappea
 The [Graphite English run](screenshots/process-en.png) returned three stages. Selecting “Normalize text” opened storage.ts and displayed two line links. The compact view kept the conversation visible. The same fixture produced different summaries in separate runs, so the UI labels the workflow as inferred.
 
 A fresh Chinese session explained normalize without opening a diagram. The stored suggestions survived a DSH restart. Browser checks confirmed that a nonmatching search hides cards, AI filtering restores them and editing updates a saved note.
+
+## M15 · Reading and notebook
+
+A Chromium session in an isolated DSH profile opened a copy of the Clew client. The initial computed sizes were 13px for source, 12.5px for files, 11px for small buttons and 12px for note input. The new defaults measured 15px, 14px, 13px and 15px. Checked both locales at 1280 × 800, 1440 × 900 and 1920 × 1080.
+
+- [Paper notebook](screenshots/notebook-zh.png) shows a source excerpt, note and reply. Simulated a failed create request, verified text survived, retried and dismissed deletion. Drafts on separate lines stayed separate. The downloaded Markdown included the searched reply.
+- [Resume](screenshots/resume-zh.png) returned to line 625 with line 621 at the top after resizing, switching files and reloading. The first reload selected an unrelated repository. Prioritizing the most recently read repository fixed it.
+- [Compact Graphite](screenshots/reading-en.png) keeps the notebook beside the reader when the explorer collapses. Long source lines still scroll horizontally. See [findings and remaining work](READER-UX.md).

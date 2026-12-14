@@ -1,9 +1,10 @@
 import { selectedSource, selectionLabel, type SourceSelection } from '../source-selection.js';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLayoutEffect, useEffect, useMemo, useRef, useState } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import type {
   AnnotationRecord,
   OutlineNode,
+  ReadingPosition,
   ReadingStatus,
   SupportedLanguage,
   SymbolPeekResult,
@@ -26,6 +27,9 @@ export interface CodeHighlightBand {
 }
 
 interface CodeReaderProps {
+  rowHeight: number;
+  resume: ReadingPosition | null;
+  remember: (file: string, line: number) => void;
   onStartGuide?: () => void;
   t: (key: string) => string;
   tabs: OpenTabState[];
@@ -60,6 +64,9 @@ interface CodeReaderProps {
 }
 
 export function CodeReader({
+  rowHeight,
+  resume,
+  remember,
   onStartGuide,
   t,
   tabs,
@@ -105,12 +112,27 @@ export function CodeReader({
 
   const totalLines = activeTab?.totalLines ?? 0;
   const file = activeTab?.file;
+
+  const oldHeight = useRef(rowHeight);
   const rowVirtualizer = useVirtualizer({
     count: totalLines,
     getScrollElement: () => scrollParentRef.current,
-    estimateSize: () => 24,
+    estimateSize: () => rowHeight,
     overscan: 20,
   });
+
+  useLayoutEffect(() => {
+    const el = scrollParentRef.current;
+    if (oldHeight.current === rowHeight) return;
+    const row = (el?.scrollTop ?? 0) / oldHeight.current;
+    oldHeight.current = rowHeight;
+    rowVirtualizer.measure();
+    if (el) rowVirtualizer.scrollToOffset(row * rowHeight);
+  }, [rowHeight, rowVirtualizer]);
+
+  useEffect(() => {
+    if (file && totalLines > 0 && focusedLine) remember(file, Math.min(focusedLine, totalLines));
+  }, [remember, file, totalLines, focusedLine]);
 
   useEffect(() => {
     if (focusedLine && file && totalLines > 0) {
@@ -179,6 +201,19 @@ export function CodeReader({
       <div className="clew-reader-empty" data-testid="clew-reader-empty">
         <div className="clew-empty-title">{t('ui.reader.emptyTitle')}</div>
         <p className="clew-empty-hint">{t('ui.reader.emptyDesc')}</p>
+        {resume && (
+          <button
+            type="button"
+            className="clew-resume"
+            data-testid="clew-resume"
+            onClick={() => onJumpToFileLine(resume.file, resume.line)}
+          >
+            <strong>{t('ui.reader.resume')} →</strong>
+            <code>
+              {resume.file} · L{resume.line}
+            </code>
+          </button>
+        )}
         {onStartGuide && (
           <button
             type="button"
@@ -424,6 +459,14 @@ export function CodeReader({
         <div
           ref={scrollParentRef}
           className="clew-code-scroll"
+          onScroll={(e) => {
+            if (!totalLines) return;
+            const top = Math.round(e.currentTarget.scrollTop / rowHeight);
+            remember(
+              activeTab.file,
+              Math.min(totalLines, top === 0 ? Math.min(focusedLine ?? 1, 5) : top + 5),
+            );
+          }}
           onMouseUp={(e) => {
             if (e.button !== 0 || e.shiftKey) return;
             const selection = selectedSource(e.currentTarget);

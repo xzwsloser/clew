@@ -19,6 +19,8 @@ import {
   SelectionColumnsSchema,
   HealthCheckRequestSchema,
   HealthCheckResponseSchema,
+  ReadingPositionSchema,
+  ReadingSizeSchema,
   ReadingPathRecordSchema,
   ReadingStatusSchema,
   RepoRecordSchema,
@@ -40,9 +42,13 @@ export const inject = ['connection', 'storageDomain', 'tools', 'skills'];
 
 const PLUGIN_VERSION = '0.1.0';
 
+const StoredPositionSchema = ReadingPositionSchema.extend({
+  savedAt: z.number().nonnegative().optional(),
+});
 const ClewGlobalStateSchema = z.object({
   language: UiLanguageSchema.optional(),
   theme: UiThemeSchema.optional(),
+  readingSize: ReadingSizeSchema.optional(),
   persistedPings: z.number().int().nonnegative(),
   lastPingAt: z.string().nullable(),
 });
@@ -85,6 +91,7 @@ export async function apply(ctx: DshHostContext): Promise<void> {
       repos: z.infer<typeof RepoRecordSchema>;
       annotations: z.infer<typeof AnnotationRecordSchema>;
       paths: z.infer<typeof ReadingPathRecordSchema>;
+      positions: z.infer<typeof StoredPositionSchema>;
       statuses: z.infer<typeof FileStatusRecordSchema>;
     }
   > = await ctx.storageDomain.open({
@@ -102,6 +109,7 @@ export async function apply(ctx: DshHostContext): Promise<void> {
       repos: { valueSchema: RepoRecordSchema },
       annotations: { valueSchema: AnnotationRecordSchema },
       paths: { valueSchema: ReadingPathRecordSchema },
+      positions: { valueSchema: StoredPositionSchema },
       statuses: { valueSchema: FileStatusRecordSchema },
     },
   });
@@ -213,8 +221,13 @@ export async function apply(ctx: DshHostContext): Promise<void> {
         );
       }
 
-      case 'repo/list':
-        return rpcOk({ repos: projects.listRepos() });
+      case 'repo/list': {
+        const repos = projects.listRepos();
+        const lastRead = Array.from(domain.table('positions').entries())
+          .filter(([id]) => repos.some((repo) => repo.id === id))
+          .sort(([, a], [, b]) => (b.savedAt ?? 0) - (a.savedAt ?? 0))[0]?.[0];
+        return rpcOk({ repos, lastRead });
+      }
 
       case 'repo/import': {
         const parsed = z
@@ -312,6 +325,32 @@ export async function apply(ctx: DshHostContext): Promise<void> {
         return rpcOk({ hits: await projects.textSearch(parsed.repoId, parsed) });
       }
 
+      case 'reading/get': {
+        const { repoId } = z
+          .object({ repoId: z.string().min(1).optional() })
+          .strict()
+          .parse(payload);
+        if (repoId) projects.getRepo(repoId);
+        const position = repoId ? domain.table('positions').get(repoId) : null;
+        return rpcOk({
+          position: position ? { file: position.file, line: position.line } : null,
+          size: domain.global.get().readingSize ?? 15,
+        });
+      }
+      case 'reading/size': {
+        const { size } = z.object({ size: ReadingSizeSchema }).strict().parse(payload);
+        await domain.global.set({ ...domain.global.get(), readingSize: size });
+        return rpcOk({ size });
+      }
+      case 'reading/position': {
+        const { repoId, position } = z
+          .object({ repoId: z.string().min(1), position: ReadingPositionSchema })
+          .strict()
+          .parse(payload);
+        await projects.checkReadingPosition(repoId, position.file, position.line);
+        await domain.table('positions').put(repoId, { ...position, savedAt: Date.now() });
+        return rpcOk({ position });
+      }
       case 'theme/get': {
         z.object({})
           .strict()

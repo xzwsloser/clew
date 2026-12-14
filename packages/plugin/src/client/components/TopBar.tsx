@@ -6,6 +6,9 @@ import type { JobState, RepoRecord, UiLanguage, UiTheme } from '@clew/shared/con
 export type CenterViewMode = 'split' | 'graph' | 'code';
 
 interface TopBarProps {
+  readingSize: number;
+  savingSize: boolean;
+  onSize: (size: number) => void;
   theme: UiTheme;
   savingTheme: boolean;
   onTheme: (theme: UiTheme) => void;
@@ -106,6 +109,9 @@ function ToolbarMenu({
 }
 
 export function TopBar({
+  readingSize,
+  savingSize,
+  onSize,
   theme,
   onTheme,
   savingTheme,
@@ -274,6 +280,22 @@ export function TopBar({
           </div>
         )}
         <ToolbarMenu appearance label={t('ui.theme.title')}>
+          <label className="clew-size-control">
+            {t('ui.reader.font')}
+            <select
+              data-testid="clew-reading-size"
+              aria-label={t('ui.reader.font')}
+              disabled={savingSize}
+              value={readingSize}
+              onChange={(e) => onSize(Number(e.target.value))}
+            >
+              {[13, 14, 15, 16, 17, 18, 19, 20].map((n) => (
+                <option key={n} value={n}>
+                  {n} px
+                </option>
+              ))}
+            </select>
+          </label>
           <strong>{t('ui.theme.title')}</strong>
           {(['host', ...Object.keys(themes)] as UiTheme[]).map((key) => {
             const p = key === 'host' ? null : themes[key];

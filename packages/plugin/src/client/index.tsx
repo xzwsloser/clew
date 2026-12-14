@@ -1,3 +1,4 @@
+import { useReading } from './hooks/useReading.js';
 import { readAnalysis, type PendingAnswer } from './analysis-stream.js';
 import { usePanels } from './hooks/usePanels.js';
 import type { UiTheme } from '@clew/shared/contracts';
@@ -119,6 +120,7 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
   const [rightTab, setRightTab] = useState<RightTab>('qa');
   const [qaHistory, setQaHistory] = useState<QaExchange[]>([]);
 
+  const [noteFocus, setNoteFocus] = useState<{ id: string } | null>(null);
   const [annotations, setAnnotations] = useState<AnnotationRecord[]>([]);
   const [draftAnnRange, setDraftAnnRange] = useState<{
     file: string;
@@ -131,6 +133,7 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
   const [activeJob, setActiveJob] = useState<JobState | null>(null);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
 
+  const reading = useReading(activeRepoId, setErrorBanner);
   const [viewMode, setViewMode] = useState<CenterViewMode>('code');
   const {
     root,
@@ -226,13 +229,14 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
 
   const refreshRepoList = useCallback(
     async (selectId?: string) => {
-      const res = await callClewRpc<{ repos: RepoRecord[] }>('repo/list', {});
+      const res = await callClewRpc<{ repos: RepoRecord[]; lastRead?: string }>('repo/list', {});
       if (!res.ok) {
         setErrorBanner(`${res.error.code}: ${res.error.message}`);
         return;
       }
       setRepos(res.value.repos);
-      const nextId = selectId ?? activeRepoId ?? res.value.repos[0]?.id ?? null;
+      const nextId =
+        selectId ?? activeRepoId ?? res.value.lastRead ?? res.value.repos[0]?.id ?? null;
       if (nextId) {
         setActiveRepoId(nextId);
         await loadRepoWorkspace(nextId);
@@ -273,6 +277,8 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
     setGuideMode(null);
     setGuideStop(null);
     analysisRequest.current++;
+    setNoteFocus(null);
+    setAnnotations([]);
     setDraftAnnRange(null);
     setPending(null);
     setProcessTrace(null);
@@ -665,12 +671,21 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
     <div
       lang={language === 'zh' ? 'zh-CN' : 'en'}
       ref={root}
+      style={
+        {
+          '--clew-reading-size': reading.size + 'px',
+          '--clew-row-height': reading.rowHeight + 'px',
+        } as React.CSSProperties
+      }
       data-theme={theme ?? 'host'}
       className="clew-root"
       data-clew-locale-rev={localeRev}
       data-testid="clew-workbench"
     >
       <TopBar
+        readingSize={reading.size}
+        savingSize={reading.busy}
+        onSize={reading.changeSize}
         theme={theme ?? 'host'}
         onTheme={(next) => void chooseTheme(next)}
         savingTheme={savingTheme}
@@ -741,7 +756,7 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
                 onOpenFile={(f, ln, act, sym) => {
                   dismiss();
                   setViewMode((v) => (v === 'graph' ? 'split' : v));
-                  void openFileAt(f, ln ?? 1, act ?? 'open', sym);
+                  void openFileAt(f, ln ?? reading.lineFor(f), act ?? 'open', sym);
                 }}
                 trail={trail}
                 savedPaths={savedPaths}
@@ -833,6 +848,9 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
           {activeRepoId && (viewMode === 'split' || viewMode === 'code') && (
             <div className={viewMode === 'code' ? 'clew-center-full' : 'clew-center-bottom'}>
               <CodeReader
+                rowHeight={reading.rowHeight}
+                resume={reading.resume}
+                remember={reading.remember}
                 onStartGuide={stops.length ? () => openStop(stops[0]!) : undefined}
                 t={t}
                 tabs={tabs}
@@ -842,7 +860,7 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
                 onOpenNote={(id) => {
                   showRight();
                   setRightTab('annotations');
-                  requestAnimationFrame(() => document.getElementById('clew-note-' + id)?.focus());
+                  setNoteFocus({ id });
                 }}
                 annotations={annotations}
                 canBack={historyIndex > 0}
@@ -851,7 +869,7 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
                   void loadPage(file, line);
                 }}
                 onSelectTab={(file) => {
-                  void openFileAt(file);
+                  void openFileAt(file, reading.lineFor(file));
                 }}
                 onCloseTab={(file) => {
                   setTabs((prev) => {
@@ -859,7 +877,7 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
                     if (activeFile === file) {
                       setActiveFile(remaining[0]?.file ?? null);
                       setSelectedRange(null);
-                      setFocusedLine(null);
+                      setFocusedLine(remaining[0] ? reading.lineFor(remaining[0].file) : null);
                     }
                     if (splitCompareFile === file) {
                       setSplitCompareFile(null);
@@ -870,7 +888,8 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
                 onBack={goBack}
                 onForward={goForward}
                 onSelectLineRange={(range) => {
-                  setFocusedLine(range.columns ? null : range.start);
+                  setFocusedLine(null);
+                  if (activeFile) reading.remember(activeFile, range.start);
                   setSelectedRange(range);
                 }}
                 selectedRange={selectedRange}
@@ -996,59 +1015,70 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
                   dismiss();
                   jumpToEvidence(file, line, sym);
                 }}
-                annotations={annotations}
-                draftAnnotationRange={draftAnnRange}
-                onCreateAnnotation={(body, title) => {
-                  if (!activeRepoId || !draftAnnRange) return;
-                  void callClewRpc<{ annotation: AnnotationRecord }>('annotations/create', {
-                    repoId: activeRepoId,
-                    file: draftAnnRange.file,
-                    startLine: draftAnnRange.startLine,
-                    endLine: draftAnnRange.endLine,
-                    body,
-                    title,
-                  }).then((res) => {
-                    if (res.ok) {
-                      setAnnotations((prev) => [...prev, res.value.annotation]);
-                      setDraftAnnRange(null);
+                notes={{
+                  annotations,
+                  file: activeFile,
+                  focus: noteFocus,
+                  draftAnnotationRange: draftAnnRange,
+                  onCreateAnnotation: async (body, title) => {
+                    if (!activeRepoId || !draftAnnRange) return false;
+                    const epoch = generation.current;
+                    const res = await callClewRpc<{ annotation: AnnotationRecord }>(
+                      'annotations/create',
+                      { repoId: activeRepoId, ...draftAnnRange, body, title },
+                    );
+                    if (epoch !== generation.current) return false;
+                    if (!res.ok) {
+                      setErrorBanner(res.error.message);
+                      return false;
                     }
-                  });
-                }}
-                onCancelDraftAnnotation={() => setDraftAnnRange(null)}
-                onUpdateAnnotation={(id, patch) => {
-                  void callClewRpc<{ annotation: AnnotationRecord }>('annotations/update', {
-                    id,
-                    ...patch,
-                  }).then((res) => {
-                    if (res.ok) {
-                      setAnnotations((prev) =>
-                        prev.map((a) => (a.id === id ? res.value.annotation : a)),
-                      );
+                    setAnnotations((prev) => [res.value.annotation, ...prev]);
+                    setDraftAnnRange((prev) => (prev === draftAnnRange ? null : prev));
+                    setNoteFocus({ id: res.value.annotation.id });
+                    return true;
+                  },
+                  onCancelDraftAnnotation: () => setDraftAnnRange(null),
+                  onUpdateAnnotation: async (id, patch) => {
+                    const epoch = generation.current;
+                    const res = await callClewRpc<{ annotation: AnnotationRecord }>(
+                      'annotations/update',
+                      { id, ...patch },
+                    );
+                    if (epoch !== generation.current) return false;
+                    if (!res.ok) {
+                      setErrorBanner(res.error.message);
+                      return false;
                     }
-                  });
-                }}
-                onDeleteAnnotation={(id) => {
-                  void callClewRpc('annotations/delete', { id }).then((res) => {
+                    setAnnotations((prev) =>
+                      prev.map((a) => (a.id === id ? res.value.annotation : a)),
+                    );
+                    return true;
+                  },
+                  onDeleteAnnotation: async (id) => {
+                    const epoch = generation.current;
+                    const res = await callClewRpc('annotations/delete', { id });
+                    if (epoch !== generation.current) return;
                     if (!res.ok) {
                       setErrorBanner(res.error.message);
                       return;
                     }
                     setAnnotations((prev) => prev.filter((a) => a.id !== id));
-                  });
-                }}
-                onRevalidateAnnotations={() => {
-                  if (!activeRepoId || !activeFile) return;
-                  void callClewRpc<{ annotations: AnnotationRecord[] }>('annotations/revalidate', {
-                    repoId: activeRepoId,
-                    file: activeFile,
-                  }).then((res) => {
-                    if (res.ok) {
-                      setAnnotations((prev) => {
-                        const map = new Map(res.value.annotations.map((a) => [a.id, a]));
-                        return prev.map((a) => map.get(a.id) ?? a);
-                      });
+                  },
+                  onRevalidateAnnotations: async () => {
+                    if (!activeRepoId || !activeFile) return;
+                    const epoch = generation.current;
+                    const res = await callClewRpc<{ annotations: AnnotationRecord[] }>(
+                      'annotations/revalidate',
+                      { repoId: activeRepoId, file: activeFile },
+                    );
+                    if (epoch !== generation.current) return;
+                    if (!res.ok) {
+                      setErrorBanner(res.error.message);
+                      return;
                     }
-                  });
+                    const map = new Map(res.value.annotations.map((a) => [a.id, a]));
+                    setAnnotations((prev) => prev.map((a) => map.get(a.id) ?? a));
+                  },
                 }}
                 references={references}
                 activeReferenceSymbol={activeRefSymbol}
