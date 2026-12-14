@@ -153,3 +153,9 @@ The Flow view puts an action and function name above a short explanation. The lo
 ## 专题导读
 
 学习任务优先显示完整导读，暂时收起文件树。模块按首次出现排序，步骤编号对应模型的阅读顺序。点击模块、阶段、时序消息或调用点后切入分屏。调用图以局部关系为默认视图，虚线表示推断，可切换全图。源码同时展示定义范围和关键行。无前驱关系时不补时序。图谱可全屏，Esc 恢复。
+
+## M18 · Long-form reading
+
+Keep the selection removable and model visible beside the composer. Keep prior questions and answers together, with retrieval statistics behind a disclosure. The bell shows unread activity for the active repository. Require confirmation to clear history and name the data that survives.
+
+Use an expanding field for short questions. Transfer the selection and text into a modal for longer input. Enter sends only in compact mode outside composition. Esc returns to the rail. Markdown notes use the same expansion pattern with an adjacent live preview when space permits. Keep wide tables horizontally scrollable within the preview.

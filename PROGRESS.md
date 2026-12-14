@@ -1,5 +1,10 @@
 # PROGRESS.md — Session Recovery & Live Status
 
+## 2026-12-14 · M18 阅读记录（基于 e5ca225）
+
+- 右栏支持 Markdown 编辑、预览、回复与导出。DSH journals 按仓库保存最近 20 轮问答和 50 条通知，支持已读、回看与清空。
+- typecheck、lint、63 项测试及 build 通过。实际 vLLM 回看、隔离环境通知和清空记录验证见 docs/UI-REVIEW.md。清空后首次定位笔记标签超时，重载及独立复测通过。
+
 ## 2026-12-14 · M17 专题导读（基于 bf71825）
 
 - 设计与证据边界见 docs/TOPIC-STUDY.md，截图及验收见 docs/UI-REVIEW.md。新增专题检索、长函数关键窗口、模块导读、流程 DAG、调用邻域与时序视图。

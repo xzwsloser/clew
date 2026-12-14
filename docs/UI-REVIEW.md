@@ -134,3 +134,9 @@ DSH Web、Chromium、DeepSeek Flash，vLLM 4e2e45f。同一问题可产生不同
 - 1280 × 800，英文 Graphite。[英文导读](screenshots/study-en.png) 记录于最后增加独立关键行标签之前。6 个阅读步骤、5 条消息，导读、调用节点和边可定位。第一轮英文结果仅保留一个阶段，改用同一条带定位的讲解生成阶段，复测通过。
 - 1920 × 1080，中文 Paper。验证独立分支、消息和调用处跳转。Ctrl+P、Ctrl+Shift+F、Esc、帮助文案另行验证。走查后恢复中文 Sakura。
 - 初版全调用图分屏缩至 21%，改为局部上下游，保留全图及选择器。密图仍可能需要缩放。没有真实跑遍所有模型、语言与无网络状态。静态边过滤、空邻域、越界、无效前驱及多输入关系使用单元测试验证。
+
+## M18 · Chromium and DSH, 2026-12-14
+
+- [1920 × 1080, Markdown](screenshots/markdown-zh.png) — edited a note with tasks, code, a table and a quote. Verified replies, export, keyboard save, inert raw HTML, images and unsafe links. Simulated IME composition in chat and verified that Enter did not submit. Esc preserved the expanded draft.
+- [1440 × 900, saved analysis](screenshots/chat-history-zh.png) — asked DeepSeek about PagedAttention in vLLM. After restarting the host, reopened seven steps from history without a second generation.
+- [1280 × 800, Graphite](screenshots/inbox-en.png) — isolated DSH profile with static fallback and note events. Reopened three notifications after restart, marked them read and checked the count on reload. One post-clear tab lookup timed out. Reload confirmed zero chats and retained notes, then a fresh browser run passed the whole clear-and-open sequence.

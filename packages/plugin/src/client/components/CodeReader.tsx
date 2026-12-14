@@ -576,7 +576,8 @@ export function CodeReader({
                         onOpenNote(note.id);
                       }}
                     >
-                      {note.tags.includes('AI') ? '✦ AI' : '✎'} · {note.title || note.body}
+                      {note.tags.includes('AI') ? '✦ AI' : '✎'} ·{' '}
+                      {note.title || note.body.split('\n', 1)[0]?.replace(/^#{1,6}\s+/, '')}
                     </button>
                   )}
                 </div>

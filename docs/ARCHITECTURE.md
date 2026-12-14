@@ -224,3 +224,22 @@ flowchart LR
 ```
 
 [Topic study design and evidence limits](TOPIC-STUDY.md). The existing streaming analysis endpoints carry the lesson. No model-generated edge can promote a call to verified status.
+
+## M18 · Repository reading history
+
+The annotations table remains the source of truth for Markdown text and replies. Rendering and export happen in the client. The renderer drops HTML, replaces images with alt text and permits only explicit HTTP(S) links. Export fences source and metadata and conservatively fences entries containing HTML, image syntax or suspicious protocols.
+
+```mermaid
+flowchart LR
+  A[Web question with remember enabled] --> B[Trace or QA completion]
+  B --> J[JournalService]
+  N[Annotation save or reply] --> J
+  J --> K[DSH journals KV by repoId]
+  K --> G[journal/get]
+  G --> U[useJournal]
+  U --> R[Local analysis replay]
+  U --> C[journal/read or journal/clear]
+  C --> J
+```
+
+A serialized read-modify-write updates each bounded journal under Zod validation. The latest 20 completed exchanges include source evidence, paths and diagrams. The latest 50 notices hold read state and target IDs. Targets can expire independently. Clearing a journal leaves annotations intact. A failed history write does not discard the returned answer. Transient progress and unsent input stay out of storage. The client keeps replay separate from model context, which uses at most three recent exchanges from the current session. Replayed locations refer to the original analysis and may drift after a repository update.

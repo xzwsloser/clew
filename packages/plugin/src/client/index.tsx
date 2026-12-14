@@ -1,3 +1,4 @@
+import { useJournal } from './hooks/useJournal.js';
 import { observeImport, importFailure } from './import-progress.js';
 import { isStudyGoal, JobStateSchema } from '@clew/shared/contracts';
 import { useReading } from './hooks/useReading.js';
@@ -136,6 +137,18 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
   const [activeJob, setActiveJob] = useState<JobState | null>(null);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
 
+  const journal = useJournal(activeRepoId, setErrorBanner);
+  const conversations = useMemo(
+    () =>
+      [
+        ...new Map(
+          [...journal.chats, ...qaHistory]
+            .filter((item) => item.trace.repoId === activeRepoId)
+            .map((item) => [item.id, item]),
+        ).values(),
+      ].slice(-20),
+    [journal.chats, qaHistory, activeRepoId],
+  );
   const reading = useReading(activeRepoId, setErrorBanner);
   const [viewMode, setViewMode] = useState<CenterViewMode>('code');
   const {
@@ -642,11 +655,11 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
       isStudyGoal(question) &&
       !/这段|这里|当前|选中|this (?:code|function|selection)/i.test(question);
     const file = !wholeTopic && activeFile && selectedRange ? activeFile : '';
-    const context = { language, modelRoute, repoId: activeRepoId };
+    const context = { language, modelRoute, repoId: activeRepoId, remember: true };
     const history = qaHistory
       .slice(-3)
       .map((q) => (q.question + '\n' + q.trace.narrative).slice(0, 1200));
-    const res = await callClewRpc<{ trace: TraceGraph }>(
+    const res = await callClewRpc<{ trace: TraceGraph; historySaved?: boolean }>(
       file ? 'qa/ask' : 'trace/run',
       file
         ? {
@@ -685,6 +698,8 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
       return;
     }
     const next = res.value.trace;
+    if (res.value.historySaved === false) setErrorBanner(t('ui.chat.failed'));
+    else void journal.sync();
     present(next);
     setQaHistory((prev) => [
       ...prev.slice(-19),
@@ -1075,10 +1090,39 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
                     },
                   );
                   if (epoch !== generation.current) return;
-                  if (res.ok) setAnnotations((prev) => [res.value.annotation, ...prev]);
-                  else setErrorBanner(res.error.message);
+                  if (res.ok) {
+                    void journal.sync();
+                    setAnnotations((prev) => [res.value.annotation, ...prev]);
+                  } else setErrorBanner(res.error.message);
                 }}
-                qaHistory={qaHistory}
+                qaHistory={conversations}
+                activity={{
+                  notices: journal.notices,
+                  ack: (ids) => journal.sync('read', ids),
+                  clear: async () => {
+                    if (!(await journal.sync('clear'))) return false;
+                    setQaHistory([]);
+                    setTrace(null);
+                    setProcessTrace(null);
+                    setViewMode('code');
+                    return true;
+                  },
+                  open: (n) => {
+                    const chat = conversations.find((c) => c.id === n.target);
+                    if (chat) {
+                      present(chat.trace);
+                      return;
+                    }
+                    const note = annotations.find((a) => a.id === n.target);
+                    if (note) {
+                      setRightTab('annotations');
+                      setNoteFocus({ id: note.id });
+                      jumpToEvidence(note.file, note.startLine);
+                      return;
+                    }
+                    setErrorBanner(t('ui.chat.expired'));
+                  },
+                }}
 
                 onSubmitQuestion={(q) => void handleAskQuestion(q)}
                 onOpenCitation={(file, line, sym) => {
@@ -1102,6 +1146,7 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
                       setErrorBanner(res.error.message);
                       return false;
                     }
+                    void journal.sync();
                     setAnnotations((prev) => [res.value.annotation, ...prev]);
                     setDraftAnnRange((prev) => (prev === draftAnnRange ? null : prev));
                     setNoteFocus({ id: res.value.annotation.id });
@@ -1119,6 +1164,7 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
                       setErrorBanner(res.error.message);
                       return false;
                     }
+                    void journal.sync();
                     setAnnotations((prev) =>
                       prev.map((a) => (a.id === id ? res.value.annotation : a)),
                     );

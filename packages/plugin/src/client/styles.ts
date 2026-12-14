@@ -1,3 +1,4 @@
+import { conversationStyles } from './styles/conversation.js';
 import { readingStyles } from './styles/reading.js';
 import { studyStyles } from './styles/study.js';
 import { logicStyles } from './styles/logic.js';
@@ -1134,4 +1135,5 @@ ${workspaceStyles}
 ${logicStyles}
 ${studyStyles}
 ${readingStyles}
+${conversationStyles}
 `;

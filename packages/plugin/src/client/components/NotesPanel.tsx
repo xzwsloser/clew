@@ -1,3 +1,4 @@
+import { MarkdownEditor, MarkdownNote } from './MarkdownNote.js';
 import { useEffect, useRef, useMemo, useState } from 'react';
 import type { AnnotationRecord } from '@clew/shared/contracts';
 import { downloadNotes, filterNotes, type NoteStatus } from '../notebook.js';
@@ -178,14 +179,13 @@ export function NotesPanel({
               onChange={(e) => changeDraft({ title: e.target.value })}
               placeholder={t('ui.annotations.titlePlaceholder')}
             />
-            <textarea
-              className="clew-textarea"
-              ref={draftInput}
-              rows={5}
+            <MarkdownEditor
+              key={key}
+              t={t}
+              inputRef={draftInput}
               value={annBody}
-              onChange={(e) => changeDraft({ body: e.target.value })}
-              placeholder={t('ui.annotations.bodyPlaceholder')}
-              data-testid="clew-ann-body-input"
+              onChange={(body) => changeDraft({ body })}
+              testId="clew-ann-body-input"
             />
             <div className="clew-btn-row">
               <button
@@ -246,10 +246,10 @@ export function NotesPanel({
                       setEditing(null);
                   }}
                 >
-                  <textarea
-                    className="clew-textarea"
+                  <MarkdownEditor
+                    t={t}
                     value={editing.body}
-                    onChange={(e) => setEditing({ ...editing, body: e.target.value })}
+                    onChange={(body) => setEditing({ ...editing, body })}
                   />
                   <button type="submit" className="clew-btn" disabled={!editing.body.trim()}>
                     {t('ui.annotations.save')}
@@ -259,11 +259,12 @@ export function NotesPanel({
                   </button>
                 </form>
               ) : (
-                <div className="clew-prose">{ann.body}</div>
+                <MarkdownNote text={ann.body} />
               )}
               {ann.replies.map((rep) => (
                 <div key={rep.id} className="clew-ann-reply">
-                  <span className="clew-mono">{t('ui.author.' + rep.author)}:</span> {rep.body}
+                  <span className="clew-mono">{t('ui.author.' + rep.author)}:</span>{' '}
+                  <MarkdownNote text={rep.body} />
                 </div>
               ))}
               <div className="clew-btn-row" style={{ marginTop: 6 }}>
@@ -317,15 +318,30 @@ export function NotesPanel({
                   }
                 }}
               >
-                <input
-                  type="text"
-                  className="clew-input-xs"
+                <textarea
+                  rows={2}
+                  className="clew-textarea"
                   value={replyDrafts[ann.id] ?? ''}
-                  onChange={(e) =>
-                    setReplyDrafts((prev) => ({ ...prev, [ann.id]: e.target.value }))
-                  }
+                  onChange={(e) => setReplyDrafts({ ...replyDrafts, [ann.id]: e.target.value })}
+                  onKeyDown={(e) => {
+                    if (
+                      e.key === 'Enter' &&
+                      (e.ctrlKey || e.metaKey) &&
+                      !e.nativeEvent.isComposing
+                    ) {
+                      e.preventDefault();
+                      e.currentTarget.form?.requestSubmit();
+                    }
+                  }}
                   placeholder={t('ui.annotations.replyPlaceholder')}
                 />
+                <button
+                  className="clew-btn-xs"
+                  type="submit"
+                  disabled={!replyDrafts[ann.id]?.trim()}
+                >
+                  {t('ui.md.reply')}
+                </button>
               </form>
             </div>
           ))

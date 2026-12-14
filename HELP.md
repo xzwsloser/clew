@@ -33,6 +33,14 @@ Clew 根据工作区宽度自动切换布局。空间不足时两个侧栏轮流
 
 在 **笔记** 中选择 **当前文件** 或按状态筛选，搜索路径、标题、源码摘录、正文或回复。**导出 Markdown** 仅下载当前结果，包含路径、源码片段与回复，请留意私有信息。保存失败会保留输入。不同选区的草稿分别保留，切换仓库、关闭或刷新页面前请保存。
 
+## 写长问题、记笔记与回看回答
+
+打开 **AI 对话**，按 Enter 发送，Shift + Enter 换行。写长问题时点 **展开输入框**，此时 Enter 换行，Ctrl / ⌘ + Enter 发送，Esc 收起并保留文字。用选区旁的 × 移除源码范围。
+
+**笔记** 正文和回复支持 Markdown。试试用 `##` 分节、用 `- [ ]` 列待查问题、用三个反引号包围代码。展开可对照预览，Ctrl / ⌘ + B 加粗，Ctrl / ⌘ + Enter 保存。未发送的问题和未保存的笔记不会跨刷新保留。
+
+每个仓库在 DSH 保留最近 20 轮问答和 50 条站内通知，包括已读状态。点铃铛定位回答或笔记，点 **回看分析** 重开图表，无需重新请求模型。历史可能包含私有路径和源码片段，代码更新后请重新核对引用。**通知 → 清空记录** 经确认后清除当前仓库的对话和通知，保留笔记。
+
 ## 如何判断答案是否可靠
 
 右下角模型选择同时用于追踪和问答。中文模式要求模型用简体中文解释，即使问题用英文。模型不可用或引用校验失败时，留意 **静态分析** 标签和原因。可改用精确函数名重试，或在 **帮助** 中打开诊断。
@@ -79,6 +87,14 @@ A verified call has a source location. Dependencies, inferred calls, data flow a
 
 Clew never runs scripts from imported repositories. Tracing and asking questions may share snippets, paths, commit information and conversation context with the selected model via DSH. Check permissions before analyzing private code.
 
+
+### Chat, Markdown and notifications
+
+In chat, Enter sends and Shift + Enter inserts a line break. Expand the composer for long questions. In the expanded window, Enter adds a line, Ctrl / ⌘ + Enter sends and Esc collapses the window without losing text.
+
+Write notes and replies in Markdown. Expand to preview headings, tables, tasks and fenced code alongside your text. Ctrl / ⌘ + B applies bold and Ctrl / ⌘ + Enter saves. Save before refreshing. Unsent drafts are temporary.
+
+DSH keeps the latest 20 exchanges and 50 in-app notifications per repository, including read status. Use the bell to revisit a note or answer. **Review analysis** reopens saved diagrams without another model request. History can include private paths and source snippets. Recheck references after source changes. Confirm **Clear history** in the inbox to remove that repository’s conversations and notifications while keeping saved notes.
 
 ## 大仓库导入 / Large repositories
 

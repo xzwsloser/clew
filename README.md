@@ -48,6 +48,14 @@ After updating a linked local installation, rebuild, restart DSH web and reload 
 
 ## Return to your reading
 
+In chat, Enter sends and Shift + Enter inserts a line break. Expand the composer for long questions. In the expanded window, Enter adds a line, Ctrl / ⌘ + Enter sends and Esc collapses the window without losing text.
+
+Write notes and replies in Markdown. Expand to preview headings, tables, tasks and fenced code alongside your text. Ctrl / ⌘ + B applies bold and Ctrl / ⌘ + Enter saves. Save before refreshing. Unsent drafts are temporary.
+
+DSH keeps the latest 20 exchanges and 50 in-app notifications per repository, including read status. Use the bell to revisit a note or answer. **Review analysis** reopens saved diagrams without another model request. History can include private paths and source snippets. Recheck references after source changes. Confirm **Clear history** in the inbox to remove that repository’s conversations and notifications while keeping saved notes.
+
+[Markdown preview](docs/screenshots/markdown-zh.png) · [Saved analysis](docs/screenshots/chat-history-zh.png) · [Inbox](docs/screenshots/inbox-en.png)
+
 Use the half-circle menu to adjust reading size from 13 to 20 px. **Continue reading** reopens the last location for the repository. In **Notes**, filter by file, state or text and export matching notes with excerpts and replies to Markdown. [Reader design and review](docs/READER-UX.md)
 
 ## Make room for the code

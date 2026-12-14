@@ -572,7 +572,10 @@ export const AnalysisUpdateSchema = z.discriminatedUnion('type', [
 ]);
 export type AnalysisUpdate = z.infer<typeof AnalysisUpdateSchema>;
 export const AnalysisResultSchema = z.discriminatedUnion('ok', [
-  z.object({ ok: z.literal(true), value: z.object({ trace: TraceGraphSchema }) }),
+  z.object({
+    ok: z.literal(true),
+    value: z.object({ trace: TraceGraphSchema, historySaved: z.boolean().optional() }),
+  }),
   z.object({
     ok: z.literal(false),
     error: z.object({
@@ -591,3 +594,29 @@ export const ReadingPositionSchema = z
   })
   .strict();
 export type ReadingPosition = z.infer<typeof ReadingPositionSchema>;
+
+export const ExchangeSchema = z.object({
+  id: z.string().min(1),
+  question: z.string().trim().min(1).max(4000),
+  file: z.string(),
+  range: z.object({
+    start: z.number().int().positive(),
+    end: z.number().int().positive(),
+    columns: SelectionColumnsSchema.optional(),
+  }),
+  trace: TraceGraphSchema,
+});
+export type Exchange = z.infer<typeof ExchangeSchema>;
+export const NoticeSchema = z.object({
+  id: z.string().uuid(),
+  kind: z.enum(['answer', 'fallback', 'note', 'reply', 'update']),
+  at: z.string(),
+  read: z.boolean(),
+  target: z.string(),
+  label: z.string().max(200),
+});
+export const JournalSchema = z.object({
+  chats: z.array(ExchangeSchema).max(20),
+  notices: z.array(NoticeSchema).max(50),
+});
+export type Journal = z.infer<typeof JournalSchema>;

@@ -467,7 +467,22 @@ it('plans a semantic trace without lexical hits and grounds selection answers ac
     if (!imp.ok) throw Error(imp.error.message);
     const repoId = imp.value.repo.id;
     type Result = { trace: TraceGraph };
-    const trace = await stub.callRpc<Result>('trace/run', { repoId, goal: '如何查找账户' });
+    const trace = await stub.callRpc<Result>('trace/run', {
+      repoId,
+      goal: '如何查找账户',
+      remember: true,
+    });
+    expect(await stub.callRpc('journal/get', { repoId })).toMatchObject({
+      ok: true,
+      value: {
+        chats: [{ question: '如何查找账户', trace: { repoId } }],
+        notices: [{ kind: 'answer', read: false }],
+      },
+    });
+    expect(await stub.callRpc('journal/clear', { repoId })).toMatchObject({
+      ok: true,
+      value: { chats: [], notices: [] },
+    });
     expect(trace.ok && trace.value.trace.telemetry.agentEnhanced).toBe(true);
     const catalog = await stub.callRpc('models/list', {});
     expect(catalog.ok && catalog.value).toEqual({

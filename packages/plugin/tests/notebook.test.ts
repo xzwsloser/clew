@@ -33,3 +33,12 @@ it('exports source, path, replies and status as inert fenced text', () => {
     expect(doc).toContain(text);
   expect(doc.indexOf('````')).toBeLessThan(doc.indexOf('<script>'));
 });
+
+it('preserves Markdown formatting in exported notes and replies', () => {
+  const doc = notesMarkdown([
+    { ...note, body: '## Plan\n\n- **read**', replies: [{ ...note.replies[0]!, body: '> quote' }] },
+  ]);
+  expect(doc).toContain('\n\n## Plan\n\n- **read**\n\n');
+  expect(doc).toContain('\n\n> quote\n');
+  expect(doc).not.toContain('###\n## Plan');
+});

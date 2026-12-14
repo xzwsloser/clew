@@ -22,7 +22,7 @@ export function filterNotes(
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 
-// Fence every untrusted field, including paths, with a delimiter longer than any embedded run.
+// Fence untrusted source and metadata, including paths, with a delimiter longer than any embedded run.
 function fence(text: string) {
   const ticks = String.fromCharCode(96);
   const width = Array.from(text.matchAll(/\x60+/g)).reduce(
@@ -31,6 +31,12 @@ function fence(text: string) {
   );
   const delimiter = ticks.repeat(width);
   return [delimiter, text, delimiter].join('\n');
+}
+
+// Export ordinary Markdown as authored. Keep HTML and image-bearing entries
+// inert in readers that allow remote resource loading or raw HTML.
+function markdownBody(text: string) {
+  return /<\/?[a-z][^>]*>|!\[|(?:javascript|data|vbscript)\s*:/i.test(text) ? fence(text) : text;
 }
 
 export function notesMarkdown(notes: AnnotationRecord[]) {
@@ -51,8 +57,12 @@ export function notesMarkdown(notes: AnnotationRecord[]) {
               .join('\n'),
           ),
           fence(n.anchorLineText),
-          fence([n.title, n.body].filter(Boolean).join('\n\n')),
-          ...n.replies.map((r) => fence(r.author + ' · ' + r.createdAt + '\n' + r.body)),
+          ...(n.title ? [fence(n.title)] : []),
+          markdownBody(n.body),
+          ...n.replies.flatMap((r) => [
+            fence(r.author + ' · ' + r.createdAt),
+            markdownBody(r.body),
+          ]),
         ].join('\n\n'),
       ),
     ].join('\n\n') + '\n'

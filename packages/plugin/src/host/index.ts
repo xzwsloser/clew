@@ -1,3 +1,5 @@
+import { JournalService } from './services/journal.js';
+import { JournalSchema, type Journal, type TraceGraph } from '@clew/shared';
 import type { AnalysisUpdate } from '@clew/shared';
 import { readFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
@@ -88,6 +90,7 @@ export async function apply(ctx: DshHostContext): Promise<void> {
   const domain: DshDomain<
     ClewGlobalState,
     {
+      journals: Journal;
       repos: z.infer<typeof RepoRecordSchema>;
       annotations: z.infer<typeof AnnotationRecordSchema>;
       paths: z.infer<typeof ReadingPathRecordSchema>;
@@ -106,6 +109,7 @@ export async function apply(ctx: DshHostContext): Promise<void> {
       },
     },
     tables: {
+      journals: { valueSchema: JournalSchema },
       repos: { valueSchema: RepoRecordSchema },
       annotations: { valueSchema: AnnotationRecordSchema },
       paths: { valueSchema: ReadingPathRecordSchema },
@@ -138,6 +142,42 @@ export async function apply(ctx: DshHostContext): Promise<void> {
   const jobs = new JobQueueService(bus);
   ctx.effect(() => () => jobs.cancelAll(), 'clew:cancel-jobs');
   const projects = new ProjectService(domain.table('repos'), cacheDir, cloneRoot, jobs);
+  const journal = new JournalService(domain.table('journals'));
+  async function remember(
+    trace: TraceGraph,
+    question: string,
+    selection?: {
+      file: string;
+      startLine: number;
+      endLine: number;
+      columns?: z.infer<typeof SelectionColumnsSchema>;
+    },
+  ) {
+    const exchange = {
+      trace,
+      id: trace.traceId,
+      question,
+      file: selection?.file ?? '',
+      range: {
+        start: selection?.startLine ?? 1,
+        end: selection?.endLine ?? 1,
+        columns: selection?.columns,
+      },
+    };
+    try {
+      await journal.notify(
+        trace.repoId,
+        trace.telemetry.agentEnhanced ? 'answer' : 'fallback',
+        trace.traceId,
+        question,
+        exchange,
+      );
+      return true;
+    } catch {
+      jobs.log('warn', 'Could not store reading history');
+      return false;
+    }
+  }
   const models = new ModelCatalogService(ctx);
   const traces = new TraceService(() => liveAgents, projects, jobs, bus, models);
   const annotations = new AnnotationService(
@@ -383,9 +423,23 @@ export async function apply(ctx: DshHostContext): Promise<void> {
         return rpcOk(await models.list());
       }
 
+      case 'journal/get':
+      case 'journal/read':
+      case 'journal/clear': {
+        const { repoId } = z.object({ repoId: z.string().min(1) }).parse(payload);
+        projects.getRepo(repoId);
+        if (endpoint === 'journal/read')
+          await journal.ack(
+            repoId,
+            z.object({ ids: z.array(z.string().uuid()).max(50) }).parse(payload).ids,
+          );
+        if (endpoint === 'journal/clear') await journal.clear(repoId);
+        return rpcOk(journal.read(repoId));
+      }
       case 'trace/run': {
         const parsed = z
           .object({
+            remember: z.boolean().optional(),
             language: UiLanguageSchema.optional(),
             modelRoute: ModelRouteSchema.optional(),
             repoId: z.string().min(1),
@@ -395,12 +449,15 @@ export async function apply(ctx: DshHostContext): Promise<void> {
             maxTokens: z.number().int().positive().max(16000).optional(),
           })
           .parse(payload);
-        return rpcOk({ trace: await traces.runTrace(parsed, send) });
+        const { remember: save, ...input } = parsed;
+        const trace = await traces.runTrace(input, send);
+        return rpcOk({ trace, historySaved: save ? await remember(trace, input.goal) : undefined });
       }
 
       case 'qa/ask': {
         const parsed = z
           .object({
+            remember: z.boolean().optional(),
             language: UiLanguageSchema.optional(),
             modelRoute: ModelRouteSchema.optional(),
             repoId: z.string().min(1),
@@ -415,7 +472,12 @@ export async function apply(ctx: DshHostContext): Promise<void> {
           .refine((v) => v.endLine >= v.startLine && v.endLine - v.startLine < 1000)
           .refine((v) => !v.columns || v.endLine !== v.startLine || v.columns.end > v.columns.start)
           .parse(payload);
-        return rpcOk(await traces.askContextualQuestion(parsed, send));
+        const { remember: save, ...input } = parsed;
+        const result = await traces.askContextualQuestion(input, send);
+        return rpcOk({
+          ...result,
+          historySaved: save ? await remember(result.trace, input.question, input) : undefined,
+        });
       }
 
       case 'annotations/list': {
@@ -437,7 +499,16 @@ export async function apply(ctx: DshHostContext): Promise<void> {
             tags: z.array(z.string()).optional(),
           })
           .parse(payload);
-        return rpcOk({ annotation: await annotations.createAnnotation(parsed) });
+        const annotation = await annotations.createAnnotation(parsed);
+        await journal
+          .notify(
+            annotation.repoId,
+            'note',
+            annotation.id,
+            annotation.file + ':' + annotation.startLine,
+          )
+          .catch(() => jobs.log('warn', 'Could not store note notification'));
+        return rpcOk({ annotation });
       }
 
       case 'annotations/update': {
@@ -450,7 +521,16 @@ export async function apply(ctx: DshHostContext): Promise<void> {
             replyAuthor: z.enum(['user', 'assistant']).optional(),
           })
           .parse(payload);
-        return rpcOk({ annotation: await annotations.updateAnnotation(parsed) });
+        const annotation = await annotations.updateAnnotation(parsed);
+        await journal
+          .notify(
+            annotation.repoId,
+            parsed.replyBody ? 'reply' : 'update',
+            annotation.id,
+            annotation.file + ':' + annotation.startLine,
+          )
+          .catch(() => jobs.log('warn', 'Could not store note notification'));
+        return rpcOk({ annotation });
       }
 
       case 'annotations/delete': {
