@@ -38,6 +38,8 @@ dsh web --host 127.0.0.1 --port 18765
 
 Open the full local URL printed by DSH and keep its sign-in token private. Choose **Clew → Import Repo** and supply a directory on the DSH machine or a Git URL. Configure credentials and models in DSH. The picker under the question box controls both tracing and Q&A.
 
+Open files as soon as scanning finishes. Open files get parsing priority. Q&A, definitions and workflows wait for the complete index. Cancel in the import dialog during download or in the toolbar while reading. [Benchmarks and design](docs/LARGE-REPOSITORIES.md)
+
 After updating a linked local installation, rebuild, restart DSH web and reload the page. Run a new trace to see the latest logic steps.
 
 ## Return to your reading

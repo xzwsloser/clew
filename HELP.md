@@ -4,7 +4,7 @@
 
 ## 第一次读一个仓库
 
-1. 点 **导入仓库**，填写 DSH 所在机器上的绝对路径或 Git 地址。索引后在左侧筛选文件，或从 **概览** 找入口。
+1. 点 **导入仓库**，填写 DSH 所在机器上的绝对路径或 Git 地址。扫描后在左侧筛选文件，或从 **概览** 找入口。
 2. 在右侧 **AI 对话** 输入“画出登录校验流程”。点行号、按 Shift 连选或拖选表达式后，可针对选区继续提问。点输入框上方的 × 切回整个仓库。选区结束列不包含在内。
 3. 问题立即出现。模型生成回答时，核对过引用行的完整要点会逐条预览。最终结果可能依据整份回答的校验而变化。
 4. 符号框可指定要查找的名字。**转到定义** 会打开源码，**更多操作** 可预览定义、查找引用或加入轨迹。**写笔记** 保存到 Clew，源码不会变化。
@@ -52,7 +52,7 @@ Clew 不执行导入仓库的脚本。追踪、解释和问答可能将代码片
 
 Open **Clew** in the DeepSeek Harness web sidebar. Choose **English** or **中文** at the top right. Clew initially follows the host locale and remembers your choice in the current DSH profile. New questions and traces request the chosen language, regardless of the question language. Source, names, notes and previous answers stay unchanged.
 
-1. **Import Repo** accepts an absolute directory on the DSH machine or a Git URL. Once indexed, use the explorer, Overview or Find.
+1. **Import Repo** accepts an absolute directory on the DSH machine or a Git URL. After scanning, use the explorer, Overview or Find.
 2. Ask chat to map the login workflow. Select lines with Shift or drag across an expression. The end column is exclusive. Click × to return to repository scope.
 3. Source-linked points appear as previews while the answer is being validated. Select a stage to see its purpose, functions and source links. Scroll to zoom, drag to pan and click the percentage to fit.
 4. Use the symbol field with **Go to definition**. **More actions** offers previews, references and trail entries. **Add note** saves to Clew without modifying source. See the shortcut table above or press F1.
@@ -72,3 +72,14 @@ Ask chat to annotate a section. Review and save each suggestion in Clew. Search,
 A verified call has a source location. Dependencies, inferred calls, data flow and unverified links have separate labels. Related calls can be siblings. If a model or citation check fails, look for the static analysis label, try a precise symbol or open diagnostics under Help.
 
 Clew never runs scripts from imported repositories. Tracing and asking questions may share snippets, paths, commit information and conversation context with the selected model via DSH. Check permissions before analyzing private code.
+
+
+## 大仓库导入 / Large repositories
+
+扫描结束即可打开文件，后台优先解析打开的文件。问答、定义跳转和流程分析等待完整索引。下载中可在导入窗口取消，开始阅读后可在顶部取消。 小屏文件树收起时按 Ctrl/⌘ B 展开。取消后重新导入可继续建立索引。
+
+出现 curl 56 或 early EOF 表示 Git 传输中断。Clew 会对临时网络错误自动重试，最多共三次。若终端能下载，检查 DSH 服务是否使用同一代理，或直接导入已下载的本地目录。
+
+Open files as soon as scanning finishes. Open files get parsing priority. Q&A, definitions and workflows wait for the complete index. Cancel in the import dialog during download or in the toolbar while reading. Use Ctrl/⌘ B to show a collapsed explorer. Reimport after cancellation to rebuild the index.
+
+Git errors such as curl 56 or early EOF indicate an interrupted download. Clew makes up to three attempts for transient failures. Check the DSH service’s proxy settings or import a local checkout.

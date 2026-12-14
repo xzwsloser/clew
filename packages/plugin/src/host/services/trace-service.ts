@@ -268,7 +268,7 @@ export class TraceService {
     send?: (update: AnalysisUpdate) => void,
   ) {
     const { repoId, goal, modelRoute, language, ...selection } = input;
-    const index = await this.projects.ensureIndex(repoId);
+    const index = await this.projects.ensureIndex(repoId, selection.file);
     await this.projects.assertIndexed(index, selection.file);
     const focus = (index.symbolsByFile.get(selection.file) ?? [])
       .filter((s) => s.startLine <= selection.startLine && s.endLine >= selection.endLine)

@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react';
+import { JobStateSchema, type JobState } from '@clew/shared/contracts';
+import { observeImport, stageLabel, importFailure } from '../import-progress.js';
+import { useEffect, useState, useRef } from 'react';
 import type {
   DefinitionCandidate,
   DiagnosticsSnapshot,
@@ -14,7 +16,7 @@ export function ImportRepoModal({
 }: {
   t: (key: string) => string;
   onClose: () => void;
-  onImported: (repoId: string) => void;
+  onImported: (job: JobState) => void;
 }) {
   const [sourceType, setSourceType] = useState<'local' | 'git'>('local');
   const [location, setLocation] = useState('');
@@ -22,23 +24,63 @@ export function ImportRepoModal({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const [job, setJob] = useState<JobState | null>(null);
+  const pending = useRef<string | null>(null);
+  const lifetime = useRef(new AbortController());
+  useEffect(() => {
+    const controller = new AbortController();
+    lifetime.current = controller;
+    return () => {
+      controller.abort();
+      if (pending.current) void callClewRpc('jobs/cancel', { jobId: pending.current });
+    };
+  }, []);
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!location.trim()) return;
+    if (!location.trim() || busy) return;
     setBusy(true);
     setError(null);
-    const res = await callClewRpc<{ repo: { id: string } }>('repo/import', {
+    const signal = lifetime.current.signal;
+    const res = await callClewRpc<{ job: JobState }>('repo/start', {
       sourceType,
       location: location.trim(),
       name: name.trim() || undefined,
     });
-    setBusy(false);
     if (!res.ok) {
-      setError(`${res.error.code}: ${res.error.message}`);
+      setBusy(false);
+      setError(importFailure(res.error.message, t));
       return;
     }
-    onImported(res.value.repo.id);
-    onClose();
+    const start = JobStateSchema.safeParse(res.value.job);
+    if (!start.success) {
+      setBusy(false);
+      setError('Invalid import job');
+      return;
+    }
+    if (signal.aborted) {
+      void callClewRpc('jobs/cancel', { jobId: start.data.jobId });
+      return;
+    }
+    pending.current = start.data.jobId;
+    await observeImport(
+      start.data,
+      (next) => {
+        setJob(next);
+        if (next.stage === 'failed' || next.stage === 'cancelled') {
+          pending.current = null;
+          setBusy(false);
+          setError(importFailure(next.error ?? t('ui.stage.' + next.stage), t));
+          return;
+        }
+        if (next.readable || next.stage === 'ready') {
+          pending.current = null;
+          onImported(next);
+          onClose();
+        }
+      },
+      signal,
+    );
   };
 
   return (
@@ -61,49 +103,60 @@ export function ImportRepoModal({
           </button>
         </div>
         <form onSubmit={(e) => void submit(e)} className="clew-modal-body">
-          <div className="clew-segmented" style={{ marginBottom: 10 }}>
-            <button
-              type="button"
-              className={`clew-seg-btn ${sourceType === 'local' ? 'active' : ''}`}
-              onClick={() => setSourceType('local')}
-            >
-              {t('ui.importModal.local')}
-            </button>
-            <button
-              type="button"
-              className={`clew-seg-btn ${sourceType === 'git' ? 'active' : ''}`}
-              onClick={() => setSourceType('git')}
-            >
-              {t('ui.importModal.git')}
-            </button>
-          </div>
-          <label htmlFor="clew-location" className="clew-field-label">
-            {sourceType === 'local' ? t('ui.importModal.pathLabel') : t('ui.importModal.urlLabel')}
-          </label>
-          <input
-            type="text"
-            className="clew-input-full"
-            id="clew-location"
-            value={location}
-            onChange={(e) => setLocation(e.target.value)}
-            placeholder={
-              sourceType === 'local' ? '/path/to/repository' : 'https://github.com/org/repo.git'
-            }
-            data-testid="clew-import-location"
-            autoFocus
-          />
-          <label htmlFor="clew-name" className="clew-field-label">
-            {t('ui.importModal.nameLabel')}
-          </label>
-          <input
-            type="text"
-            className="clew-input-full"
-            id="clew-name"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder={t('ui.importModal.namePlaceholder')}
-          />
-          <p className="clew-empty-hint">{t('ui.importModal.readOnlyNotice')}</p>
+          <fieldset disabled={busy} className="clew-import-fields">
+            <div className="clew-segmented" style={{ marginBottom: 10 }}>
+              <button
+                type="button"
+                className={`clew-seg-btn ${sourceType === 'local' ? 'active' : ''}`}
+                onClick={() => setSourceType('local')}
+              >
+                {t('ui.importModal.local')}
+              </button>
+              <button
+                type="button"
+                className={`clew-seg-btn ${sourceType === 'git' ? 'active' : ''}`}
+                onClick={() => setSourceType('git')}
+              >
+                {t('ui.importModal.git')}
+              </button>
+            </div>
+            <label htmlFor="clew-location" className="clew-field-label">
+              {sourceType === 'local'
+                ? t('ui.importModal.pathLabel')
+                : t('ui.importModal.urlLabel')}
+            </label>
+            <input
+              type="text"
+              className="clew-input-full"
+              id="clew-location"
+              value={location}
+              onChange={(e) => setLocation(e.target.value)}
+              placeholder={
+                sourceType === 'local' ? '/path/to/repository' : 'https://github.com/org/repo.git'
+              }
+              data-testid="clew-import-location"
+              autoFocus
+            />
+            <label htmlFor="clew-name" className="clew-field-label">
+              {t('ui.importModal.nameLabel')}
+            </label>
+            <input
+              type="text"
+              className="clew-input-full"
+              id="clew-name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder={t('ui.importModal.namePlaceholder')}
+            />
+            <p className="clew-empty-hint">{t('ui.importModal.readOnlyNotice')}</p>
+          </fieldset>
+          {busy && job && (
+            <div role="status" className="clew-transfer" data-testid="clew-transfer">
+              <strong>{stageLabel(job, t)}</strong>
+              {job.total > 0 ? <progress value={job.processed} max={job.total} /> : <progress />}
+              <small>{t('ui.importModal.preview')}</small>
+            </div>
+          )}
           {error && (
             <div className="clew-error-box" role="alert">
               {error}
@@ -119,7 +172,11 @@ export function ImportRepoModal({
               disabled={busy || !location.trim()}
               data-testid="clew-import-submit"
             >
-              {busy ? t('ui.importModal.indexing') : t('ui.importModal.submit')}
+              {busy
+                ? t('ui.importModal.working')
+                : error
+                  ? t('ui.importModal.retry')
+                  : t('ui.importModal.submit')}
             </button>
           </div>
         </form>

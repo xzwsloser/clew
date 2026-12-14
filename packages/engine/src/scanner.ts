@@ -1,6 +1,6 @@
 import { createReadStream } from 'node:fs';
 import { open, readdir, readFile, stat } from 'node:fs/promises';
-import { basename, join } from 'node:path';
+import { basename } from 'node:path';
 import { createInterface } from 'node:readline';
 import ignore from 'ignore';
 import {
@@ -78,7 +78,7 @@ async function loadIgnoreMatcher(repoRoot: string): Promise<ReturnType<typeof ig
   const ig = ignore();
   for (const fileName of ['.gitignore', '.clewignore']) {
     try {
-      const content = await readFile(join(repoRoot, fileName), 'utf8');
+      const content = await readFile(resolveSafeRepoPath(repoRoot, fileName), 'utf8');
       ig.add(content);
     } catch {
       // Optional ignore file absent
@@ -124,62 +124,44 @@ export async function scanRepository(
     });
 
     const children: FileTreeNode[] = [];
+    const pending: typeof entries = [];
     for (const entry of entries) {
       throwIfAborted(options.signal);
       if (files.length >= maxFiles) break;
-
-      const relPath = dirRel ? `${dirRel}/${entry.name}` : entry.name;
-      if (entry.isSymbolicLink()) {
-        // Verify symlink stays strictly inside repoRoot; skip directories to prevent cycles
-        try {
-          resolveSafeRepoPath(canonicalRoot, relPath);
-        } catch {
-          continue;
-        }
-        if (entry.isDirectory()) continue;
-      }
-
+      const relPath = dirRel ? dirRel + '/' + entry.name : entry.name;
       if (entry.isDirectory()) {
-        if (DEFAULT_IGNORED_DIRS.has(entry.name) || ig.ignores(`${relPath}/`)) {
+        if (DEFAULT_IGNORED_DIRS.has(entry.name) || ig.ignores(relPath + '/')) continue;
+        const subtree = await walk(resolveSafeRepoPath(canonicalRoot, relPath));
+        if (subtree.children?.length) children.push(subtree);
+      } else if (entry.isFile() && !shouldSkipFilename(entry.name) && !ig.ignores(relPath)) {
+        pending.push(entry);
+      }
+    }
+    for (let offset = 0; offset < pending.length && files.length < maxFiles; offset += 12) {
+      throwIfAborted(options.signal);
+      const batch = await Promise.all(
+        pending.slice(offset, offset + 12).map(async (entry) => {
+          const path = dirRel ? dirRel + '/' + entry.name : entry.name;
+          const absolute = resolveSafeRepoPath(canonicalRoot, path);
+          const st = await stat(absolute);
+          if (st.size > maxFileSizeBytes || (await isBinaryFile(absolute))) return null;
+          return { path, language: detectLanguage(path), sizeBytes: st.size, mtimeMs: st.mtimeMs };
+        }),
+      );
+      for (const file of batch) {
+        if (files.length >= maxFiles) break;
+        if (!file) {
+          skippedLargeOrBinary++;
           continue;
         }
-        const childTree = await walk(join(absDir, entry.name));
-        if ((childTree.children?.length ?? 0) > 0) {
-          children.push(childTree);
-        }
-        continue;
-      }
-
-      if (!entry.isFile()) continue;
-      if (shouldSkipFilename(entry.name) || ig.ignores(relPath)) continue;
-
-      const absFile = resolveSafeRepoPath(canonicalRoot, relPath);
-      const st = await stat(absFile);
-      if (st.size > maxFileSizeBytes) {
-        skippedLargeOrBinary += 1;
-        continue;
-      }
-      if (await isBinaryFile(absFile)) {
-        skippedLargeOrBinary += 1;
-        continue;
-      }
-
-      const language = detectLanguage(relPath);
-      files.push({
-        path: relPath,
-        language,
-        sizeBytes: st.size,
-        mtimeMs: st.mtimeMs,
-      });
-      children.push({
-        name: entry.name,
-        path: relPath,
-        kind: 'file',
-        language,
-      });
-
-      if (options.onProgress && files.length % 25 === 0) {
-        options.onProgress(files.length, relPath);
+        files.push(file);
+        children.push({
+          name: basename(file.path),
+          path: file.path,
+          kind: 'file',
+          language: file.language,
+        });
+        if (files.length % 25 === 0) options.onProgress?.(files.length, file.path);
       }
     }
 

@@ -213,7 +213,16 @@
       "namePlaceholder": "默认使用目录或仓库名",
       "readOnlyNotice": "Clew 仅以只读模式索引源码，绝不执行目标仓库内的任何脚本。",
       "submit": "导入并索引",
-      "indexing": "正在索引..."
+      "indexing": "正在索引...",
+      "attempt": "尝试",
+      "preview": "扫描结束即可开始阅读，符号索引在后台继续。",
+      "readable": "可阅读 · 分析等待索引",
+      "retry": "重新导入",
+      "working": "导入中",
+      "stopped": "索引已取消。已扫描文件仍可阅读，重新导入可完成分析。",
+      "GIT_ACCESS": "无法下载或更新仓库，请检查 Git 地址、访问权限或本地改动。",
+      "GIT_NETWORK": "Git 下载多次中断，尚未开始索引。请检查 DSH 服务的网络与代理，或导入本地目录。",
+      "IMPORT_BUSY": "索引正在运行，请等任务结束或先取消。"
     },
     "palette": {
       "placeholder": "模糊搜索仓库文件与符号...（回车跳转）"
@@ -259,13 +268,17 @@
       "queued": "排队中",
       "scanning": "扫描中",
       "parsing": "解析中",
-      "indexing": "索引中",
+      "indexing": "构建符号关系",
       "retrieving": "检索中",
       "agent_analyzing": "模型分析中",
       "verifying": "核对证据中",
       "ready": "就绪",
       "cancelled": "已取消",
-      "failed": "失败"
+      "failed": "失败",
+      "downloading": "正在连接 Git 远程仓库",
+      "receiving": "接收 Git 对象",
+      "retrying": "连接中断，准备重试",
+      "saving": "写入缓存"
     },
     "kind": {
       "function": "函数",
@@ -313,7 +326,7 @@
       "close": "关闭",
       "shortcuts": "键盘快捷键",
       "start": "从仓库开始",
-      "startBody": "导入本地目录或 Git 地址，索引后从左侧文件树打开源码。用「查找」搜索文件、符号或正文。",
+      "startBody": "导入本地目录或 Git 地址，扫描后即可打开源码，完整索引就绪后可分析。用「查找」搜索文件、符号或正文。",
       "trace": "追踪一个流程",
       "traceBody": "在右侧对话输入“画出登录流程”。箭头表示 AI 推断的步骤依赖。点阶段查看解释和关键函数，点位置跳转源码。滚轮缩放，拖动空白区域平移。",
       "selection": "结合代码提问",

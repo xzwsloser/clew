@@ -80,7 +80,10 @@ describe('@clew/engine WASM Tree-sitter multi-language parser & incremental cach
     const repo = join(base, 'repo');
     const cacheDir = join(base, 'cache');
     mkdirSync(join(repo, 'src'), { recursive: true });
-    writeFileSync(join(repo, 'src', 'auth.ts'), 'export function verify(id: string) { return id.length > 0; }\n');
+    writeFileSync(
+      join(repo, 'src', 'auth.ts'),
+      'export function verify(id: string) { return id.length > 0; }\n',
+    );
     writeFileSync(
       join(repo, 'src', 'app.ts'),
       'import { verify } from "./auth.js";\nexport function boot() { return verify("ok"); }\n',
@@ -118,4 +121,31 @@ describe('@clew/engine WASM Tree-sitter multi-language parser & incremental cach
       rmSync(base, { recursive: true, force: true });
     }
   });
+});
+
+it('publishes the scan before parsing, allows file priority and stops on cancellation', async () => {
+  const base = mkdtempSync(join(tmpdir(), 'clew-stage-'));
+  try {
+    for (const file of ['a.py', 'b.py', 'c.py'])
+      writeFileSync(join(base, file), 'def load(): pass');
+    writeFileSync(join(base, '.clewignore'), 'b.py');
+    const order: string[] = [];
+    const abort = new AbortController();
+    await expect(
+      buildRepositoryIndex(base, {
+        signal: abort.signal,
+        onScanned(scan, _git, prioritize) {
+          expect(scan.files.some((f) => f.path === 'b.py')).toBe(false);
+          prioritize('c.py');
+        },
+        onParsed(file) {
+          order.push(file);
+          abort.abort();
+        },
+      }),
+    ).rejects.toThrow();
+    expect(order).toEqual(['c.py']);
+  } finally {
+    rmSync(base, { recursive: true, force: true });
+  }
 });

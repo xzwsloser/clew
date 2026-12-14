@@ -22,7 +22,7 @@ flowchart LR
     ClewHost -->|Agent Turns & Skills| DSHAgent["DSH Agent Runtime\n(ctx.agents / ctx.tools / ctx.skills)"]
 
     ClewEngine -->|Read-Only Access\nPath + Symlink Guard| LocalRepo[("Imported Local / Cloned Git Repo\n(Python / C / C++ / Go / Rust / TS/JS)")]
-    ClewEngine -->|Bounded Disposable Cache| DiskCache[("Local Symbol & AST Cache\n(gitHead + dirtyFingerprint)")]
+    ClewEngine -->|Bounded Disposable Cache| DiskCache[("Local Symbol & AST Cache\n(repoRoot + parserVersion)")]
 ```
 
 ---
@@ -120,7 +120,15 @@ sequenceDiagram
 stateDiagram-v2
     [*] --> Queued: Enqueue scan/index/trace job
     Queued --> Scanning: Acquire repo lock & respect .gitignore
-    Scanning --> Indexing: Diff git HEAD + dirtyFingerprint
+    Queued --> Downloading: Remote Git
+    Downloading --> Downloading: Transient retry
+    Downloading --> Failed
+    Downloading --> Cancelled
+    Downloading --> Scanning
+    Scanning --> Parsing: Publish read-only tree
+    Parsing --> Indexing: Merge in scan order
+    Parsing --> Cancelled
+    Parsing --> Failed
     Indexing --> Ready: Persist manifest & update disk cache
     Scanning --> Cancelled: User cancel / AbortSignal
     Indexing --> Cancelled: User cancel / AbortSignal
@@ -132,7 +140,7 @@ stateDiagram-v2
 
 ### Storage Split Summary
 - **`ctx.storageDomain` (Durable User State)**: Imported repo metadata, saved reading paths, exploration trails, line annotations (with anchor commit/hash), user settings, and compact trace history.
-- **Disposable Local Disk Cache (`$DSH_HOME/cache/clew/`)**: Per-file parsed symbol tables, import graphs, and AST line maps keyed by `(repoRoot, gitHead, dirtyFingerprint, parserVersion)`. Automatically invalidated via `git diff --name-status` and safely rebuilt on miss or corruption.
+- **Disposable Local Disk Cache (`$DSH_HOME/cache/clew/`)**: Per-file parsed symbol tables, import graphs, and AST line maps keyed by `(repoRoot, parserVersion)`. Recheck content hashes when HEAD or the dirty fingerprint changes. Rebuild invalid JSONL snapshots. See [progressive imports](LARGE-REPOSITORIES.md).
 
 ## Intelligent reading workflow
 

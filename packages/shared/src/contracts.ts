@@ -436,7 +436,13 @@ export const JobStateSchema = z.object({
   jobId: z.string(),
   repoId: z.string(),
   kind: z.enum(['index', 'trace', 'qa']),
+  attempt: z.number().int().positive().optional(),
+  readable: z.boolean().optional(),
   stage: z.enum([
+    'downloading',
+    'receiving',
+    'retrying',
+    'saving',
     'queued',
     'scanning',
     'parsing',

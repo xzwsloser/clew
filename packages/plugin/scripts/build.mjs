@@ -11,8 +11,8 @@ mkdirSync(libDir, { recursive: true });
 
 // 1. Build Host ESM bundle (inline @clew/shared and @clew/engine so external dsh profiles need no workspace:* links)
 await esbuild.build({
-  entryPoints: [resolve(pkgRoot, 'src/host/index.ts')],
-  outfile: resolve(libDir, 'index.js'),
+  entryPoints: { index: resolve(pkgRoot, 'src/host/index.ts'), 'parser-worker': resolve(pkgRoot, '../engine/src/parser-worker.ts') },
+  outdir: libDir,
   bundle: true,
   format: 'esm',
   platform: 'node',

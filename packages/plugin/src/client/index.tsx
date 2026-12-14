@@ -1,3 +1,5 @@
+import { observeImport, importFailure } from './import-progress.js';
+import { JobStateSchema } from '@clew/shared/contracts';
 import { useReading } from './hooks/useReading.js';
 import { readAnalysis, type PendingAnswer } from './analysis-stream.js';
 import { usePanels } from './hooks/usePanels.js';
@@ -130,6 +132,7 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
   const [references, setReferences] = useState<ReferenceHit[]>([]);
   const [activeRefSymbol, setActiveRefSymbol] = useState<string | null>(null);
 
+  const [background, setBackground] = useState<JobState | null>(null);
   const [activeJob, setActiveJob] = useState<JobState | null>(null);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
 
@@ -205,9 +208,12 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
   const workspaceRequest = useRef(0);
   const loadRepoWorkspace = useCallback(async (repoId: string) => {
     const request = ++workspaceRequest.current;
-    const [treeRes, ovRes, annRes, pathRes, statusRes] = await Promise.all([
+    // Only the overview needs a complete symbol index. Never block the file tree on it.
+    void callClewRpc<{ overview: RepoOverview }>('repo/overview', { repoId }).then((res) => {
+      if (request === workspaceRequest.current && res.ok) setOverview(res.value.overview);
+    });
+    const [treeRes, annRes, pathRes, statusRes] = await Promise.all([
       callClewRpc<{ tree: FileTreeNode }>('repo/tree', { repoId }),
-      callClewRpc<{ overview: RepoOverview }>('repo/overview', { repoId }),
       callClewRpc<{ annotations: AnnotationRecord[] }>('annotations/list', { repoId }),
       callClewRpc<{ paths: ReadingPathRecord[] }>('paths/list', { repoId }),
       callClewRpc<{ statuses: FileStatusRecord[] }>('status/list', { repoId }),
@@ -215,7 +221,7 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
 
     if (request !== workspaceRequest.current) return;
     if (treeRes.ok) setTree(treeRes.value.tree);
-    if (ovRes.ok) setOverview(ovRes.value.overview);
+    if (!treeRes.ok) setErrorBanner(treeRes.error.message);
     if (annRes.ok) setAnnotations(annRes.value.annotations);
     if (pathRes.ok) setSavedPaths(pathRes.value.paths);
     if (statusRes.ok) {
@@ -235,14 +241,13 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
         return;
       }
       setRepos(res.value.repos);
-      const nextId =
-        selectId ?? activeRepoId ?? res.value.lastRead ?? res.value.repos[0]?.id ?? null;
+      const nextId = selectId ?? res.value.lastRead ?? res.value.repos[0]?.id ?? null;
       if (nextId) {
         setActiveRepoId(nextId);
         await loadRepoWorkspace(nextId);
       }
     },
-    [activeRepoId, loadRepoWorkspace],
+    [loadRepoWorkspace],
   );
 
   useEffect(() => {
@@ -254,7 +259,8 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
     source.addEventListener('job_progress', (evt) => {
       try {
         const envelope = JSON.parse((evt as MessageEvent<string>).data) as { payload: JobState };
-        setActiveJob(envelope.payload);
+        const parsed = JobStateSchema.safeParse(envelope.payload);
+        if (parsed.success && parsed.data.kind !== 'index') setActiveJob(parsed.data);
       } catch {
         // Ignore malformed SSE frame
       }
@@ -263,6 +269,31 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
       source.close();
     };
   }, []);
+
+  const backgroundId = background?.jobId;
+  useEffect(() => {
+    if (!backgroundId || !background) return;
+    const controller = new AbortController();
+    void observeImport(
+      background,
+      (job) => {
+        if (job.stage === 'ready' || job.stage === 'cancelled' || job.stage === 'failed') {
+          setBackground(null);
+          if (job.stage !== 'ready')
+            setErrorBanner(
+              job.stage === 'cancelled'
+                ? t('ui.importModal.stopped')
+                : importFailure(job.error ?? t('ui.stage.failed'), t),
+            );
+          void callClewRpc<{ repos: RepoRecord[] }>('repo/list', {}).then((res) => {
+            if (res.ok) setRepos(res.value.repos);
+          });
+        } else setBackground(job);
+      },
+      controller.signal,
+    );
+    return () => controller.abort();
+  }, [backgroundId, t]);
 
   const generation = useRef(0);
   const navigation = useRef(0);
@@ -337,6 +368,24 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
     },
     [activeRepoId, tabs],
   );
+
+  useEffect(() => {
+    if (!overview || !activeRepoId || !activeFile) return;
+    const epoch = generation.current;
+    void callClewRpc<PageData>('file/read', {
+      repoId: activeRepoId,
+      file: activeFile,
+      startLine: 1,
+      endLine: 1,
+    }).then((res) => {
+      if (res.ok && epoch === generation.current)
+        setTabs((tabs) =>
+          tabs.map((tab) =>
+            tab.file === activeFile ? { ...tab, outline: res.value.outline } : tab,
+          ),
+        );
+    });
+  }, [overview]);
 
   const openFileAt = useCallback(
     async (
@@ -704,7 +753,7 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
           void loadRepoWorkspace(id);
         }}
         onOpenImport={() => setShowImportModal(true)}
-        activeJob={activeJob}
+        activeJob={background ?? activeJob}
         onCancelJob={(jobId) => {
           void callClewRpc('jobs/cancel', { jobId });
         }}
@@ -1093,9 +1142,11 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
         <ImportRepoModal
           t={t}
           onClose={() => setShowImportModal(false)}
-          onImported={(repoId) => {
+          onImported={(job) => {
             resetReader();
-            void refreshRepoList(repoId);
+            setErrorBanner(null);
+            if (job.stage !== 'ready') setBackground(job);
+            void refreshRepoList(job.repoId);
           }}
         />
       )}

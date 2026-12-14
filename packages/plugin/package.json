@@ -14,6 +14,7 @@
   },
   "files": [
     "lib/index.js",
+    "lib/parser-worker.js",
     "lib/client.js",
     "lib/elk-worker.js",
     "cordis.patch.yml",

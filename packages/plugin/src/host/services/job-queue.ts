@@ -2,6 +2,13 @@ import { randomUUID } from 'node:crypto';
 import type { JobState } from '@clew/shared';
 import type { ClewEventBus } from './event-bus.js';
 
+export type JobUpdate = (
+  stage: JobState['stage'],
+  processed: number,
+  total: number,
+  extra?: Pick<JobState, 'attempt' | 'readable'>,
+) => void;
+
 export interface DiagnosticLogEntry {
   timestamp: string;
   level: 'info' | 'warn' | 'error';
@@ -35,6 +42,10 @@ export class JobQueueService {
     return this.jobs.get(jobId);
   }
 
+  cancelAll() {
+    for (const id of this.controllers.keys()) this.cancelJob(id);
+  }
+
   cancelJob(jobId: string): boolean {
     const controller = this.controllers.get(jobId);
     const job = this.jobs.get(jobId);
@@ -54,13 +65,9 @@ export class JobQueueService {
   async runJob<T>(
     repoId: string,
     kind: JobState['kind'],
-    fn: (ctx: {
-      jobId: string;
-      signal: AbortSignal;
-      update: (stage: JobState['stage'], processed: number, total: number) => void;
-    }) => Promise<T>,
+    fn: (ctx: { jobId: string; signal: AbortSignal; update: JobUpdate }) => Promise<T>,
+    jobId: string = randomUUID(),
   ): Promise<{ jobId: string; result: T }> {
-    const jobId = randomUUID();
     const controller = new AbortController();
     this.controllers.set(jobId, controller);
 
@@ -78,10 +85,12 @@ export class JobQueueService {
     this.jobs.set(jobId, initial);
     this.bus.emit('job_progress', jobId, initial as unknown as Record<string, unknown>);
 
-    const update = (stage: JobState['stage'], processed: number, total: number) => {
+    const update: JobUpdate = (stage, processed, total, extra) => {
+      if (controller.signal.aborted) return;
       const prev = this.jobs.get(jobId) ?? initial;
       const next: JobState = {
         ...prev,
+        ...extra,
         stage,
         processed,
         total,
@@ -93,6 +102,7 @@ export class JobQueueService {
 
     try {
       const result = await fn({ jobId, signal: controller.signal, update });
+      controller.signal.throwIfAborted();
       update('ready', this.jobs.get(jobId)?.total ?? 1, this.jobs.get(jobId)?.total ?? 1);
       return { jobId, result };
     } catch (err) {
@@ -110,6 +120,13 @@ export class JobQueueService {
       throw err;
     } finally {
       this.controllers.delete(jobId);
+      if (this.jobs.size > 128)
+        for (const id of this.jobs.keys()) {
+          if (!this.controllers.has(id)) {
+            this.jobs.delete(id);
+            break;
+          }
+        }
     }
   }
 }

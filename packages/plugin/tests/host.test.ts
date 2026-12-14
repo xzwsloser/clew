@@ -1,4 +1,4 @@
-import type { TraceGraph } from '@clew/shared';
+import type { JobState, TraceGraph } from '@clew/shared';
 import { describe, expect, it } from 'vitest';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -600,6 +600,47 @@ it('plans a semantic trace without lexical hits and grounds selection answers ac
     await stub.disposeAll();
     if (prior === undefined) delete process.env.DSH_HOME;
     else process.env.DSH_HOME = prior;
+    rmSync(base, { recursive: true, force: true });
+  }
+});
+
+it('exposes a readable job before completion, rejects duplicates and cancels active parsing', async () => {
+  const base = mkdtempSync(join(tmpdir(), 'clew-progress-'));
+  const prev = process.env.DSH_HOME;
+  process.env.DSH_HOME = join(base, 'dsh');
+  const stub = createStubHostContext();
+  try {
+    const location = join(base, 'repo');
+    mkdirSync(location);
+    for (let i = 0; i < 160; i++) writeFileSync(join(location, i + '.py'), 'def hello(): pass');
+    await apply(stub.ctx);
+    const input = { sourceType: 'local', location };
+    const start = await stub.callRpc<{ job: JobState }>('repo/start', input);
+    if (!start.ok) throw Error(start.error.message);
+    const { jobId, repoId } = start.value.job;
+    expect(await stub.callRpc('repo/start', input)).toMatchObject({
+      ok: false,
+      error: { message: 'IMPORT_BUSY' },
+    });
+    const poll = async () => {
+      const res = await stub.callRpc<{ job: JobState }>('jobs/get', { jobId });
+      if (!res.ok) throw Error(res.error.message);
+      return res.value.job;
+    };
+    for (let i = 0; i < 300 && !(await poll()).readable; i++)
+      await new Promise((r) => setTimeout(r, 5));
+    expect((await stub.callRpc('file/read', { repoId, file: '159.py' })).ok).toBe(true);
+    expect((await poll()).stage).toBe('parsing');
+    const finished = stub.callRpc('repo/overview', { repoId });
+    await stub.callRpc('jobs/cancel', { jobId });
+    expect((await finished).ok).toBe(false);
+    expect((await poll()).stage).toBe('cancelled');
+    expect((await stub.callRpc('file/read', { repoId, file: '0.py' })).ok).toBe(true);
+    expect((await stub.callRpc('repo/import', input)).ok).toBe(true);
+  } finally {
+    await stub.disposeAll();
+    if (prev === undefined) delete process.env.DSH_HOME;
+    else process.env.DSH_HOME = prev;
     rmSync(base, { recursive: true, force: true });
   }
 });

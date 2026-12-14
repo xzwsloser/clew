@@ -1,4 +1,10 @@
 export const toolbarStyles = `
+.clew-import-fields{display:grid;min-width:0;border:0;margin:0;padding:0;gap:7px;}
+.clew-transfer{display:grid;gap:9px;padding:12px;border-radius:7px;background:var(--clew-bg-elevated);font-variant-numeric:tabular-nums;}
+.clew-transfer progress{accent-color:var(--clew-accent-verified);width:100%;height:6px;}
+.clew-import-status{display:flex;align-items:center;gap:9px;font-size:13px;font-variant-numeric:tabular-nums;flex-wrap:wrap;}
+.clew-import-status span{color:var(--clew-accent-verified);}
+.clew-import-status small,.clew-transfer small{color:var(--clew-text-secondary);font-size:12px;}
 .clew-topbar { container-type: inline-size; }
 .clew-qa-intro { padding: 14px 6px; color: var(--clew-text-secondary); line-height: 1.7; }
 .clew-qa-intro p { margin: 0 0 8px; }

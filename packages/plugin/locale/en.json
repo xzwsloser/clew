@@ -213,7 +213,16 @@
       "namePlaceholder": "Defaults to folder/repo name",
       "readOnlyNotice": "Clew indexes source files in read-only mode and never runs target repository scripts.",
       "submit": "Import & Index",
-      "indexing": "Indexing..."
+      "indexing": "Indexing...",
+      "attempt": "Attempt",
+      "preview": "Read files as soon as scanning finishes. Symbols are indexed in the background.",
+      "readable": "Readable · Analysis awaits index",
+      "retry": "Retry",
+      "working": "Importing",
+      "stopped": "Indexing cancelled. Scanned files remain readable. Reimport to enable analysis.",
+      "GIT_ACCESS": "Git transfer failed. Check the URL, permissions and local changes.",
+      "GIT_NETWORK": "Repeated Git connection failures before indexing. Check the DSH network and proxy or import a local folder.",
+      "IMPORT_BUSY": "Indexing is already running. Wait for completion or cancel it."
     },
     "palette": {
       "placeholder": "Search files and symbols across repository... (Enter to jump)"
@@ -259,13 +268,17 @@
       "queued": "Queued",
       "scanning": "Scanning",
       "parsing": "Parsing",
-      "indexing": "Indexing",
+      "indexing": "Linking symbols",
       "retrieving": "Retrieving",
       "agent_analyzing": "Analyzing",
       "verifying": "Verifying",
       "ready": "Ready",
       "cancelled": "Cancelled",
-      "failed": "Failed"
+      "failed": "Failed",
+      "downloading": "Connecting to Git remote",
+      "receiving": "Receiving Git objects",
+      "retrying": "Connection interrupted, retrying",
+      "saving": "Saving cache"
     },
     "kind": {
       "function": "function",
@@ -313,7 +326,7 @@
       "close": "Close",
       "shortcuts": "Keyboard shortcuts",
       "start": "Start with a repository",
-      "startBody": "Import a local directory or Git URL. After indexing, open files in the explorer. Use Find to search files, symbols or text.",
+      "startBody": "Import a local directory or Git URL. Open files after scanning. Analysis waits for the full index. Use Find to search files, symbols or text.",
       "trace": "Follow a request",
       "traceBody": "Ask chat to map the login workflow. Arrows show inferred dependencies. Select a stage for functions and source links. Scroll to zoom or drag to pan.",
       "selection": "Ask about code",

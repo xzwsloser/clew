@@ -120,3 +120,8 @@ A Chromium session in an isolated DSH profile opened a copy of the Clew client. 
 - [Paper notebook](screenshots/notebook-zh.png) shows a source excerpt, note and reply. Simulated a failed create request, verified text survived, retried and dismissed deletion. Drafts on separate lines stayed separate. The downloaded Markdown included the searched reply.
 - [Resume](screenshots/resume-zh.png) returned to line 625 with line 621 at the top after resizing, switching files and reloading. The first reload selected an unrelated repository. Prioritizing the most recently read repository fixed it.
 - [Compact Graphite](screenshots/reading-en.png) keeps the notebook beside the reader when the explorer collapses. Long source lines still scroll horizontally. See [findings and remaining work](READER-UX.md).
+
+## M16 · Chromium / DSH Web
+
+- [中文 1440 × 900](screenshots/import-zh.png) 展示真实 Git 导入后的解析计数，后台作业结束前已打开 arg_utils.py。另测下载中取消，jobs/get 返回 cancelled。
+- [English 1280 × 800](screenshots/import-en.png) shows Graphite with the explorer reopened via Ctrl+B. The toolbar wraps and keeps Cancel visible. The file opened during a warm import.

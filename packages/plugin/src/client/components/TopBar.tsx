@@ -1,3 +1,4 @@
+import { stageLabel } from '../import-progress.js';
 import { themes } from '../styles/themes.js';
 import { useEffect, useRef, type ReactNode } from 'react';
 import brandMark from '../../../icon.svg';
@@ -166,6 +167,7 @@ export function TopBar({
         <button
           type="button"
           className="clew-btn"
+          disabled={isRunning && activeJob?.kind === 'index'}
           onClick={onOpenImport}
           data-testid="clew-import-btn"
         >
@@ -174,14 +176,18 @@ export function TopBar({
       </div>
 
       {isRunning && activeJob && (
-        <button
-          type="button"
-          className="clew-btn clew-btn-danger"
-          onClick={() => onCancelJob(activeJob.jobId)}
-          data-testid="clew-cancel-job"
-        >
-          {t('ui.cancel')} · {t('ui.stage.' + activeJob.stage)}
-        </button>
+        <div className="clew-import-status" data-testid="clew-job-progress">
+          <span role="status">{stageLabel(activeJob, t)}</span>
+          {activeJob.readable && <small>{t('ui.importModal.readable')}</small>}
+          <button
+            type="button"
+            className="clew-text-btn"
+            onClick={() => onCancelJob(activeJob.jobId)}
+            data-testid="clew-cancel-job"
+          >
+            {t('ui.cancel')}
+          </button>
+        </div>
       )}
       <div className="clew-topbar-right">
         {activeRepoId && (

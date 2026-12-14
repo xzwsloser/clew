@@ -136,6 +136,7 @@ export async function apply(ctx: DshHostContext): Promise<void> {
 
   const bus = new ClewEventBus();
   const jobs = new JobQueueService(bus);
+  ctx.effect(() => () => jobs.cancelAll(), 'clew:cancel-jobs');
   const projects = new ProjectService(domain.table('repos'), cacheDir, cloneRoot, jobs);
   const models = new ModelCatalogService(ctx);
   const traces = new TraceService(() => liveAgents, projects, jobs, bus, models);
@@ -229,6 +230,7 @@ export async function apply(ctx: DshHostContext): Promise<void> {
         return rpcOk({ repos, lastRead });
       }
 
+      case 'repo/start':
       case 'repo/import': {
         const parsed = z
           .object({
@@ -237,6 +239,7 @@ export async function apply(ctx: DshHostContext): Promise<void> {
             name: z.string().optional(),
           })
           .parse(payload);
+        if (endpoint === 'repo/start') return rpcOk({ job: projects.startImport(parsed) });
         return rpcOk(await projects.importAndIndex(parsed));
       }
 
@@ -543,6 +546,11 @@ export async function apply(ctx: DshHostContext): Promise<void> {
         });
       }
 
+      case 'jobs/get': {
+        const { jobId } = z.object({ jobId: z.string().uuid() }).parse(payload);
+        const job = jobs.getJob(jobId);
+        return job ? rpcOk({ job }) : rpcErr(CLEW_ERROR_CODES.NOT_FOUND, 'Import job expired');
+      }
       case 'jobs/cancel': {
         const { jobId } = z.object({ jobId: z.string().min(1) }).parse(payload);
         return rpcOk({ cancelled: jobs.cancelJob(jobId) });

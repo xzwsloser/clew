@@ -1,8 +1,8 @@
-import { execFile } from 'node:child_process';
-import { createHash } from 'node:crypto';
-import { mkdir, stat } from 'node:fs/promises';
+import { transfer } from './git-transfer.js';
+import { createHash, randomUUID } from 'node:crypto';
+import { stat } from 'node:fs/promises';
 import { basename, join, resolve } from 'node:path';
-import { promisify } from 'node:util';
+
 import {
   CLEW_ERROR_CODES,
   resolveSafeRepoPath,
@@ -20,6 +20,7 @@ import {
   type SymbolPeekResult,
 } from '@clew/shared';
 import {
+  scanRepository,
   buildRepoOverview,
   buildRepositoryIndex,
   clearCacheDirectory,
@@ -30,7 +31,6 @@ import {
   measureCacheDirectory,
   peekSymbolPreview,
   readFileSpan,
-  readGitMetadata,
   readLineGitContext,
   type FileSpanResult,
   type RepositoryIndex,
@@ -38,9 +38,13 @@ import {
 import type { DshKvTable } from '../../types/dsh.js';
 import type { JobQueueService } from './job-queue.js';
 
-const execFileAsync = promisify(execFile);
+type ImportRequest = { sourceType: 'local' | 'git'; location: string; name?: string };
+type Readable = Pick<RepositoryIndex, 'repoRoot' | 'files' | 'outlineByFile'>;
+type Preview = Readable & { prioritize: (path: string) => void };
 
 export class ProjectService {
+  private readonly builds = new Map<string, Promise<RepositoryIndex>>();
+  private readonly previews = new Map<string, Preview>();
   private readonly indices = new Map<string, RepositoryIndex>();
   private readonly trees = new Map<string, FileTreeNode>();
   private readonly overviews = new Map<string, RepoOverview>();
@@ -64,134 +68,171 @@ export class ProjectService {
     return rec;
   }
 
-  async importAndIndex(input: {
-    sourceType: 'local' | 'git';
-    location: string;
-    name?: string;
-  }): Promise<{ repo: RepoRecord; overview: RepoOverview; tree: FileTreeNode; jobId: string }> {
-    let rootPath: string;
-    let sourceUrl: string | undefined;
+  startImport(input: ImportRequest) {
+    const id = randomUUID();
+    const task = this.importAndIndex(input, id);
+    void task.catch(() => {
+      /* JobQueue records failures for jobs/get */
+    });
+    return this.jobs.getJob(id)!;
+  }
 
-    if (input.sourceType === 'git') {
-      const url = input.location.trim();
-      if (!/^https:\/\/|^git@|^ssh:\/\//.test(url)) {
-        throw new ClewError(
-          CLEW_ERROR_CODES.INVALID_INPUT,
-          'Git URL must use https://, ssh://, or git@ scheme',
-        );
-      }
-      sourceUrl = url;
-      const slug = createHash('sha256').update(url).digest('hex').slice(0, 12);
-      const repoName = basename(url).replace(/\.git$/, '') || 'repo';
-      rootPath = join(this.cloneRoot, `${repoName}-${slug}`);
-      await mkdir(this.cloneRoot, { recursive: true });
-      const existing = await stat(join(rootPath, '.git')).catch((error: NodeJS.ErrnoException) => {
-        if (error.code === 'ENOENT') return null;
-        throw error;
-      });
-      if (existing) {
-        const gitArgs = ['-C', rootPath, '-c', 'core.hooksPath=/dev/null'];
-        const { stdout } = await execFileAsync('git', [...gitArgs, 'status', '--porcelain']);
-        if (stdout.trim()) throw new Error('Cannot refresh a managed clone with local changes.');
-        await execFileAsync('git', [...gitArgs, 'fetch', 'origin']);
-        await execFileAsync('git', [...gitArgs, 'merge', '--ff-only', '@{upstream}']);
-      } else {
-        // Clone shallowly with hooks disabled (never execute target repo scripts)
-        await execFileAsync('git', [
-          'clone',
-          '--depth',
-          '1',
-          '--config',
-          'core.hooksPath=/dev/null',
-          url,
-          rootPath,
-        ]);
-      }
-    } else {
-      rootPath = resolve(input.location.trim());
-      const st = await stat(rootPath).catch(() => null);
-      if (!st?.isDirectory()) {
-        throw new ClewError(
-          CLEW_ERROR_CODES.NOT_FOUND,
-          `Local directory does not exist: ${rootPath}`,
-        );
-      }
+  importAndIndex(input: ImportRequest, id: string = randomUUID()) {
+    const location = input.location.trim();
+    const sourceUrl = input.sourceType === 'git' ? location : undefined;
+    if (
+      !location ||
+      (sourceUrl &&
+        (!/^(https:\/\/|git@|ssh:\/\/)/.test(location) ||
+          /[\r\n\0]/.test(location) ||
+          /^https:\/\/[^/]*@/.test(location)))
+    ) {
+      throw new ClewError(
+        CLEW_ERROR_CODES.INVALID_INPUT,
+        'Use a Git URL without embedded credentials or a local directory.',
+      );
     }
-
+    const slug = createHash('sha256').update(location).digest('hex').slice(0, 12);
+    const rootPath = sourceUrl
+      ? join(this.cloneRoot, (basename(location).replace(/\.git$/, '') || 'repo') + '-' + slug)
+      : resolve(location);
     const repoId = createHash('sha256').update(rootPath).digest('hex').slice(0, 16);
-    const repoName = input.name?.trim() || basename(rootPath);
-    const git = await readGitMetadata(rootPath);
-
-    const initial: RepoRecord = {
-      id: repoId,
-      name: repoName,
-      rootPath,
-      sourceType: input.sourceType,
-      sourceUrl,
-      git,
-      status: 'queued',
-      indexedFiles: 0,
-      totalFiles: 0,
-      totalSymbols: 0,
-      cacheHit: false,
-      lastIndexedAt: null,
-    };
-    await this.repoTable.put(repoId, initial);
-    this.jobs.log('info', `Indexing repository ${repoName} (${rootPath})`);
-
-    const { jobId, result } = await this.jobs.runJob(
+    const name = input.name?.trim() || basename(sourceUrl ?? rootPath).replace(/\.git$/, '');
+    if (this.builds.has(repoId)) throw new ClewError(CLEW_ERROR_CODES.INVALID_INPUT, 'IMPORT_BUSY');
+    const task = this.jobs.runJob(
       repoId,
       'index',
       async ({ signal, update }) => {
-        const index = await buildRepositoryIndex(rootPath, {
-          cacheDir: this.cacheDir,
-          signal,
-          onProgress: (stage, processed, total) => {
-            update(stage, processed, total);
-          },
-        });
-        const overview = buildRepoOverview(repoId, repoName, index);
-        return { index, overview };
+        const started = Date.now();
+        if (sourceUrl) await transfer(sourceUrl, rootPath, signal, update);
+        else if (!(await stat(rootPath).catch(() => null))?.isDirectory())
+          throw new ClewError(CLEW_ERROR_CODES.NOT_FOUND, 'Local directory does not exist');
+        signal.throwIfAborted();
+        const downloaded = Date.now();
+        let scanned = downloaded,
+          parsed = downloaded;
+        let record: RepoRecord | undefined;
+        const outlineByFile: RepositoryIndex['outlineByFile'] = new Map();
+        update('scanning', 0, 0);
+        try {
+          const index = await buildRepositoryIndex(rootPath, {
+            cacheDir: this.cacheDir,
+            signal,
+            onScanned: async (scan, git, prioritize) => {
+              record = {
+                id: repoId,
+                name,
+                rootPath,
+                sourceType: input.sourceType,
+                sourceUrl,
+                git,
+                status: 'indexing',
+                totalFiles: scan.files.length,
+                totalSymbols: 0,
+                indexedFiles: 0,
+                cacheHit: false,
+                lastIndexedAt: null,
+              };
+              await this.repoTable.put(repoId, record);
+              this.indices.delete(repoId);
+              this.overviews.delete(repoId);
+              this.trees.set(repoId, scan.tree);
+              this.previews.set(repoId, {
+                repoRoot: scan.repoRoot,
+                files: scan.files,
+                prioritize,
+                outlineByFile,
+              });
+              scanned = Date.now();
+              update('parsing', 0, scan.files.length, { readable: true });
+            },
+            onParsed: (file, outline) => outlineByFile.set(file, outline),
+            onProgress: (stage, n, total) => {
+              if (stage === 'indexing' && n === 0) parsed = Date.now();
+              update(stage, n, total);
+            },
+          });
+          signal.throwIfAborted();
+          const overview = buildRepoOverview(repoId, name, index);
+          const repo: RepoRecord = {
+            ...record!,
+            status: 'ready',
+            totalSymbols: index.symbolsById.size,
+            indexedFiles: index.files.length,
+            cacheHit: index.cacheHit,
+            lastIndexedAt: new Date().toISOString(),
+          };
+          await this.repoTable.put(repoId, repo);
+          signal.throwIfAborted();
+          this.indices.set(repoId, index);
+          this.overviews.set(repoId, overview);
+          this.previews.delete(repoId);
+          const now = Date.now();
+          this.jobs.log(
+            'info',
+            `Indexed ${name} · Git ${downloaded - started}ms · scan ${scanned - downloaded}ms · parse/cache ${parsed - scanned}ms · finalize ${now - parsed}ms · ${index.files.length} files · ${index.parsedFiles} parsed · ${index.reusedFiles} reused · ${Math.round((index.files.length * 1000) / Math.max(1, parsed - scanned))} files/s`,
+          );
+          return { index, repo, overview, tree: index.tree };
+        } catch (err) {
+          if (record) {
+            const preview = this.previews.get(repoId);
+            if (preview) preview.prioritize = () => {};
+            await this.repoTable.put(repoId, {
+              ...record,
+              status: signal.aborted ? 'cancelled' : 'failed',
+            });
+          }
+          throw err;
+        }
       },
+      id,
     );
-
-    this.indices.set(repoId, result.index);
-    this.trees.set(repoId, result.index.tree);
-    this.overviews.set(repoId, result.overview);
-
-    const readyRecord: RepoRecord = {
-      ...initial,
-      git: result.index.git,
-      status: 'ready',
-      indexedFiles: result.index.files.length,
-      totalFiles: result.index.files.length,
-      totalSymbols: result.index.symbolsById.size,
-      cacheHit: result.index.cacheHit,
-      lastIndexedAt: new Date().toISOString(),
-    };
-    await this.repoTable.put(repoId, readyRecord);
-    this.jobs.log(
-      'info',
-      `Indexed ${repoName}: ${readyRecord.totalFiles} files, ${readyRecord.totalSymbols} symbols (cacheHit=${readyRecord.cacheHit})`,
+    this.track(
+      repoId,
+      task.then((r) => r.result.index),
     );
-
-    return {
-      repo: readyRecord,
-      overview: result.overview,
-      tree: result.index.tree,
+    return task.then(({ jobId, result }) => ({
       jobId,
-    };
+      repo: result.repo,
+      overview: result.overview,
+      tree: result.tree,
+    }));
   }
 
-  async ensureIndex(repoId: string): Promise<RepositoryIndex> {
+  private track(repoId: string, build: Promise<RepositoryIndex>) {
+    this.builds.set(repoId, build);
+    const done = () => this.builds.delete(repoId);
+    void build.then(done, done);
+    return build;
+  }
+
+  async ensureIndex(repoId: string, focus?: string): Promise<RepositoryIndex> {
+    if (focus) this.previews.get(repoId)?.prioritize(focus);
+    const pending = this.builds.get(repoId);
+    if (pending) return pending;
     const existing = this.indices.get(repoId);
     if (existing) return existing;
     const rec = this.getRepo(repoId);
-    const index = await buildRepositoryIndex(rec.rootPath, { cacheDir: this.cacheDir });
-    this.indices.set(repoId, index);
-    this.trees.set(repoId, index.tree);
-    this.overviews.set(repoId, buildRepoOverview(repoId, rec.name, index));
-    return index;
+    if (rec.status === 'failed' || rec.status === 'cancelled')
+      throw new ClewError(CLEW_ERROR_CODES.INVALID_INPUT, 'Reimport to finish indexing');
+    return this.track(
+      repoId,
+      buildRepositoryIndex(rec.rootPath, { cacheDir: this.cacheDir }).then(async (index) => {
+        this.indices.set(repoId, index);
+        this.trees.set(repoId, index.tree);
+        this.overviews.set(repoId, buildRepoOverview(repoId, rec.name, index));
+        if (rec.status !== 'ready')
+          await this.repoTable.put(repoId, {
+            ...rec,
+            status: 'ready',
+            indexedFiles: index.files.length,
+            totalFiles: index.files.length,
+            totalSymbols: index.symbolsById.size,
+            lastIndexedAt: new Date().toISOString(),
+          });
+        return index;
+      }),
+    );
   }
 
   async getOverview(repoId: string): Promise<RepoOverview> {
@@ -207,11 +248,25 @@ export class ProjectService {
   async getTree(repoId: string): Promise<FileTreeNode> {
     const cached = this.trees.get(repoId);
     if (cached) return cached;
+    const rec = this.getRepo(repoId);
+    if (!this.builds.has(repoId) && (rec.status === 'cancelled' || rec.status === 'failed')) {
+      const scan = await scanRepository(rec.rootPath);
+      if (!this.builds.has(repoId) && !this.trees.has(repoId)) {
+        this.trees.set(repoId, scan.tree);
+        this.previews.set(repoId, {
+          repoRoot: scan.repoRoot,
+          files: scan.files,
+          outlineByFile: new Map(),
+          prioritize: () => {},
+        });
+      }
+      return this.trees.get(repoId) ?? scan.tree;
+    }
     const index = await this.ensureIndex(repoId);
     return index.tree;
   }
 
-  async assertIndexed(index: RepositoryIndex, file: string) {
+  async assertIndexed(index: Readable, file: string) {
     const path = resolveSafeRepoPath(index.repoRoot, file);
     const relative = toRepoRelativePath(index.repoRoot, path);
     const indexed = index.files.find((entry) => entry.path === relative);
@@ -224,9 +279,11 @@ export class ProjectService {
     }
   }
 
-  private readonly lineCounts = new WeakMap<RepositoryIndex, Map<string, number>>();
+  private readonly lineCounts = new WeakMap<Readable, Map<string, number>>();
   async checkReadingPosition(repoId: string, file: string, line: number) {
-    const index = await this.ensureIndex(repoId);
+    const preview = this.previews.get(repoId);
+    preview?.prioritize(file);
+    const index = preview ?? (await this.ensureIndex(repoId));
     await this.assertIndexed(index, file);
     const total =
       this.lineCounts.get(index)?.get(file) ?? (await this.readFile(repoId, file, 1, 1)).totalLines;
@@ -239,7 +296,9 @@ export class ProjectService {
     startLine = 1,
     endLine = 400,
   ): Promise<FileSpanResult & { outline: OutlineNode[] }> {
-    const index = await this.ensureIndex(repoId);
+    const preview = this.previews.get(repoId);
+    preview?.prioritize(file);
+    const index = preview ?? (await this.ensureIndex(repoId));
     await this.assertIndexed(index, file);
     const span = await readFileSpan(index.repoRoot, file, startLine, endLine);
     const counts = this.lineCounts.get(index) ?? new Map<string, number>();
@@ -312,6 +371,7 @@ export class ProjectService {
   }
 
   async clearCache(): Promise<void> {
+    if (this.builds.size) throw new ClewError(CLEW_ERROR_CODES.INVALID_INPUT, 'IMPORT_BUSY');
     await clearCacheDirectory(this.cacheDir);
     this.indices.clear();
     this.trees.clear();

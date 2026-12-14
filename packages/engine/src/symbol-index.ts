@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { dirname, posix, resolve } from 'node:path';
+import { posix, resolve } from 'node:path';
 import {
   CLEW_ERROR_CODES,
   ClewError,
@@ -21,8 +21,8 @@ import {
   type RepoCacheSnapshot,
 } from './disk-cache.js';
 import { readGitMetadata } from './git-meta.js';
-import { parseSourceFile } from './parsers/ast-extractor.js';
-import { scanRepository } from './scanner.js';
+import { runLanes } from './parse-lanes.js';
+import { scanRepository, type ScanRepositoryResult } from './scanner.js';
 
 export interface RepositoryIndex {
   repoRoot: string;
@@ -47,7 +47,17 @@ export interface RepositoryIndex {
 export interface BuildIndexOptions {
   cacheDir?: string;
   signal?: AbortSignal;
-  onProgress?: (stage: 'scanning' | 'parsing' | 'indexing', processed: number, total: number) => void;
+  onScanned?: (
+    scan: ScanRepositoryResult,
+    git: GitMetadata,
+    prioritize: (file: string) => void,
+  ) => void | Promise<void>;
+  onParsed?: (file: string, outline: OutlineNode[]) => void;
+  onProgress?: (
+    stage: 'scanning' | 'parsing' | 'indexing' | 'saving',
+    processed: number,
+    total: number,
+  ) => void;
 }
 
 function resolveImportCandidates(
@@ -101,58 +111,87 @@ export async function buildRepositoryIndex(
     }),
   ]);
 
+  const queue = new Map(scan.files.map((f) => [f.path, f]));
+  const urgent = new Set<string>();
+  const prioritize = (path: string) => {
+    if (queue.has(path)) urgent.add(path);
+  };
+  options.signal?.throwIfAborted();
+  await options.onScanned?.(scan, git, prioritize);
+  options.signal?.throwIfAborted();
+  options.onProgress?.('parsing', 0, scan.files.length);
   const priorCache = options.cacheDir
-    ? await loadRepoCache(options.cacheDir, canonicalRoot, git)
+    ? await loadRepoCache(options.cacheDir, canonicalRoot, git, options.signal)
     : null;
 
   const fileHashes = new Map<string, string>();
-  const nextCacheFiles: Record<string, CachedFileEntry> = {};
+  const nextCacheFiles: Record<string, CachedFileEntry> = Object.create(null);
   const allFileSet = new Set(scan.files.map((f) => f.path));
 
   let reusedFiles = 0;
   let parsedFiles = 0;
   const total = scan.files.length;
 
-  for (let i = 0; i < scan.files.length; i++) {
-    if (options.signal?.aborted) {
-      throw new ClewError(CLEW_ERROR_CODES.CANCELLED, 'Indexing cancelled');
-    }
-    const file = scan.files[i]!;
-    const cached = priorCache?.files[file.path];
+  const sameRevision =
+    priorCache?.headSha === git.headSha && priorCache.dirtyFingerprint === git.dirtyFingerprint;
+  const iterator = queue.keys();
+  let completed = 0;
+  await runLanes(total, options.signal, async (parseSourceFile) => {
+    while (queue.size) {
+      if (options.signal?.aborted) {
+        throw new ClewError(CLEW_ERROR_CODES.CANCELLED, 'Indexing cancelled');
+      }
+      const key = urgent.values().next().value ?? iterator.next().value!;
+      urgent.delete(key);
+      const file = queue.get(key)!;
+      queue.delete(key);
+      const cached = priorCache?.files[file.path];
 
-    if (cached && cached.sizeBytes === file.sizeBytes && cached.mtimeMs === file.mtimeMs) {
-      nextCacheFiles[file.path] = cached;
-      fileHashes.set(file.path, cached.contentHash);
-      reusedFiles += 1;
-    } else {
-      const absPath = resolveSafeRepoPath(canonicalRoot, file.path);
-      const content = await readFile(absPath, 'utf8');
-      const contentHash = computeContentHash(content);
-
-      if (cached && cached.contentHash === contentHash) {
-        nextCacheFiles[file.path] = { ...cached, sizeBytes: file.sizeBytes, mtimeMs: file.mtimeMs };
-        fileHashes.set(file.path, contentHash);
+      if (
+        sameRevision &&
+        cached &&
+        cached.sizeBytes === file.sizeBytes &&
+        cached.mtimeMs === file.mtimeMs
+      ) {
+        nextCacheFiles[file.path] = cached;
+        fileHashes.set(file.path, cached.contentHash);
         reusedFiles += 1;
       } else {
-        const artifacts = await parseSourceFile(file.path, content, file.language);
-        nextCacheFiles[file.path] = {
-          path: file.path,
-          sizeBytes: file.sizeBytes,
-          mtimeMs: file.mtimeMs,
-          contentHash,
-          artifacts,
-        };
-        fileHashes.set(file.path, contentHash);
-        parsedFiles += 1;
+        const absPath = resolveSafeRepoPath(canonicalRoot, file.path);
+        const content = await readFile(absPath, 'utf8');
+        const contentHash = computeContentHash(content);
+
+        if (cached && cached.contentHash === contentHash) {
+          nextCacheFiles[file.path] = {
+            ...cached,
+            sizeBytes: file.sizeBytes,
+            mtimeMs: file.mtimeMs,
+          };
+          fileHashes.set(file.path, contentHash);
+          reusedFiles += 1;
+        } else {
+          const artifacts = await parseSourceFile(file.path, content, file.language);
+          nextCacheFiles[file.path] = {
+            path: file.path,
+            sizeBytes: file.sizeBytes,
+            mtimeMs: file.mtimeMs,
+            contentHash,
+            artifacts,
+          };
+          fileHashes.set(file.path, contentHash);
+          parsedFiles += 1;
+        }
       }
-    }
 
-    if (options.onProgress && ((i + 1) % 20 === 0 || i + 1 === total)) {
-      options.onProgress('parsing', i + 1, total);
+      options.onParsed?.(file.path, nextCacheFiles[file.path]!.artifacts.outline);
+      completed++;
+      if (completed % 20 === 0 || completed === total)
+        options.onProgress?.('parsing', completed, total);
     }
-  }
+  });
+  options.signal?.throwIfAborted();
 
-  options.onProgress?.('indexing', total, total);
+  options.onProgress?.('indexing', 0, total);
 
   const symbolsById = new Map<string, SymbolRecord>();
   const symbolsByName = new Map<string, SymbolRecord[]>();
@@ -163,7 +202,13 @@ export async function buildRepositoryIndex(
   const callersByCalleeName = new Map<string, CallSiteRecord[]>();
   const outlineByFile = new Map<string, OutlineNode[]>();
 
+  let merged = 0;
   for (const file of scan.files) {
+    if (++merged % 256 === 0) {
+      await new Promise<void>((resolve) => setImmediate(resolve));
+      options.signal?.throwIfAborted();
+      options.onProgress?.('indexing', merged, total);
+    }
     const entry = nextCacheFiles[file.path];
     if (!entry) continue;
     const { artifacts } = entry;
@@ -197,7 +242,12 @@ export async function buildRepositoryIndex(
     }
   }
 
-  if (options.cacheDir) {
+  options.signal?.throwIfAborted();
+  if (
+    options.cacheDir &&
+    (!sameRevision || parsedFiles || Object.keys(priorCache?.files ?? {}).length !== total)
+  ) {
+    options.onProgress?.('saving', total, total);
     const snapshot: RepoCacheSnapshot = {
       schemaVersion: 1,
       parserVersion: ENGINE_PARSER_VERSION,
@@ -207,11 +257,10 @@ export async function buildRepositoryIndex(
       updatedAt: new Date().toISOString(),
       files: nextCacheFiles,
     };
-    await saveRepoCache(resolve(options.cacheDir), canonicalRoot, git, snapshot);
+    await saveRepoCache(resolve(options.cacheDir), canonicalRoot, git, snapshot, options.signal);
   }
 
-  // Keep dirname import check clean if needed
-  void dirname;
+  options.signal?.throwIfAborted();
 
   return {
     repoRoot: canonicalRoot,
