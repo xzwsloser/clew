@@ -11,10 +11,11 @@ export async function requestAnalysis(
   signal: AbortSignal,
   agentOptions?: ModelSelection,
   preview?: (text: string) => void,
+  timeoutMs = 60000,
 ): Promise<Response> {
   if (!agents?.create) return { reason: 'unavailable' };
   let handle: DshAgentHandle | undefined;
-  const deadline = AbortSignal.timeout(60000);
+  const deadline = AbortSignal.timeout(timeoutMs);
   const stop = AbortSignal.any([deadline, signal]);
   const cancelled = () => handle?.agent.cancel?.({ kind: 'user' });
   stop.addEventListener('abort', cancelled, { once: true });

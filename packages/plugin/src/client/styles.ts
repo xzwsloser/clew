@@ -1,4 +1,5 @@
 import { readingStyles } from './styles/reading.js';
+import { studyStyles } from './styles/study.js';
 import { logicStyles } from './styles/logic.js';
 import { themeStyles } from './styles/themes.js';
 import { workspaceStyles } from './styles/workspace.js';
@@ -1131,5 +1132,6 @@ ${guideStyles}
 ${themeStyles}
 ${workspaceStyles}
 ${logicStyles}
+${studyStyles}
 ${readingStyles}
 `;

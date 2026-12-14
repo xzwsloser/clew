@@ -125,3 +125,12 @@ A Chromium session in an isolated DSH profile opened a copy of the Clew client. 
 
 - [中文 1440 × 900](screenshots/import-zh.png) 展示真实 Git 导入后的解析计数，后台作业结束前已打开 arg_utils.py。另测下载中取消，jobs/get 返回 cancelled。
 - [English 1280 × 800](screenshots/import-en.png) shows Graphite with the explorer reopened via Ctrl+B. The toolbar wraps and keeps Cancel visible. The file opened during a warm import.
+
+## M17 · 真实 vLLM 专题走查
+
+DSH Web、Chromium、DeepSeek Flash，vLLM 4e2e45f。同一问题可产生不同的证据组合。以下为实测截图，未模拟模型结果。
+
+- 1440 × 900，中文 Paper。「我想要学习 PagedAttention」产生 [5 个模块与 6 个阅读步骤](screenshots/study-zh.png)。[流程图](screenshots/study-flow-zh.png) 分别展示写入与读取的依赖。[时序图](screenshots/study-sequence-zh.png) 产生 6 条消息，点消息打开接收步骤。[调用图](screenshots/study-call-zh.png) 默认显示局部，切至全图可见 24 个节点。键盘激活边定位 rocm_attn.py 第 423 行并突出 359–471 行。
+- 1280 × 800，英文 Graphite。[英文导读](screenshots/study-en.png) 记录于最后增加独立关键行标签之前。6 个阅读步骤、5 条消息，导读、调用节点和边可定位。第一轮英文结果仅保留一个阶段，改用同一条带定位的讲解生成阶段，复测通过。
+- 1920 × 1080，中文 Paper。验证独立分支、消息和调用处跳转。Ctrl+P、Ctrl+Shift+F、Esc、帮助文案另行验证。走查后恢复中文 Sakura。
+- 初版全调用图分屏缩至 21%，改为局部上下游，保留全图及选择器。密图仍可能需要缩放。没有真实跑遍所有模型、语言与无网络状态。静态边过滤、空邻域、越界、无效前驱及多输入关系使用单元测试验证。

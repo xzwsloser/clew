@@ -7,7 +7,11 @@
 
 Clew is a read-only code reader for DeepSeek Harness. Ask chat to explain code, map a workflow or draft line annotations. Follow each answer back to the source.
 
-![Reading a workflow in Clew](docs/screenshots/process-en.png)
+## Learn a topic
+
+In vLLM, ask “I want to learn PagedAttention”. Start in **Modules** and select a source range to open the split reader. **Flow** shows dependencies. **Sequence** links messages to receiving steps. Both are AI interpretations. In **Calls**, select a node for its definition or an arrow for its call site. Dashed links are inferred. Select source to ask a follow-up or save a note.
+
+![PagedAttention module guide](docs/screenshots/study-en.png)
 
 ## Start with a question
 

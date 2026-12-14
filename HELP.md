@@ -9,6 +9,10 @@
 3. 问题立即出现。模型生成回答时，核对过引用行的完整要点会逐条预览。最终结果可能依据整份回答的校验而变化。
 4. 符号框可指定要查找的名字。**转到定义** 会打开源码，**更多操作** 可预览定义、查找引用或加入轨迹。**写笔记** 保存到 Clew，源码不会变化。
 
+## 学习一个主题
+
+打开 vLLM 后，在 **AI 对话** 里问“我想学习 PagedAttention”。先从 **模块导读** 看每一步该观察什么，点函数范围打开分屏。**流程图** 看依赖与分支，**时序图** 点消息查看接收端。两者都是模型解读。**调用图** 点节点看定义，点箭头看调用语句。虚线表示推断。选中代码后可以继续追问或写笔记。
+
 ## 按阶段跟读源码
 
 刚导入项目时，点击 **开始导读**。Clew 会优先显示根目录的 README，再推荐可能的入口和代表文件。每一步都有一个观察目标。点击右侧 **导读** 可以随时回来，展开底部的术语表可查看「调用方」等概念。
@@ -51,6 +55,8 @@ Clew 不执行导入仓库的脚本。追踪、解释和问答可能将代码片
 ## English
 
 Open **Clew** in the DeepSeek Harness web sidebar. Choose **English** or **中文** at the top right. Clew initially follows the host locale and remembers your choice in the current DSH profile. New questions and traces request the chosen language, regardless of the question language. Source, names, notes and previous answers stay unchanged.
+
+In vLLM, ask “I want to learn PagedAttention”. Start in **Modules** and select a source range to open the split reader. **Flow** shows dependencies. **Sequence** links messages to receiving steps. Both are AI interpretations. In **Calls**, select a node for its definition or an arrow for its call site. Dashed links are inferred. Select source to ask a follow-up or save a note.
 
 1. **Import Repo** accepts an absolute directory on the DSH machine or a Git URL. After scanning, use the explorer, Overview or Find.
 2. Ask chat to map the login workflow. Select lines with Shift or drag across an expression. The end column is exclusive. Click × to return to repository scope.

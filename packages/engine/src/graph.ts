@@ -49,7 +49,7 @@ function scoreSymbolForGoal(sym: SymbolRecord, tokens: string[]): number {
   return score;
 }
 
-function toTraceNode(
+export function toTraceNode(
   sym: SymbolRecord,
   role: TraceNode['role'],
 ): TraceNode {

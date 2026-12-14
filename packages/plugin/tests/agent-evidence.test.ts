@@ -164,3 +164,83 @@ it('discards uncited points but retains independently grounded points', () => {
   expect(parse([invalid, valid])).toMatchObject({ claims: [valid], partial: true });
   expect(parse([invalid])).toBeNull();
 });
+
+it('keeps module and message metadata only for evidence-backed steps', () => {
+  const claim = { text: 'Store', file: 'cache.py', line: 2 };
+  const step = { ...claim, module: 'Cache', title: 'Write', message: 'token slots', after: [] };
+  const result = parseAnalysis(
+    JSON.stringify({
+      claims: [claim],
+      intent: 'flow',
+      steps: [step, { ...step, file: '../secret' }, { ...step, after: [0, 1] }],
+    }),
+    [{ id: 'x', file: 'cache.py', content: '2: write()' }],
+    [],
+    new Set(['x']),
+  );
+  expect(result?.steps?.map((s) => [s.module, s.message, s.after])).toEqual([
+    ['Cache', 'token slots', []],
+    ['Cache', 'token slots', [0]],
+  ]);
+});
+
+it('remaps handoffs only to retained parents and rejects forward messages', () => {
+  const claim = { text: 'Map blocks', file: 'file.py', line: 1 };
+  const step = { ...claim, title: 'Map', after: [] };
+  const answer = parseAnalysis(
+    JSON.stringify({
+      claims: [claim],
+      intent: 'flow',
+      steps: [
+        { ...step, line: 78 },
+        step,
+        {
+          ...step,
+          after: [0, 1],
+          inputs: [
+            { from: 0, label: 'lost' },
+            { from: 1, label: 'pages' },
+            { from: 2, label: 'cycle' },
+          ],
+        },
+      ],
+    }),
+    [{ id: 'node', file: 'file.py', content: '1: map_pages()' }],
+    [],
+    new Set(['node']),
+  );
+  expect(answer?.steps?.at(-1)?.inputs).toEqual([{ from: 0, label: 'pages' }]);
+});
+
+it('projects guided claims into stages with one shared source anchor', () => {
+  const claim = {
+    title: 'Map slots',
+    module: 'Table',
+    text: 'Select a page',
+    watch: 'Inspect the index',
+    file: 'page.py',
+    line: 2,
+    after: [],
+  };
+  const result = parseAnalysis(
+    JSON.stringify({
+      intent: 'flow',
+      claims: [
+        claim,
+        { ...claim, line: 5 },
+        { ...claim, line: 3, after: [0, 1], messages: ['page', 'missing'] },
+      ],
+    }),
+    [{ id: 'table', file: 'page.py', content: '2: map()\n3: lookup()' }],
+    [],
+    new Set(['table']),
+    true,
+  );
+  expect(result?.partial).toBe(true);
+  expect(result?.steps?.map((s) => s.line)).toEqual([2, 3]);
+  expect(result?.steps?.[1]).toMatchObject({
+    after: [0],
+    text: 'Inspect the index',
+    inputs: [{ from: 0, label: 'page' }],
+  });
+});

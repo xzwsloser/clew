@@ -313,8 +313,25 @@ export const ModelCatalogSchema = z.object({
 });
 export type ModelCatalog = z.infer<typeof ModelCatalogSchema>;
 
+export function isStudyGoal(goal: string) {
+  return (
+    !/注释|批注|annotate|add notes/i.test(goal) &&
+    /学习|学会|学一下|入门|深入了解|系统了解|带我读|时序图|调用图|流程图|\b(learn|study|tutorial|teach me|walk me through|sequence diagram|call graph)\b/i.test(
+      goal,
+    )
+  );
+}
+
 export const AnalysisIntentSchema = z.enum(['flow', 'explain', 'annotate']);
 export const LogicStepSchema = z.object({
+  module: z.string().trim().min(1).max(48).optional(),
+  message: z.string().trim().min(1).max(96).optional(),
+  inputs: z
+    .array(
+      z.object({ from: z.number().int().nonnegative(), label: z.string().trim().min(1).max(70) }),
+    )
+    .max(10)
+    .optional(),
   after: z.array(z.number().int().nonnegative()).max(10).optional(),
   locations: z
     .array(z.object({ nodeId: z.string().min(1), line: z.number().int().positive() }))
@@ -327,6 +344,7 @@ export const LogicStepSchema = z.object({
 });
 export type LogicStep = z.infer<typeof LogicStepSchema>;
 export const TraceGraphSchema = z.object({
+  study: z.boolean().optional(),
   partial: z.boolean().optional(),
   intent: AnalysisIntentSchema.optional(),
   notes: z

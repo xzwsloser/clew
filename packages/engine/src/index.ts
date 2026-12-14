@@ -12,3 +12,4 @@ export * from './overview.js';
 export * from './graph.js';
 export * from './token-budget.js';
 export * from './evidence-verifier.js';
+export * from './topic.js';

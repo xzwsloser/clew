@@ -1,5 +1,5 @@
 import { observeImport, importFailure } from './import-progress.js';
-import { JobStateSchema } from '@clew/shared/contracts';
+import { isStudyGoal, JobStateSchema } from '@clew/shared/contracts';
 import { useReading } from './hooks/useReading.js';
 import { readAnalysis, type PendingAnswer } from './analysis-stream.js';
 import { usePanels } from './hooks/usePanels.js';
@@ -611,9 +611,13 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
   function present(next: TraceGraph) {
     setGuideMode(null);
     setTrace(next);
-    if (next.logicSteps.length) {
+    if (next.logicSteps.length || (next.study && next.nodes.length)) {
       setProcessTrace(next);
-      setViewMode('split');
+      if (next.study) {
+        if (leftOpen && !overlay) toggle('left');
+        if (overlay) dismiss();
+      }
+      setViewMode(next.study ? 'graph' : 'split');
     } else if (next.intent === 'flow') {
       setProcessTrace(null);
       setViewMode('code');
@@ -631,7 +635,13 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
     showRight();
     setPending({ question, stage: 'starting', claims: [] });
     const range = selectedRange ?? { start: focusedLine ?? 1, end: focusedLine ?? 1 };
-    const file = activeFile && selectedRange ? activeFile : '';
+    // A navigation highlight is not an explicit selection. A new learning request
+    // should be able to leave the last opened function.
+    const wholeTopic =
+      focusedLine !== null &&
+      isStudyGoal(question) &&
+      !/这段|这里|当前|选中|this (?:code|function|selection)/i.test(question);
+    const file = !wholeTopic && activeFile && selectedRange ? activeFile : '';
     const context = { language, modelRoute, repoId: activeRepoId };
     const history = qaHistory
       .slice(-3)
@@ -680,6 +690,7 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
       ...prev.slice(-19),
       { id: next.traceId, trace: next, question, file, range },
     ]);
+    if (next.study) return;
     const stage = next.logicSteps[0];
     const primary = next.nodes.find((n) => n.id === stage?.nodeId);
     if (stage && primary)
@@ -888,7 +899,17 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
                 t={t}
                 trace={processTrace}
                 key={processTrace?.traceId}
-                onJump={jumpToEvidence}
+                onJump={(file, line, symbol, start, end) => {
+                  setViewMode('split');
+                  void openFileAt(
+                    file,
+                    line,
+                    'trace_node',
+                    symbol,
+                    true,
+                    end - start < 1000 ? { start, end } : undefined,
+                  );
+                }}
                 isLoading={!!pending}
               />
             </div>

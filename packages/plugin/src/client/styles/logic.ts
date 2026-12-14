@@ -1,7 +1,7 @@
 export const logicStyles = `
-.clew-process {width:100%;height:100%;box-sizing:border-box;text-align:left;display:flex;flex-direction:column;gap:6px;justify-content:center;background:var(--clew-bg-surface);border:1.5px solid var(--clew-border-strong);border-radius:12px;color:var(--clew-text-primary);padding:8px 9px;cursor:pointer;}
+.clew-process {width:100%;height:100%;box-sizing:border-box;text-align:left;display:flex;flex-direction:column;gap:3px;justify-content:center;background:var(--clew-bg-surface);border:1.5px solid var(--clew-border-strong);border-radius:12px;color:var(--clew-text-primary);padding:8px 9px;cursor:pointer;}
 .clew-process small {color:var(--clew-text-secondary);font:13px var(--clew-font-code);}
-.clew-process strong {font-size:17px;line-height:1.18;overflow-wrap:anywhere;overflow:hidden;max-height:42px;}
+.clew-process strong {font-size:15px;line-height:1.18;overflow-wrap:anywhere;overflow:hidden;max-height:42px;}
 .clew-process:is([aria-pressed=true],:hover,:focus-visible) {border:2px solid var(--clew-accent-verified);background:color-mix(in srgb,var(--clew-accent-verified) 11%,var(--clew-bg-surface));outline:none;}
 .clew-process[aria-pressed=true] small,.clew-process-info strong {color:var(--clew-accent-verified);}
 .clew-process-info {font-size:13px;line-height:1.6;overflow:auto;max-height:36%;padding:9px 14px;border-top:1px solid var(--clew-border-subtle);background:var(--clew-bg-surface);overflow-wrap:anywhere;}

@@ -1,19 +1,20 @@
 import { randomUUID } from 'node:crypto';
 import {
   TraceGraphSchema,
+  isStudyGoal,
   type TraceGraph,
   type ModelRoute,
   type AnalysisUpdate,
   type UiLanguage,
 } from '@clew/shared';
-import { retrieveSubgraph, type RepositoryIndex } from '@clew/engine';
+import { topicCatalog, retrieveTopic, retrieveSubgraph, type RepositoryIndex } from '@clew/engine';
 import type { DshHostContext } from '../../types/dsh.js';
 import type { ClewEventBus } from './event-bus.js';
 import type { JobQueueService } from './job-queue.js';
 import type { ModelCatalogService } from './model-catalog.js';
 import type { ProjectService } from './project-service.js';
 
-import { previewClaims, parseAnalysis, parseTerms } from './agent-evidence.js';
+import { studyPlan, previewClaims, parseAnalysis, parseTerms } from './agent-evidence.js';
 import { requestAnalysis } from './host-analysis.js';
 import { planPrompt, analysisPrompt, collectContext, type Selection } from './trace-context.js';
 
@@ -70,7 +71,7 @@ export class TraceService {
       input.goal.trim(),
       input.history,
       input.focusSymbolId,
-      input.maxTokens ?? 4800,
+      input.maxTokens ?? null,
       Boolean(this.getAgents()?.create),
     ]);
     const cached = input.selection ? undefined : cache.get(cacheKey);
@@ -103,6 +104,8 @@ export class TraceService {
         const agents = this.getAgents();
         const selection = input.selection;
         if (!input.focusSymbolId && agents?.create) send?.({ type: 'stage', stage: 'planning' });
+        const goal = selection?.question ?? input.goal;
+        const catalog = input.focusSymbolId ? [] : topicCatalog(index, goal);
         const plan =
           !input.focusSymbolId && agents?.create
             ? await requestAnalysis(
@@ -111,6 +114,7 @@ export class TraceService {
                   index,
                   selection?.question ?? input.goal,
                   selection?.history ?? input.history,
+                  catalog,
                 ),
                 signal,
                 model,
@@ -120,19 +124,29 @@ export class TraceService {
         const retrievalTerms = plan?.text ? parseTerms(plan.text) : [];
         send?.({ type: 'stage', stage: 'retrieving' });
         update('retrieving', 1, 4);
-        const sub = retrieveSubgraph(index, {
-          goal: [selection?.question ?? input.goal, ...retrievalTerms].join(' '),
-          focusSymbolId: input.focusSymbolId,
-          maxNodes: 20,
-          maxDepth: 3,
-        });
+        const choice = studyPlan(plan?.text ?? '');
+        const study = choice.study || isStudyGoal(goal);
+        const topic =
+          study && !input.focusSymbolId
+            ? retrieveTopic(index, catalog, choice.picks, retrievalTerms)
+            : undefined;
+        const sub = topic?.nodes.length
+          ? topic
+          : retrieveSubgraph(index, {
+              goal: [selection?.question ?? input.goal, ...retrievalTerms].join(' '),
+              focusSymbolId: input.focusSymbolId,
+              maxNodes: 20,
+              maxDepth: 3,
+            });
 
         const { packet, edges, commits } = await collectContext(
           this.projects,
           index,
           sub,
-          input.maxTokens ?? 4800,
+          input.maxTokens ?? (study ? 14000 : 4800),
           selection,
+          study,
+          retrievalTerms,
         );
         update('agent_analyzing', 2, 4);
         let sent = 0;
@@ -152,6 +166,7 @@ export class TraceService {
                   input.language,
                   sub.nodes,
                   input.history,
+                  study,
                 ),
                 signal,
                 model,
@@ -167,13 +182,20 @@ export class TraceService {
                       sent = claims.length;
                     }
                   : undefined,
+                study ? 120000 : 60000,
               )
             : { reason: plan?.reason ?? ('no_match' as const), text: undefined };
         signal.throwIfAborted();
         send?.({ type: 'stage', stage: 'verifying' });
         update('verifying', 3, 4);
         const analysis = output.text
-          ? parseAnalysis(output.text, packet.items, edges, new Set(sub.nodes.map((n) => n.id)))
+          ? parseAnalysis(
+              output.text,
+              packet.items,
+              edges,
+              new Set(sub.nodes.map((n) => n.id)),
+              study,
+            )
           : null;
         const verified = sub;
         const narrative = analysis
@@ -209,6 +231,7 @@ export class TraceService {
 
         const durationMs = Date.now() - startedAt;
         const trace = TraceGraphSchema.parse({
+          study,
           modelRoute: model && { provider: model.provider, model: model.model },
           retrievalTerms,
           pathEdgeIds: analysis?.pathEdgeIds ?? [],
@@ -278,7 +301,7 @@ export class TraceService {
         repoId,
         modelRoute,
         language,
-        goal: goal || selection.question,
+        goal: isStudyGoal(selection.question) ? selection.question : goal || selection.question,
         selection,
         focusSymbolId: focus?.id,
       },

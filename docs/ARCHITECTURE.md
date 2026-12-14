@@ -207,3 +207,20 @@ flowchart LR
 ```
 
 字号存入 DSH 全局配置。最近阅读位置单独按仓库保存，记录文件、行号和时间。会话中按文件记忆切换位置。索引对象通过弱引用关联文件总行数，复用读取结果，重新索引后重新计算。Markdown 下载在浏览器完成，正文、路径和源码使用长于内容中反引号串的围栏。详见 [M15](READER-UX.md)。
+
+## M17 · Topic study
+
+```mermaid
+flowchart LR
+  Ask[Chat] --> Plan[DSH topic plan]
+  Plan --> Retrieval[Engine symbol and call retrieval]
+  Retrieval --> Context[Bounded code windows]
+  Context --> Lesson[DSH guided claims]
+  Lesson --> Verify[Anchor and dependency checks]
+  Verify --> Map[Modules, flow and sequence]
+  Retrieval --> Calls[Checked and inferred calls]
+  Map --> Reader[Read-only range and key line]
+  Calls --> Reader
+```
+
+[Topic study design and evidence limits](TOPIC-STUDY.md). The existing streaming analysis endpoints carry the lesson. No model-generated edge can promote a call to verified status.

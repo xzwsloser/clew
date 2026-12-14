@@ -92,10 +92,38 @@ const location = z.object({
   file: z.string().min(1).optional(),
   line: z.number().int().positive(),
 });
+export function studyPlan(text: string) {
+  const result = z
+    .object({
+      study: z.boolean().catch(false),
+      picks: z.array(z.number().int().nonnegative()).max(8).catch([]),
+    })
+    .safeParse(json(text));
+  return result.success ? result.data : { study: false, picks: [] };
+}
 const proposedStep = LogicStepSchema.pick({ title: true, text: true }).extend({
   ...location.shape,
+  inputs: LogicStepSchema.shape.inputs.catch(undefined),
+  module: LogicStepSchema.shape.module.catch(undefined),
+  message: LogicStepSchema.shape.message.catch(undefined),
   after: z.array(z.number().int().nonnegative()).max(10).catch([]).optional(),
   locations: z.array(z.unknown()).max(5).catch([]).optional(),
+});
+
+const guidedClaims = z.object({
+  claims: z
+    .array(
+      z.object({
+        title: LogicStepSchema.shape.title.optional().catch(undefined),
+        module: LogicStepSchema.shape.module.catch(undefined),
+        watch: LogicStepSchema.shape.text.optional().catch(undefined),
+        after: LogicStepSchema.shape.after.catch(undefined),
+        messages: z.array(z.string().trim().min(1).max(70)).max(10).optional().catch(undefined),
+        related: z.array(z.number().int().nonnegative()).max(5).optional().catch(undefined),
+      }),
+    )
+    .min(1)
+    .max(10),
 });
 
 export function parseAnalysis(
@@ -103,8 +131,12 @@ export function parseAnalysis(
   excerpts: SourceExcerpt[],
   edges: TraceEdge[],
   symbols: ReadonlySet<string> = new Set(),
+  study = false,
 ) {
   const raw = json(text);
+  // Keep the original array indices until evidence verification has removed
+  // invalid anchors. A dropped claim cannot become a different predecessor.
+  const guided = study ? guidedClaims.safeParse(raw) : undefined;
   const result = z
     .object({
       intent: AnalysisIntentSchema.optional(),
@@ -140,7 +172,25 @@ export function parseAnalysis(
       .sort((a, b) => a.content.length - b.content.length)[0];
     if (source?.id) return { nodeId: source.id, line };
   }
-  const proposed = result.data.intent && result.data.intent !== 'flow' ? [] : result.data.steps;
+  const proposed =
+    result.data.intent && result.data.intent !== 'flow'
+      ? []
+      : guided?.success && guided.data.claims.some((c) => c.title)
+        ? guided.data.claims.map((claim, i) => {
+            const { file, line, text } = result.data.claims[i]!;
+            const after = claim.after ?? [];
+            return {
+              ...claim,
+              file,
+              line,
+              text: claim.watch || text,
+              locations: claim.related?.flatMap((n) => result.data.claims[n] ?? []),
+              inputs: after.flatMap((from, k) =>
+                claim.messages?.[k] ? [{ from, label: claim.messages[k] }] : [],
+              ),
+            };
+          })
+        : result.data.steps;
   for (const [index, item] of proposed.entries()) {
     const parsed = proposedStep.safeParse(item);
     if (!parsed.success) continue;
@@ -149,9 +199,16 @@ export function parseAnalysis(
     const { title, text, after, locations } = parsed.data;
     // Only earlier, retained stages are legal predecessors. Never connect across a discarded stage.
     const parents = after && [...new Set(after.flatMap((i) => positions.get(i) ?? []))];
+    const inputs = parsed.data.inputs?.flatMap(({ from, label }) => {
+      const source = positions.get(from);
+      return source !== undefined && parents?.includes(source) ? [{ from: source, label }] : [];
+    });
     positions.set(index, steps.length);
     steps.push({
       ...primary,
+      inputs,
+      module: parsed.data.module,
+      message: parsed.data.message,
       title,
       text,
       after: parents,
@@ -159,7 +216,8 @@ export function parseAnalysis(
     });
   }
   const answer = {
-    partial: claims.length < result.data.claims.length || undefined,
+    partial:
+      claims.length < result.data.claims.length || steps.length < proposed.length || undefined,
     intent: result.data.intent,
     claims,
     steps: steps.length ? steps : undefined,

@@ -7,7 +7,11 @@
 
 Clew 是 DeepSeek Harness 的只读源码阅读插件。在右侧对话里提问，让模型解释代码、绘制流程图或起草行级笔记。
 
-![从流程阶段跳转到源码](docs/screenshots/process-zh.png)
+## 专题导读
+
+打开 vLLM 后，在 **AI 对话** 里问“我想学习 PagedAttention”。先从 **模块导读** 看每一步该观察什么，点函数范围打开分屏。**流程图** 看依赖与分支，**时序图** 点消息查看接收端。两者都是模型解读。**调用图** 点节点看定义，点箭头看调用语句。虚线表示推断。选中代码后可以继续追问或写笔记。
+
+![PagedAttention 专题导读](docs/screenshots/study-zh.png)
 
 ## 从一个问题开始
 

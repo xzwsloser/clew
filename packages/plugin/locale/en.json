@@ -21,8 +21,8 @@
     "cancel": "Cancel",
     "viewMode": "View",
     "view": {
-      "split": "Workflow and source",
-      "graph": "Workflow only",
+      "split": "Map and source",
+      "graph": "Map only",
       "code": "Source only"
     },
     "diagnostics": "Diagnostics",
@@ -56,6 +56,19 @@
       "toGraph": "Trace Goal",
       "savedTitle": "Saved Reading Paths",
       "noSaved": "No saved paths yet."
+    },
+    "study": {
+      "modules": "Modules",
+      "flow": "Flow",
+      "calls": "Calls",
+      "sequence": "Sequence",
+      "course": "Guided study · AI",
+      "parts": "modules",
+      "inferred": "AI interpretation · Branches may run independently. Select a message to inspect its destination.",
+      "noMessages": "No grounded interactions to order.",
+      "empty": "No call sites found. Select a caller and ask again.",
+      "site": "Call site",
+      "legend": "Solid: checked · Dashed: inferred · Select an edge for its call site"
     },
     "graph": {
       "noResults": "No matching nodes",
@@ -165,7 +178,7 @@
         "invalid_evidence": "Invalid source citations",
         "no_match": "No matching entry point"
       },
-      "intro": "Ask for a project workflow, select code to explain, or ask for annotations on key steps.",
+      "intro": "Try “I want to learn” followed by a topic to explore modules, workflow, calls and interactions. Or select source and ask a question.",
       "privacy": "DSH may share relevant snippets with the selected model.",
       "starting": "Preparing context",
       "planning": "Locating modules",
@@ -328,7 +341,7 @@
       "start": "Start with a repository",
       "startBody": "Import a local directory or Git URL. Open files after scanning. Analysis waits for the full index. Use Find to search files, symbols or text.",
       "trace": "Follow a request",
-      "traceBody": "Ask chat to map the login workflow. Arrows show inferred dependencies. Select a stage for functions and source links. Scroll to zoom or drag to pan.",
+      "traceBody": "Ask “I want to learn PagedAttention”. Modules show what to inspect, definition ranges and key lines. Flow and Sequence are AI interpretations. In Calls select a node for its definition or an arrow for its call site. Dashed edges are inferred. Scroll to zoom or drag to pan.",
       "selection": "Ask about code",
       "selectionBody": "Select text or click line numbers. Shift extends the selection. Ask in chat or click × to return to repository scope.",
       "notes": "Take notes and navigate",

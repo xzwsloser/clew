@@ -1,0 +1,85 @@
+import type { TraceGraph, TraceNode } from '@clew/shared/contracts';
+
+export type Place = { node: TraceNode; line: number };
+export function locations(trace: TraceGraph, index: number) {
+  const step = trace.logicSteps[index];
+  const found = new Map<string, Place>();
+  if (step)
+    for (const loc of [step, ...(step.locations ?? [])]) {
+      const node = trace.nodes.find((n) => n.id === loc.nodeId && n.verified);
+      if (node && loc.line >= node.startLine && loc.line <= node.endLine && !found.has(node.id))
+        found.set(node.id, { node, line: loc.line });
+    }
+  return [...found.values()];
+}
+export const span = (node: TraceNode) =>
+  'L' + node.startLine + (node.endLine > node.startLine ? '–' + node.endLine : '');
+export const anchor = (node: TraceNode, line: number) =>
+  node.startLine === node.endLine ? span(node) : span(node) + ' · L' + line;
+export const base = (node: TraceNode) => node.file.split('/').pop()!;
+
+export function interactions(trace: TraceGraph) {
+  const actors = trace.logicSteps.map(
+    (s, i) => s.module || locations(trace, i)[0]?.node.file.split('/').pop() || s.title,
+  );
+  const lanes = [...new Set(actors)];
+  const events = trace.logicSteps.flatMap((s, i) =>
+    (s.after ?? [])
+      .filter((j) => j < i)
+      .map((j) => ({
+        from: lanes.indexOf(actors[j]!),
+        to: lanes.indexOf(actors[i]!),
+        source: j,
+        target: i,
+        label:
+          s.inputs?.find((v) => v.from === j)?.label ||
+          (s.after?.length === 1 && s.message) ||
+          s.title,
+      })),
+  );
+  return { lanes, events };
+}
+
+export function calls(trace: TraceGraph) {
+  const nodes = new Map(trace.nodes.filter((n) => n.verified).map((n) => [n.id, n]));
+  const important = new Set(
+    trace.logicSteps.flatMap((_, i) => locations(trace, i).map((l) => l.node.id)),
+  );
+  const rank = (id: string) => Number(important.has(id));
+  return trace.edges
+    .flatMap((edge) => {
+      const src = nodes.get(edge.source),
+        dst = nodes.get(edge.target);
+      if (
+        !src ||
+        !dst ||
+        !edge.line ||
+        edge.file !== src.file ||
+        edge.line < src.startLine ||
+        edge.line > src.endLine ||
+        !['source_verified_call', 'inferred_dynamic'].includes(edge.confidence)
+      )
+        return [];
+      return [
+        {
+          src,
+          dst,
+          edge,
+          line: edge.line,
+          score:
+            2 * (rank(src.id) + rank(dst.id)) + Number(edge.confidence === 'source_verified_call'),
+        },
+      ];
+    })
+    .sort((a, b) => b.score - a.score);
+}
+
+// Keep one incoming and outgoing hop in focus. The full list remains accessible
+// even when the graph consists of disconnected implementations.
+export function neighborhood(relations: ReturnType<typeof calls>, index: number) {
+  const current = relations[index];
+  if (!current) return [];
+  const before = relations.find((r) => r.dst.id === current.src.id && r.src.id !== current.dst.id);
+  const after = relations.find((r) => r.src.id === current.dst.id && r.dst.id !== current.src.id);
+  return [before, current, after].filter((r): r is typeof current => !!r);
+}
