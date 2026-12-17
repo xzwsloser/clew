@@ -5,7 +5,7 @@ import { mkdir, readdir, open, rename, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { GitMetadata } from '@clew/shared';
 
-export const ENGINE_PARSER_VERSION = 2;
+export const ENGINE_PARSER_VERSION = 3;
 
 const CacheEntry = z.object({
   path: z.string(),

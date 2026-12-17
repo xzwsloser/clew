@@ -46,7 +46,8 @@ describe('@clew/engine overview, subgraph retrieval, token budget, and evidence 
         line: 1,
         targetFile: 'lib/core/store.ts',
       });
-      expect(architectureMap.analyzedFiles).toBe(index.files.length);
+      expect(architectureMap.coverage.indexed).toBe(index.files.length);
+      expect(architectureMap.analyzedFiles).toBe(2);
       expect(overview.entryPoints.some((e) => e.symbolName === 'main')).toBe(true);
 
       const sub = retrieveSubgraph(index, { goal: 'how does main loadItem' });

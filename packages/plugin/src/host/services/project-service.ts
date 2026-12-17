@@ -15,7 +15,6 @@ import {
   type OutlineNode,
   type ReferenceHit,
   type RepoOverview,
-  type ArchitectureMap,
   type RepoRecord,
   type SearchHit,
   type SymbolPeekResult,
@@ -23,7 +22,6 @@ import {
 import {
   scanRepository,
   buildRepoOverview,
-  buildArchitectureMap,
   buildRepositoryIndex,
   clearCacheDirectory,
   findReferences,
@@ -245,10 +243,6 @@ export class ProjectService {
     const overview = buildRepoOverview(repoId, rec.name, index);
     this.overviews.set(repoId, overview);
     return overview;
-  }
-
-  async getArchitectureMap(repoId: string): Promise<ArchitectureMap> {
-    return buildArchitectureMap(repoId, await this.ensureIndex(repoId));
   }
 
   async getTree(repoId: string): Promise<FileTreeNode> {

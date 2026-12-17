@@ -56,6 +56,7 @@ export interface ScanRepositoryOptions {
 export interface ScanRepositoryResult {
   repoRoot: string;
   files: ScannedFile[];
+  truncated: boolean;
   skippedLargeOrBinary: number;
   tree: FileTreeNode;
 }
@@ -112,6 +113,7 @@ export async function scanRepository(
   const ig = await loadIgnoreMatcher(canonicalRoot);
 
   const files: ScannedFile[] = [];
+  let truncated = false;
   let skippedLargeOrBinary = 0;
 
   async function walk(absDir: string): Promise<FileTreeNode> {
@@ -119,11 +121,14 @@ export async function scanRepository(
     const dirRel = toRepoRelativePath(canonicalRoot, absDir);
     const entries = await readdir(absDir, { withFileTypes: true });
     entries.sort((a, b) => {
-      if (a.isDirectory() !== b.isDirectory()) return a.isDirectory() ? -1 : 1;
-      return a.name.localeCompare(b.name);
+      if (a.isDirectory() !== b.isDirectory()) return a.isDirectory() ? 1 : -1;
+      return (
+        Number(a.name === 'vendor') - Number(b.name === 'vendor') || a.name.localeCompare(b.name)
+      );
     });
 
     const children: FileTreeNode[] = [];
+    const dirs: string[] = [];
     const pending: typeof entries = [];
     for (const entry of entries) {
       throwIfAborted(options.signal);
@@ -131,14 +136,17 @@ export async function scanRepository(
       const relPath = dirRel ? dirRel + '/' + entry.name : entry.name;
       if (entry.isDirectory()) {
         if (DEFAULT_IGNORED_DIRS.has(entry.name) || ig.ignores(relPath + '/')) continue;
-        const subtree = await walk(resolveSafeRepoPath(canonicalRoot, relPath));
-        if (subtree.children?.length) children.push(subtree);
+        dirs.push(relPath);
       } else if (entry.isFile() && !shouldSkipFilename(entry.name) && !ig.ignores(relPath)) {
         pending.push(entry);
       }
     }
-    for (let offset = 0; offset < pending.length && files.length < maxFiles; offset += 12) {
+    for (let offset = 0; offset < pending.length; offset += 12) {
       throwIfAborted(options.signal);
+      if (files.length >= maxFiles) {
+        truncated = true;
+        break;
+      }
       const batch = await Promise.all(
         pending.slice(offset, offset + 12).map(async (entry) => {
           const path = dirRel ? dirRel + '/' + entry.name : entry.name;
@@ -149,7 +157,10 @@ export async function scanRepository(
         }),
       );
       for (const file of batch) {
-        if (files.length >= maxFiles) break;
+        if (files.length >= maxFiles) {
+          truncated = true;
+          break;
+        }
         if (!file) {
           skippedLargeOrBinary++;
           continue;
@@ -165,6 +176,15 @@ export async function scanRepository(
       }
     }
 
+    for (const path of dirs) {
+      if (files.length >= maxFiles) {
+        truncated = true;
+        break;
+      }
+      const subtree = await walk(resolveSafeRepoPath(canonicalRoot, path));
+      if (subtree.children?.length) children.push(subtree);
+    }
+    children.sort((a, b) => Number(b.kind === 'directory') - Number(a.kind === 'directory'));
     return {
       name: dirRel ? basename(absDir) : basename(canonicalRoot),
       path: dirRel,
@@ -177,6 +197,7 @@ export async function scanRepository(
   return {
     repoRoot: canonicalRoot,
     files,
+    truncated,
     skippedLargeOrBinary,
     tree,
   };

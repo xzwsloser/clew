@@ -12,6 +12,7 @@ export const Artifacts = z.object({
   file: z.string(),
   language: SupportedLanguageSchema,
   astParsed: z.boolean(),
+  lineCount: z.number().int().nonnegative(),
   symbols: z.array(SymbolRecordSchema),
   imports: z.array(ImportRecordSchema),
   callSites: z.array(CallSiteRecordSchema),

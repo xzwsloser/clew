@@ -35,6 +35,7 @@ import type { DshDomain, DshHostContext, DshRpcResult } from '../types/dsh.js';
 import { AnnotationService } from './services/annotation-service.js';
 import { ClewEventBus } from './services/event-bus.js';
 import { JobQueueService } from './services/job-queue.js';
+import { AtlasService } from './services/atlas-service.js';
 import { ProjectService } from './services/project-service.js';
 import { ModelCatalogService } from './services/model-catalog.js';
 import { TraceService } from './services/trace-service.js';
@@ -146,6 +147,7 @@ export async function apply(ctx: DshHostContext): Promise<void> {
   const jobs = new JobQueueService(bus);
   ctx.effect(() => () => jobs.cancelAll(), 'clew:cancel-jobs');
   const projects = new ProjectService(domain.table('repos'), cacheDir, cloneRoot, jobs);
+  const atlas = new AtlasService(projects);
   const journal = new JournalService(domain.table('journals'));
   const books = new BookService(domain.table('books'));
   async function remember(
@@ -293,11 +295,14 @@ export async function apply(ctx: DshHostContext): Promise<void> {
         return rpcOk({ overview: await projects.getOverview(repoId) });
       }
 
-      case 'repo/architecture-map': {
+      case 'repo/architecture-map':
+      case 'repo/atlas': {
         const { repoId } = z.object({ repoId: z.string().min(1) }).parse(payload);
-        return rpcOk({ map: await projects.getArchitectureMap(repoId) });
+        return rpcOk({ map: await atlas.overview(repoId, endpoint === 'repo/architecture-map') });
       }
 
+      case 'repo/atlas-page':
+        return rpcOk(await atlas.page(payload));
       case 'repo/tree': {
         const { repoId } = z.object({ repoId: z.string().min(1) }).parse(payload);
         return rpcOk({ tree: await projects.getTree(repoId) });

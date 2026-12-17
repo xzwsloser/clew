@@ -12,6 +12,19 @@ import { extractWithFallback, type ParsedFileArtifacts } from './fallback-extrac
 export type { ParsedFileArtifacts } from './fallback-extractor.js';
 import { parseSourceTree } from './wasm-loader.js';
 
+// Branch estimate for Go and Python only. Count decisions inside the nearest function.
+const decisions = new Set([
+  'if_statement',
+  'elif_clause',
+  'for_statement',
+  'while_statement',
+  'except_clause',
+  'case_clause',
+  'expression_case',
+  'type_case',
+  'communication_case',
+  'conditional_expression',
+]);
 interface ExtractionState {
   file: string;
   lines: string[];
@@ -80,7 +93,9 @@ function extractSymbolInfo(
         return { name: rawName, kind: 'function', exported: true };
       }
       const nameNode = node.childForFieldName('name') ?? firstChildOfTypes(node, ['identifier']);
-      return nameNode ? { name: nameNode.text, kind: 'function', exported: !nameNode.text.startsWith('_') } : null;
+      return nameNode
+        ? { name: nameNode.text, kind: 'function', exported: !nameNode.text.startsWith('_') }
+        : null;
     }
     case 'function_declaration':
     case 'generator_function_declaration': {
@@ -96,13 +111,17 @@ function extractSymbolInfo(
       };
     }
     case 'method_declaration': {
-      const nameNode = node.childForFieldName('name') ?? firstChildOfTypes(node, ['field_identifier', 'identifier']);
+      const nameNode =
+        node.childForFieldName('name') ??
+        firstChildOfTypes(node, ['field_identifier', 'identifier']);
       if (!nameNode) return null;
       let receiver: string | undefined;
       const recv = node.childForFieldName('receiver');
       if (recv) {
         const typeNode = firstChildOfTypes(recv, ['parameter_declaration']);
-        const typeIdent = typeNode ? extractDeclaratorName(typeNode.childForFieldName('type')) : null;
+        const typeIdent = typeNode
+          ? extractDeclaratorName(typeNode.childForFieldName('type'))
+          : null;
         if (typeIdent) receiver = typeIdent;
       }
       return {
@@ -113,14 +132,16 @@ function extractSymbolInfo(
       };
     }
     case 'method_definition': {
-      const nameNode = node.childForFieldName('name') ?? firstChildOfTypes(node, ['property_identifier']);
+      const nameNode =
+        node.childForFieldName('name') ?? firstChildOfTypes(node, ['property_identifier']);
       return nameNode ? { name: nameNode.text, kind: 'method', exported: true } : null;
     }
     case 'class_definition':
     case 'class_declaration':
     case 'class_specifier': {
       const nameNode =
-        node.childForFieldName('name') ?? firstChildOfTypes(node, ['identifier', 'type_identifier']);
+        node.childForFieldName('name') ??
+        firstChildOfTypes(node, ['identifier', 'type_identifier']);
       if (!nameNode) return null;
       return {
         name: nameNode.text,
@@ -133,13 +154,19 @@ function extractSymbolInfo(
     }
     case 'struct_specifier':
     case 'struct_item': {
-      const nameNode = node.childForFieldName('name') ?? firstChildOfTypes(node, ['type_identifier']);
+      const nameNode =
+        node.childForFieldName('name') ?? firstChildOfTypes(node, ['type_identifier']);
       if (!nameNode) return null;
-      return { name: nameNode.text, kind: 'struct', exported: node.text.startsWith('pub ') || language !== 'rust' };
+      return {
+        name: nameNode.text,
+        kind: 'struct',
+        exported: node.text.startsWith('pub ') || language !== 'rust',
+      };
     }
     case 'interface_declaration':
     case 'trait_item': {
-      const nameNode = node.childForFieldName('name') ?? firstChildOfTypes(node, ['type_identifier']);
+      const nameNode =
+        node.childForFieldName('name') ?? firstChildOfTypes(node, ['type_identifier']);
       if (!nameNode) return null;
       return {
         name: nameNode.text,
@@ -151,13 +178,15 @@ function extractSymbolInfo(
     case 'enum_item':
     case 'enum_specifier': {
       const nameNode =
-        node.childForFieldName('name') ?? firstChildOfTypes(node, ['identifier', 'type_identifier']);
+        node.childForFieldName('name') ??
+        firstChildOfTypes(node, ['identifier', 'type_identifier']);
       return nameNode ? { name: nameNode.text, kind: 'enum', exported: true } : null;
     }
     case 'type_alias_declaration':
     case 'type_item':
     case 'type_spec': {
-      const nameNode = node.childForFieldName('name') ?? firstChildOfTypes(node, ['type_identifier']);
+      const nameNode =
+        node.childForFieldName('name') ?? firstChildOfTypes(node, ['type_identifier']);
       if (!nameNode) return null;
       const isStruct = Boolean(firstChildOfTypes(node, ['struct_type']));
       const isIface = Boolean(firstChildOfTypes(node, ['interface_type']));
@@ -178,7 +207,8 @@ function extractSymbolInfo(
       };
     }
     case 'impl_item': {
-      const typeNode = node.childForFieldName('type') ?? firstChildOfTypes(node, ['type_identifier']);
+      const typeNode =
+        node.childForFieldName('type') ?? firstChildOfTypes(node, ['type_identifier']);
       return typeNode ? { name: `impl ${typeNode.text}`, kind: 'module', exported: false } : null;
     }
     case 'namespace_definition':
@@ -209,7 +239,11 @@ function extractSymbolInfo(
   }
 }
 
-function extractImportRecord(node: SyntaxNode, file: string, language: SupportedLanguage): ImportRecord[] {
+function extractImportRecord(
+  node: SyntaxNode,
+  file: string,
+  language: SupportedLanguage,
+): ImportRecord[] {
   const line = node.startPosition.row + 1;
   if (language === 'python') {
     if (node.type === 'import_statement') {
@@ -218,16 +252,23 @@ function extractImportRecord(node: SyntaxNode, file: string, language: Supported
         .map((c) => ({
           file,
           specifier: c.text.split(/\s+as\s+/)[0]?.trim() ?? c.text,
-          importedNames: [c.text.split(/\s+as\s+/).pop()?.trim() ?? c.text],
+          importedNames: [
+            c.text
+              .split(/\s+as\s+/)
+              .pop()
+              ?.trim() ?? c.text,
+          ],
           isWildcard: false,
           line,
         }));
     }
     if (node.type === 'import_from_statement') {
-      const moduleNode = node.childForFieldName('module_name') ?? firstChildOfTypes(node, ['dotted_name', 'relative_import']);
+      const moduleNode =
+        node.childForFieldName('module_name') ??
+        firstChildOfTypes(node, ['dotted_name', 'relative_import']);
       const specifier = moduleNode?.text ?? '';
       const importedNames = node.namedChildren
-        .filter((c) => c !== moduleNode)
+        .filter((c) => c.id !== moduleNode?.id && c.type !== 'comment')
         .map((c) => c.text.split(/\s+as\s+/)[0]?.trim() ?? c.text)
         .filter(Boolean);
       return specifier
@@ -237,7 +278,9 @@ function extractImportRecord(node: SyntaxNode, file: string, language: Supported
   }
 
   if ((language === 'c' || language === 'cpp') && node.type === 'preproc_include') {
-    const pathNode = node.childForFieldName('path') ?? firstChildOfTypes(node, ['string_literal', 'system_lib_string']);
+    const pathNode =
+      node.childForFieldName('path') ??
+      firstChildOfTypes(node, ['string_literal', 'system_lib_string']);
     if (!pathNode) return [];
     const specifier = pathNode.text.replace(/^[<"]|[>"]$/g, '');
     return [{ file, specifier, importedNames: [], isWildcard: false, line }];
@@ -247,10 +290,17 @@ function extractImportRecord(node: SyntaxNode, file: string, language: Supported
     const specs: ImportRecord[] = [];
     const collect = (cur: SyntaxNode) => {
       if (cur.type === 'import_spec') {
-        const pathNode = cur.childForFieldName('path') ?? firstChildOfTypes(cur, ['interpreted_string_literal']);
+        const pathNode =
+          cur.childForFieldName('path') ?? firstChildOfTypes(cur, ['interpreted_string_literal']);
         if (pathNode) {
           const specifier = pathNode.text.replaceAll('"', '');
-          specs.push({ file, specifier, importedNames: [], isWildcard: false, line: cur.startPosition.row + 1 });
+          specs.push({
+            file,
+            specifier,
+            importedNames: [],
+            isWildcard: false,
+            line: cur.startPosition.row + 1,
+          });
         }
         return;
       }
@@ -277,7 +327,10 @@ function extractImportRecord(node: SyntaxNode, file: string, language: Supported
     ];
   }
 
-  if ((language === 'typescript' || language === 'javascript') && node.type === 'import_statement') {
+  if (
+    (language === 'typescript' || language === 'javascript') &&
+    node.type === 'import_statement'
+  ) {
     const srcNode = node.childForFieldName('source') ?? firstChildOfTypes(node, ['string']);
     if (!srcNode) return [];
     const specifier = srcNode.text.replace(/^['"]|['"]$/g, '');
@@ -295,7 +348,16 @@ function extractImportRecord(node: SyntaxNode, file: string, language: Supported
       for (const c of cur.namedChildren) collectNames(c);
     };
     collectNames(node);
-    return [{ file, specifier, importedNames: names, isWildcard: node.text.includes('* as '), line }];
+    return [
+      {
+        file,
+        specifier,
+        typeOnly: /^import\s+type\b/.test(node.text),
+        importedNames: names,
+        isWildcard: node.text.includes('* as '),
+        line,
+      },
+    ];
   }
 
   return [];
@@ -364,6 +426,8 @@ export async function parseSourceFile(
     containerStack: SymbolRecord[],
     outlineParentChildren: OutlineNode[],
   ): void {
+    const owner = containerStack.at(-1);
+    if (owner?.complexity && decisions.has(node.type)) owner.complexity++;
     const imports = extractImportRecord(node, file, language);
     if (imports.length > 0) {
       state.imports.push(...imports);
@@ -403,7 +467,8 @@ export async function parseSourceFile(
     let nextOutlineChildren = outlineParentChildren;
 
     if (symInfo) {
-      const container = symInfo.containerOverride ?? containerStack[containerStack.length - 1]?.qualifiedName;
+      const container =
+        symInfo.containerOverride ?? containerStack[containerStack.length - 1]?.qualifiedName;
       const qualifiedName = container ? `${container}.${symInfo.name}` : symInfo.name;
       const startLine = node.startPosition.row + 1;
       const endLine = node.endPosition.row + 1;
@@ -422,6 +487,13 @@ export async function parseSourceFile(
         containerName: container,
         exported: symInfo.exported,
       };
+      if (
+        (record.kind === 'function' || record.kind === 'method') &&
+        !node.hasError &&
+        (language === 'python' || language === 'go') &&
+        node.childForFieldName('body')
+      )
+        record.complexity = 1;
       state.symbols.push(record);
 
       const outlineNode: OutlineNode = {
@@ -451,6 +523,7 @@ export async function parseSourceFile(
   return {
     file,
     language,
+    lineCount: lines.length - Number(content.endsWith('\n') || !content),
     astParsed: true,
     symbols: state.symbols,
     imports: state.imports,

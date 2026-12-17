@@ -10,6 +10,7 @@ import type {
 export interface ParsedFileArtifacts {
   file: string;
   language: SupportedLanguage;
+  lineCount: number;
   astParsed: boolean;
   symbols: SymbolRecord[];
   imports: ImportRecord[];
@@ -73,6 +74,7 @@ export function extractWithFallback(
   return {
     file,
     language,
+    lineCount: lines.length - Number(content.endsWith('\n') || !content),
     astParsed: false,
     symbols,
     imports: [],

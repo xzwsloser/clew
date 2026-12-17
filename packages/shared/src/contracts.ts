@@ -118,6 +118,7 @@ export const SymbolRecordSchema = z.object({
   startLine: z.number().int().positive(),
   endLine: z.number().int().positive(),
   startColumn: z.number().int().nonnegative(),
+  complexity: z.number().int().positive().optional(),
   signature: z.string(),
   containerName: z.string().optional(),
   exported: z.boolean(),
@@ -129,6 +130,11 @@ export const ImportRecordSchema = z.object({
   file: z.string(),
   specifier: z.string(),
   resolvedPath: z.string().optional(),
+  packageDir: z.string().optional(),
+  typeOnly: z.boolean().optional(),
+  resolution: z
+    .enum(['local', 'standard', 'external', 'missing', 'unknown', 'excluded'])
+    .optional(),
   importedNames: z.array(z.string()),
   isWildcard: z.boolean().default(false),
   line: z.number().int().positive(),
@@ -258,18 +264,83 @@ export const RepoOverviewSchema = z.object({
 });
 export type RepoOverview = z.infer<typeof RepoOverviewSchema>;
 
+const count = z.number().int().nonnegative();
+const lineNumber = z.number().int().positive();
+export const ImportKindSchema = z.enum(['package', 'module', 'type', 'include', 'use']);
+export const ResolutionSchema = z.enum([
+  'local',
+  'standard',
+  'external',
+  'missing',
+  'unknown',
+  'excluded',
+]);
+export const AtlasQuerySchema = z.object({
+  repoId: z.string().min(1),
+  mode: z.enum(['files', 'imports']),
+  module: z.string().optional(),
+  edge: z.string().optional(),
+  language: SupportedLanguageSchema.optional(),
+  kind: ImportKindSchema.optional(),
+  resolution: ResolutionSchema.optional(),
+  search: z.string().max(180).optional(),
+  offset: count.default(0),
+});
+export type AtlasQuery = z.infer<typeof AtlasQuerySchema>;
+export const AtlasPageSchema = z.object({
+  total: count,
+  rows: z
+    .array(
+      z.object({
+        module: z.string(),
+        file: z.string(),
+        line: lineNumber,
+        label: z.string(),
+        resolution: ResolutionSchema.optional(),
+        target: z.string().optional(),
+        kind: ImportKindSchema.optional(),
+        complexity: lineNumber.optional(),
+      }),
+    )
+    .max(30),
+});
+export type AtlasPage = z.infer<typeof AtlasPageSchema>;
 export const ArchitectureMapSchema = z.object({
   repoId: z.string(),
-  analyzedFiles: z.number().int().nonnegative(),
-  resolvedImports: z.number().int().nonnegative(),
-  unresolvedImports: z.number().int().nonnegative(),
+  analyzedFiles: count,
+  resolvedImports: count,
+  unresolvedImports: count,
+  coverage: z.object({
+    indexed: count,
+    truncated: z.boolean(),
+    skipped: count,
+    tests: count,
+    generated: count,
+    text: count,
+    fallback: count,
+    standard: count,
+    external: count,
+    missing: count,
+    unknown: count,
+    excluded: count,
+    measured: count,
+    functions: count,
+    invalidConfig: z.boolean(),
+  }),
   modules: z.array(
     z.object({
       id: z.string(),
       label: z.string(),
-      fileCount: z.number().int().nonnegative(),
-      symbolCount: z.number().int().nonnegative(),
-      files: z.array(z.string()),
+      fileCount: count,
+      symbolCount: count,
+      files: z.array(z.string()).max(5),
+      lines: count,
+      fanIn: count,
+      fanOut: count,
+      languages: z.array(SupportedLanguageSchema),
+      peak: z
+        .object({ file: z.string(), line: lineNumber, name: z.string(), complexity: lineNumber })
+        .optional(),
     }),
   ),
   edges: z.array(
@@ -277,14 +348,40 @@ export const ArchitectureMapSchema = z.object({
       id: z.string(),
       source: z.string(),
       target: z.string(),
-      weight: z.number().int().positive(),
-      evidence: z.array(
-        z.object({ file: z.string(), line: z.number().int().positive(), targetFile: z.string() }),
-      ),
+      weight: lineNumber,
+      kinds: z.array(ImportKindSchema),
+      languages: z.array(SupportedLanguageSchema),
+      evidence: z
+        .array(z.object({ file: z.string(), line: lineNumber, targetFile: z.string() }))
+        .max(5),
+    }),
+  ),
+  findings: z.array(
+    z.object({
+      kind: z.enum(['cycle', 'hub', 'complexity']),
+      modules: z.array(z.string()).min(1),
+      score: lineNumber,
     }),
   ),
 });
 export type ArchitectureMap = z.infer<typeof ArchitectureMapSchema>;
+
+// Positions reference modules within this response only.
+export const AtlasOverviewSchema = ArchitectureMapSchema.extend({
+  modules: z.array(ArchitectureMapSchema.shape.modules.element.omit({ files: true })),
+  edges: z.array(
+    z.tuple([
+      count,
+      count,
+      lineNumber,
+      z.array(ImportKindSchema),
+      z.array(SupportedLanguageSchema),
+    ]),
+  ),
+}).refine((data) =>
+  data.edges.every(([a, b]) => a < data.modules.length && b < data.modules.length),
+);
+export type AtlasOverview = z.infer<typeof AtlasOverviewSchema>;
 
 export const TraceNodeSchema = z.object({
   id: z.string(),

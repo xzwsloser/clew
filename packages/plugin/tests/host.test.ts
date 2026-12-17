@@ -172,6 +172,16 @@ describe('@clew/dsh-plugin host services, tools & runtime skills', () => {
       if (!imp.ok) return;
       const repoId = imp.value.repo.id;
       expect(imp.value.repo.totalFiles).toBe(3);
+      expect(await stub.callRpc('repo/atlas', { repoId })).toMatchObject({
+        ok: true,
+        value: { map: { analyzedFiles: 2 } },
+      });
+      expect(
+        await stub.callRpc('repo/atlas-page', { repoId, mode: 'files', search: 'queryUser' }),
+      ).toMatchObject({ ok: true, value: { rows: [{ file: 'src/db.ts', line: 1 }] } });
+      expect(
+        await stub.callRpc('repo/atlas-page', { repoId, mode: 'imports', offset: -1 }),
+      ).toMatchObject({ ok: false });
       const book = {
         repoId,
         revision: 0,

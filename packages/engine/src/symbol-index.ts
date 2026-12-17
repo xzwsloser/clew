@@ -1,5 +1,7 @@
 import { readFile } from 'node:fs/promises';
-import { posix, resolve } from 'node:path';
+import { boundaries } from './atlas/boundaries.js';
+import { importResolver } from './atlas/imports.js';
+import { resolve } from 'node:path';
 import {
   CLEW_ERROR_CODES,
   ClewError,
@@ -28,6 +30,8 @@ export interface RepositoryIndex {
   repoRoot: string;
   git: GitMetadata;
   tree: FileTreeNode;
+  scope: { truncated: boolean; skipped: number; invalidConfig: boolean };
+  facts: Map<string, { group: string; lines: number; parsed: boolean }>;
   files: ScannedFile[];
   fileHashes: Map<string, string>;
   symbolsById: Map<string, SymbolRecord>;
@@ -58,53 +62,6 @@ export interface BuildIndexOptions {
     processed: number,
     total: number,
   ) => void;
-}
-
-function resolveImportCandidates(
-  fromFile: string,
-  specifier: string,
-  allFileSet: Set<string>,
-  goModulePath: string,
-  goFilesByDir: Map<string, string>,
-): string | undefined {
-  if (!specifier) return undefined;
-  const baseDir = posix.dirname(fromFile);
-  const cleanSpec = specifier.replace(/\.(js|mjs|cjs|jsx)$/, '');
-
-  const candidates: string[] = [];
-  if (specifier.startsWith('.')) {
-    const leadingDots = specifier.match(/^\.+/)?.[0].length ?? 0;
-    const relativeBase = posix.normalize(
-      posix.join(baseDir, '../'.repeat(Math.max(0, leadingDots - 1))),
-    );
-    const relJoined = posix.normalize(posix.join(relativeBase, cleanSpec.replace(/^\.+/, '')));
-    for (const ext of ['.ts', '.tsx', '.js', '.jsx', '.py', '.c', '.h', '.cpp', '.hpp', '']) {
-      candidates.push(`${relJoined}${ext}`);
-      candidates.push(`${relJoined}/index${ext}`);
-      candidates.push(`${relJoined}/__init__${ext}`);
-    }
-  } else {
-    // Python dotted module or C/C++ header relative to repo root / directory
-    const slashed = specifier.replaceAll('.', '/');
-    candidates.push(
-      specifier,
-      posix.join(baseDir, specifier),
-      `${slashed}.py`,
-      `${slashed}/__init__.py`,
-      `src/${slashed}.py`,
-      `src/${slashed}/__init__.py`,
-    );
-    if (goModulePath && (specifier === goModulePath || specifier.startsWith(`${goModulePath}/`))) {
-      const subpath = specifier.slice(goModulePath.length).replace(/^\//, '');
-      const candidate = goFilesByDir.get(subpath);
-      if (candidate) return candidate;
-    }
-  }
-
-  for (const cand of candidates) {
-    if (allFileSet.has(cand)) return cand;
-  }
-  return undefined;
 }
 
 /**
@@ -140,23 +97,11 @@ export async function buildRepositoryIndex(
 
   const fileHashes = new Map<string, string>();
   const nextCacheFiles: Record<string, CachedFileEntry> = Object.create(null);
-  const allFileSet = new Set(scan.files.map((f) => f.path));
-  const goFilesByDir = new Map<string, string>();
-  for (const file of allFileSet) {
-    if (!file.endsWith('.go')) continue;
-    const dir = posix.dirname(file);
-    if (!goFilesByDir.has(dir)) goFilesByDir.set(dir, file);
-    if (dir !== '.') {
-      const packagePath = dir.startsWith('src/') ? dir.slice(4) : dir;
-      if (!goFilesByDir.has(packagePath)) goFilesByDir.set(packagePath, file);
-    }
-  }
-  let goModulePath = '';
-  const goMod = await readFile(resolveSafeRepoPath(canonicalRoot, 'go.mod'), 'utf8').catch(
-    () => '',
-  );
-  goModulePath = goMod.match(/^module\s+([^\s]+)/m)?.[1] ?? '';
-
+  const [resolveImport, policy] = await Promise.all([
+    importResolver(canonicalRoot, scan.files),
+    boundaries(canonicalRoot, scan.files),
+  ]);
+  const facts: RepositoryIndex['facts'] = new Map();
   let reusedFiles = 0;
   let parsedFiles = 0;
   const total = scan.files.length;
@@ -242,6 +187,11 @@ export async function buildRepositoryIndex(
     if (!entry) continue;
     const { artifacts } = entry;
 
+    facts.set(file.path, {
+      group: policy.group(file),
+      lines: artifacts.lineCount,
+      parsed: artifacts.astParsed,
+    });
     symbolsByFile.set(file.path, artifacts.symbols);
     outlineByFile.set(file.path, artifacts.outline);
     callSitesByFile.set(file.path, artifacts.callSites);
@@ -254,19 +204,14 @@ export async function buildRepositoryIndex(
     }
 
     const resolvedImports = artifacts.imports.map((imp) => {
-      const resolvedPath = resolveImportCandidates(
-        file.path,
-        imp.specifier,
-        allFileSet,
-        goModulePath,
-        goFilesByDir,
-      );
+      const resolved = resolveImport(file, imp);
+      const { resolvedPath } = resolved;
       if (resolvedPath) {
         const revSet = importedByFile.get(resolvedPath) ?? new Set<string>();
         revSet.add(file.path);
         importedByFile.set(resolvedPath, revSet);
       }
-      return resolvedPath ? { ...imp, resolvedPath } : imp;
+      return resolved;
     });
     importsByFile.set(file.path, resolvedImports);
 
@@ -301,6 +246,12 @@ export async function buildRepositoryIndex(
     repoRoot: canonicalRoot,
     git,
     tree: scan.tree,
+    facts,
+    scope: {
+      truncated: scan.truncated,
+      skipped: scan.skippedLargeOrBinary,
+      invalidConfig: policy.invalidConfig,
+    },
     files: scan.files,
     fileHashes,
     symbolsById,
