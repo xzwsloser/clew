@@ -140,3 +140,7 @@ DSH Web、Chromium、DeepSeek Flash，vLLM 4e2e45f。同一问题可产生不同
 - [1920 × 1080, Markdown](screenshots/markdown-zh.png) — edited a note with tasks, code, a table and a quote. Verified replies, export, keyboard save, inert raw HTML, images and unsafe links. Simulated IME composition in chat and verified that Enter did not submit. Esc preserved the expanded draft.
 - [1440 × 900, saved analysis](screenshots/chat-history-zh.png) — asked DeepSeek about PagedAttention in vLLM. After restarting the host, reopened seven steps from history without a second generation.
 - [1280 × 800, Graphite](screenshots/inbox-en.png) — isolated DSH profile with static fallback and note events. Reopened three notifications after restart, marked them read and checked the count on reload. One post-clear tab lookup timed out. Reload confirmed zero chats and retained notes, then a fresh browser run passed the whole clear-and-open sequence.
+
+## M19–20 · DSH Web / Chromium · 2026-12-17
+
+1440 × 900，vLLM 4e2e45f，DeepSeek Flash。[学习报告](screenshots/report-zh.png)包含 9 个落点和 4 个职责。块大小 4，位置 5，物理块号 7，对应槽位 29。CPU 与 XPU 案例需分开读。架构初版有两个孤立组件。[学习笔记](screenshots/book-zh.png)实测 Markdown 表格、插入选区、点击预览链接返回 block_table.cpp L63。

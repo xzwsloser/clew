@@ -1,3 +1,5 @@
+import { BookService } from './services/book.js';
+import { NotebookSchema, type Notebook } from '@clew/shared';
 import { JournalService } from './services/journal.js';
 import { JournalSchema, type Journal, type TraceGraph } from '@clew/shared';
 import type { AnalysisUpdate } from '@clew/shared';
@@ -91,6 +93,7 @@ export async function apply(ctx: DshHostContext): Promise<void> {
     ClewGlobalState,
     {
       journals: Journal;
+      books: Notebook;
       repos: z.infer<typeof RepoRecordSchema>;
       annotations: z.infer<typeof AnnotationRecordSchema>;
       paths: z.infer<typeof ReadingPathRecordSchema>;
@@ -110,6 +113,7 @@ export async function apply(ctx: DshHostContext): Promise<void> {
     },
     tables: {
       journals: { valueSchema: JournalSchema },
+      books: { valueSchema: NotebookSchema },
       repos: { valueSchema: RepoRecordSchema },
       annotations: { valueSchema: AnnotationRecordSchema },
       paths: { valueSchema: ReadingPathRecordSchema },
@@ -143,6 +147,7 @@ export async function apply(ctx: DshHostContext): Promise<void> {
   ctx.effect(() => () => jobs.cancelAll(), 'clew:cancel-jobs');
   const projects = new ProjectService(domain.table('repos'), cacheDir, cloneRoot, jobs);
   const journal = new JournalService(domain.table('journals'));
+  const books = new BookService(domain.table('books'));
   async function remember(
     trace: TraceGraph,
     question: string,
@@ -423,6 +428,16 @@ export async function apply(ctx: DshHostContext): Promise<void> {
         return rpcOk(await models.list());
       }
 
+      case 'book/get':
+      case 'book/save': {
+        const { repoId } = z.object({ repoId: z.string().min(1) }).parse(payload);
+        projects.getRepo(repoId);
+        return rpcOk(
+          endpoint === 'book/get'
+            ? books.read(repoId)
+            : await books.save(NotebookSchema.parse(payload)),
+        );
+      }
       case 'journal/get':
       case 'journal/read':
       case 'journal/clear': {

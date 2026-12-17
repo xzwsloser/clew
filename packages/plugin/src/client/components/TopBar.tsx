@@ -7,6 +7,7 @@ import type { JobState, RepoRecord, UiLanguage, UiTheme } from '@clew/shared/con
 export type CenterViewMode = 'split' | 'graph' | 'code';
 
 interface TopBarProps {
+  openBook: () => void;
   readingSize: number;
   savingSize: boolean;
   onSize: (size: number) => void;
@@ -111,6 +112,7 @@ function ToolbarMenu({
 
 export function TopBar({
   readingSize,
+  openBook,
   savingSize,
   onSize,
   theme,
@@ -192,6 +194,14 @@ export function TopBar({
       <div className="clew-topbar-right">
         {activeRepoId && (
           <>
+            <button
+              type="button"
+              className="clew-text-btn"
+              onClick={openBook}
+              data-testid="clew-book"
+            >
+              {t('ui.book.open')}
+            </button>
             <ToolbarMenu label={t('ui.find')}>
               <button
                 type="button"

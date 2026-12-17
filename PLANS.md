@@ -1,4 +1,5 @@
 # PLANS.md — Clew Execution Plan & Milestones
+- M20 · 学习笔记与源码互链已实现。
 - M19 · 专题架构与学习报告已实现。
 
 | Milestone | Scope | Key Deliverables | Status |

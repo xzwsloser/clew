@@ -622,3 +622,20 @@ export const JournalSchema = z.object({
   notices: z.array(NoticeSchema).max(50),
 });
 export type Journal = z.infer<typeof JournalSchema>;
+
+export const NotebookSchema = z
+  .object({
+    repoId: z.string().min(1),
+    revision: z.number().int().nonnegative(),
+    pages: z
+      .array(
+        z.object({
+          id: z.string().uuid(),
+          title: z.string().max(160),
+          body: z.string().max(100000),
+        }),
+      )
+      .max(200),
+  })
+  .refine((book) => new Set(book.pages.map((page) => page.id)).size === book.pages.length);
+export type Notebook = z.infer<typeof NotebookSchema>;

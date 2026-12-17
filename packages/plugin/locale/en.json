@@ -57,6 +57,24 @@
       "savedTitle": "Saved Reading Paths",
       "noSaved": "No saved paths yet."
     },
+    "book": {
+      "open": "Notebook",
+      "new": "New page",
+      "title": "Untitled",
+      "insert": "Link selection",
+      "report": "Insert report",
+      "save": "Save all",
+      "saved": "Saved",
+      "draft": "Unsaved · Ctrl S",
+      "back": "Back to reader",
+      "placeholder": "Write your thoughts in Markdown…",
+      "search": "Find notes",
+      "remove": "Delete page",
+      "confirm": "Delete this page on the next save?",
+      "preview": "Live preview",
+      "edit": "Edit",
+      "ai": "AI interpretation · Check against source"
+    },
     "study": {
       "architecture": "Architecture",
       "modules": "Report",

@@ -57,6 +57,24 @@
       "savedTitle": "已保存阅读路径",
       "noSaved": "暂无已保存路径。"
     },
+    "book": {
+      "open": "学习笔记",
+      "new": "新建笔记",
+      "title": "未命名笔记",
+      "insert": "插入选中代码链接",
+      "report": "插入学习报告",
+      "save": "保存全部",
+      "saved": "已保存",
+      "draft": "未保存 · Ctrl S",
+      "back": "返回源码",
+      "placeholder": "写下理解和疑问，支持 Markdown…",
+      "search": "搜索笔记",
+      "remove": "删除本页",
+      "confirm": "确认删除本页？保存后生效。",
+      "preview": "实时预览",
+      "edit": "编辑",
+      "ai": "AI 解读 · 请对照源码核实"
+    },
     "study": {
       "architecture": "架构",
       "modules": "学习报告",

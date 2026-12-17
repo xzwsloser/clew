@@ -172,6 +172,27 @@ describe('@clew/dsh-plugin host services, tools & runtime skills', () => {
       if (!imp.ok) return;
       const repoId = imp.value.repo.id;
       expect(imp.value.repo.totalFiles).toBe(3);
+      const book = {
+        repoId,
+        revision: 0,
+        pages: [{ id: crypto.randomUUID(), title: 'Cache', body: '## Notes' }],
+      };
+      expect(await stub.callRpc('book/save', book)).toMatchObject({
+        ok: true,
+        value: { revision: 1 },
+      });
+      expect(await stub.callRpc('book/save', book)).toMatchObject({ ok: false });
+      expect(
+        await stub.callRpc('book/save', {
+          ...book,
+          revision: 1,
+          pages: [...book.pages, ...book.pages],
+        }),
+      ).toMatchObject({ ok: false });
+      expect(await stub.callRpc('book/get', { repoId })).toMatchObject({
+        ok: true,
+        value: { ...book, revision: 1 },
+      });
 
       expect(await stub.callRpc('reading/get', { repoId })).toEqual({
         ok: true,

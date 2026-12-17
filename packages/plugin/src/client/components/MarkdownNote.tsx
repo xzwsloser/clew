@@ -1,3 +1,4 @@
+import { parseSource, type SourceRef } from '../book.js';
 import { memo, useDeferredValue, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -5,21 +6,40 @@ import remarkGfm from 'remark-gfm';
 const extensions = [remarkGfm];
 // Source snippets and model-generated notes are untrusted. Render React elements
 // only. Images stay local as alt text and links require an explicit web URL.
-export const MarkdownNote = memo(function MarkdownNote({ text }: { text: string }) {
+export const MarkdownNote = memo(function MarkdownNote({
+  text,
+  onSource,
+}: {
+  text: string;
+  onSource?: (place: SourceRef) => void;
+}) {
   return (
     <div className="clew-markdown">
       <Markdown
         remarkPlugins={extensions}
         skipHtml
         components={{
-          a: ({ href, children }) =>
-            href && /^https?:\/\//i.test(href) ? (
+          a: ({ href, children }) => {
+            const place = href ? parseSource(href) : undefined;
+            if (place && onSource)
+              return (
+                <button
+                  type="button"
+                  className="clew-source-link"
+                  title={place.file}
+                  onClick={() => onSource(place)}
+                >
+                  {children} ↗
+                </button>
+              );
+            return href && /^https?:\/\//i.test(href) ? (
               <a href={href} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">
                 {children}
               </a>
             ) : (
               <span>{children}</span>
-            ),
+            );
+          },
           img: ({ alt }) => <span>{alt}</span>,
           table: ({ children }) => (
             <div className="clew-table-clip">

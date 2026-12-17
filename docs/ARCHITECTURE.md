@@ -243,3 +243,6 @@ flowchart LR
 ```
 
 A serialized read-modify-write updates each bounded journal under Zod validation. The latest 20 completed exchanges include source evidence, paths and diagrams. The latest 50 notices hold read state and target IDs. Targets can expire independently. Clearing a journal leaves annotations intact. A failed history write does not discard the returned answer. Transient progress and unsent input stay out of storage. The client keeps replay separate from model context, which uses at most three recent exchanges from the current session. Replayed locations refer to the original analysis and may drift after a repository update.
+
+### Learning notebooks
+The DSH books table holds a revisioned Markdown collection per repository. The host serializes writes and rejects stale revisions. Drafts survive repository changes in the mounted workbench. Fragment links carry a relative path and a bounded line range. The reader applies the existing filesystem checks on navigation. Links follow line numbers in the current checkout and can drift after updates.

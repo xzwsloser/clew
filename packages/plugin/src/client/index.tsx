@@ -1,3 +1,5 @@
+import type { Notebook } from '@clew/shared/contracts';
+import { Book } from './components/Book.js';
 import { useJournal } from './hooks/useJournal.js';
 import { observeImport, importFailure } from './import-progress.js';
 import { isStudyGoal, JobStateSchema } from '@clew/shared/contracts';
@@ -123,6 +125,8 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
   const [rightTab, setRightTab] = useState<RightTab>('qa');
   const [qaHistory, setQaHistory] = useState<QaExchange[]>([]);
 
+  const drafts = useRef(new Map<string, Notebook>());
+  const [bookOpen, showBook] = useState(false);
   const [noteFocus, setNoteFocus] = useState<{ id: string } | null>(null);
   const [annotations, setAnnotations] = useState<AnnotationRecord[]>([]);
   const [draftAnnRange, setDraftAnnRange] = useState<{
@@ -314,6 +318,7 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
   const pendingPages = useRef(new Map<string, Promise<PageData | null>>());
   const analysisRequest = useRef(0);
   function resetReader() {
+    showBook(false);
     workspaceRequest.current++;
     setTree(null);
     setOverview(null);
@@ -757,7 +762,36 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
       data-clew-locale-rev={localeRev}
       data-testid="clew-workbench"
     >
+      {activeRepoId && (
+        <Book
+          drafts={drafts.current}
+          key={activeRepoId}
+          repoId={activeRepoId}
+          visible={bookOpen}
+          close={() => showBook(false)}
+          trace={
+            processTrace ??
+            conversations.findLast((item) => item.trace.logicSteps.length)?.trace ??
+            null
+          }
+          t={t}
+          place={
+            activeFile && (selectedRange || focusedLine)
+              ? {
+                  file: activeFile,
+                  start: selectedRange?.start ?? focusedLine!,
+                  end: selectedRange?.end ?? focusedLine!,
+                }
+              : undefined
+          }
+          jump={({ file, start, end }) => {
+            setViewMode('code');
+            void openFileAt(file, start, 'citation', undefined, true, { start, end });
+          }}
+        />
+      )}
       <TopBar
+        openBook={() => showBook(true)}
         readingSize={reading.size}
         savingSize={reading.busy}
         onSize={reading.changeSize}

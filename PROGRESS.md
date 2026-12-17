@@ -1,4 +1,8 @@
 # PROGRESS.md — Session Recovery & Live Status
+## 2026-12-17 · M20
+
+独立 Markdown 学习笔记，仓库内源码链接、报告插入和并发保存保护。浏览器已从预览跳回 block_table.cpp 第 63 行。
+
 ## 2026-12-17 · M19
 
 按职责聚合专题架构，学习报告保留解释、关键行与观察提示。64 项测试及类型、Lint、构建通过。详见 docs/TOPIC-STUDY.md。
