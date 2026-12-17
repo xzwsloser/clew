@@ -79,3 +79,14 @@ export function downloadNotes(notes: AnnotationRecord[]) {
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+export function lineComment(notes: AnnotationRecord[] | undefined, line: number) {
+  return notes?.find(
+    (a) =>
+      a.tags.includes('inline') &&
+      a.startLine === line &&
+      a.endLine === line &&
+      a.status === 'open' &&
+      !/[\r\n]/.test(a.body),
+  );
+}

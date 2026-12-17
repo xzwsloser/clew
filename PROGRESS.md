@@ -1,4 +1,8 @@
 # PROGRESS.md — Session Recovery & Live Status
+## 2026-12-17 · M21
+
+逐行注释、提问快捷方式和墨绿主题已完成，66 项测试、类型、Lint、构建通过。
+
 ## 2026-12-17 · M20
 
 独立 Markdown 学习笔记，仓库内源码链接、报告插入和并发保存保护。浏览器已从预览跳回 block_table.cpp 第 63 行。

@@ -1,3 +1,4 @@
+import { lineComment } from '../notebook.js';
 import { selectedSource, selectionLabel, type SourceSelection } from '../source-selection.js';
 import { useLayoutEffect, useEffect, useMemo, useRef, useState } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
@@ -48,6 +49,7 @@ interface CodeReaderProps {
   onSelectLineRange: (selection: SourceSelection) => void;
   selectedRange: SourceSelection | null;
 
+  saveLine: (line: number, body: string, id?: string) => Promise<boolean>;
   onAskCustom: () => void;
   onAnnotate: (start: number, end: number) => void;
   onGotoDefinition: (line: number, symbolName: string) => void;
@@ -85,6 +87,7 @@ export function CodeReader({
   onSelectLineRange,
   selectedRange,
 
+  saveLine,
   onAskCustom,
   onAnnotate,
   onGotoDefinition,
@@ -113,22 +116,45 @@ export function CodeReader({
   const totalLines = activeTab?.totalLines ?? 0;
   const file = activeTab?.file;
 
-  const oldHeight = useRef(rowHeight);
+  const [comment, setComment] = useState<{ line: number; body: string; id?: string }>();
+  const [saving, setSaving] = useState(false);
+  const field = useRef<HTMLInputElement>(null);
+  useEffect(() => setComment(undefined), [file]);
+  useLayoutEffect(() => {
+    if (comment && !saving) field.current?.focus();
+  }, [comment, saving]);
+  const annotatedLines = useMemo(() => {
+    const map = new Map<number, AnnotationRecord[]>();
+    if (!file) return map;
+    for (const ann of annotations) {
+      if (ann.file !== file) continue;
+      for (let ln = ann.startLine; ln <= ann.endLine; ln++) {
+        const list = map.get(ln) ?? [];
+        list.push(ann);
+        map.set(ln, list);
+      }
+    }
+    return map;
+  }, [annotations, file]);
+
+  const currentFile = useRef(file);
+  currentFile.current = file;
+
   const rowVirtualizer = useVirtualizer({
     count: totalLines,
     getScrollElement: () => scrollParentRef.current,
-    estimateSize: () => rowHeight,
+    estimateSize: (i) =>
+      lineComment(annotatedLines.get(i + 1), i + 1) ? rowHeight * 2 : rowHeight,
     overscan: 20,
   });
 
   useLayoutEffect(() => {
     const el = scrollParentRef.current;
-    if (oldHeight.current === rowHeight) return;
-    const row = (el?.scrollTop ?? 0) / oldHeight.current;
-    oldHeight.current = rowHeight;
+    const top = rowVirtualizer.getVirtualItemForOffset(el?.scrollTop ?? 0);
     rowVirtualizer.measure();
-    if (el) rowVirtualizer.scrollToOffset(row * rowHeight);
-  }, [rowHeight, rowVirtualizer]);
+    if (top && el && el.scrollTop > 0 && top.index < totalLines)
+      rowVirtualizer.scrollToIndex(top.index, { align: 'start' });
+  }, [rowHeight, rowVirtualizer, annotatedLines, totalLines]);
 
   useEffect(() => {
     if (file && totalLines > 0 && focusedLine) remember(file, Math.min(focusedLine, totalLines));
@@ -142,6 +168,22 @@ export function CodeReader({
     }
   }, [focusedLine, file, totalLines, rowVirtualizer]);
 
+  function startComment(line: number) {
+    const note = lineComment(annotatedLines.get(line), line);
+    setComment({ line, body: note?.body ?? '', id: note?.id });
+    onSelectLineRange({ start: line, end: line });
+    rowVirtualizer.scrollToIndex(line - 1, { align: 'auto' });
+  }
+  async function commitComment(next: boolean) {
+    if (!comment || saving) return;
+    const { line, body, id } = comment;
+    setSaving(true);
+    const ok = !body.trim() || (await saveLine(line, body.trim(), id));
+    setSaving(false);
+    if (!ok || currentFile.current !== file) return;
+    if (next && line < totalLines) startComment(line + 1);
+    else setComment(undefined);
+  }
   const visible = rowVirtualizer.getVirtualItems();
   const first = visible[0]?.index;
   const last = visible.at(-1)?.index;
@@ -153,20 +195,6 @@ export function CodeReader({
       line = page.endLine + 1;
     }
   }, [activeTab, first, last, onLoadPage]);
-
-  const annotatedLines = useMemo(() => {
-    const map = new Map<number, AnnotationRecord[]>();
-    if (!activeTab) return map;
-    for (const ann of annotations) {
-      if (ann.file !== activeTab.file) continue;
-      for (let ln = ann.startLine; ln <= ann.endLine; ln++) {
-        const list = map.get(ln) ?? [];
-        list.push(ann);
-        map.set(ln, list);
-      }
-    }
-    return map;
-  }, [annotations, activeTab]);
 
   useEffect(() => {
     const root = scrollParentRef.current;
@@ -342,76 +370,118 @@ export function CodeReader({
       </div>
 
       {/* Floating Selection Toolbar */}
-      {selectedRange && (
-        <div className="clew-selection-toolbar" data-testid="clew-selection-toolbar">
-          <span className="clew-mono">{selectionLabel(selectedRange)}</span>
+      {comment ? (
+        <div className="clew-line-form">
+          <strong>L{comment.line} //</strong>
           <input
-            type="text"
-            className="clew-input-xs"
-            title={t('ui.reader.symbolHint')}
-            aria-label={t('ui.reader.symbolHint')}
-            value={symbolPick}
-            onChange={(e) => setSymbolPick(e.target.value)}
-            placeholder={activeWord || t('ui.reader.symbolPlaceholder')}
-          />
-          <button
-            type="button"
-            className="clew-btn-xs"
-            data-testid="clew-ask-custom"
-            onClick={onAskCustom}
-          >
-            {t('ui.reader.askCustom')}
-          </button>
-          <button
-            type="button"
-            className="clew-btn-xs"
-            onClick={() => onAnnotate(selectedRange.start, selectedRange.end)}
-            title={t('ui.annotations.bodyPlaceholder')}
-            data-testid="clew-annotate-selection"
-          >
-            {t('ui.reader.annotate')}
-          </button>
-          <button
-            type="button"
-            className="clew-btn-xs"
-            disabled={!activeWord}
-            title={t('ui.reader.definitionHint')}
-            onClick={() => onGotoDefinition(selectedRange.start, activeWord)}
-            data-testid="clew-goto-def-btn"
-          >
-            {t('ui.reader.definition')}
-          </button>
-          <select
-            aria-label={t('ui.reader.more')}
-            className="clew-select-xs"
-            value=""
-            data-testid="clew-reader-more"
-            onChange={(e) => {
-              switch (e.target.value) {
-                case 'peek':
-                  onPeekSymbol(selectedRange.start, activeWord);
-                  break;
-                case 'references':
-                  onFindReferences(activeWord);
-                  break;
-                case 'pin':
-                  onPinToTrail(selectedRange.start, activeWord || undefined);
-                  break;
+            data-testid="clew-line-input"
+            ref={field}
+            disabled={saving}
+            value={comment.body}
+            maxLength={2000}
+            aria-label={t('ui.quick.comment')}
+            placeholder={t('ui.quick.next')}
+            onChange={(e) => setComment({ ...comment, body: e.target.value })}
+            onKeyDown={(e) => {
+              e.stopPropagation();
+              if (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return;
+              if (e.key === 'Escape') setComment(undefined);
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                void commitComment(!e.ctrlKey && !e.metaKey);
               }
             }}
+          />
+          <button
+            className="clew-btn-xs"
+            disabled={saving || !comment.body.trim()}
+            onClick={() => void commitComment(false)}
           >
-            <option disabled value="">
-              {t('ui.reader.more')}
-            </option>
-            <option disabled={!activeWord} value="peek">
-              {t('ui.reader.peek')}
-            </option>
-            <option disabled={!activeWord} value="references">
-              {t('ui.reader.references')}
-            </option>
-            <option value="pin">{t('ui.reader.pin')}</option>
-          </select>
+            {t('ui.quick.done')}
+          </button>
+          <button className="clew-btn-xs" disabled={saving} onClick={() => setComment(undefined)}>
+            Esc
+          </button>
         </div>
+      ) : (
+        selectedRange && (
+          <div className="clew-selection-toolbar" data-testid="clew-selection-toolbar">
+            <span className="clew-mono">{selectionLabel(selectedRange)}</span>
+            <button
+              type="button"
+              className="clew-btn-xs"
+              onClick={() => startComment(focusedLine ?? selectedRange.start)}
+            >
+              {t('ui.quick.comment')}
+            </button>
+            <input
+              type="text"
+              className="clew-input-xs"
+              title={t('ui.reader.symbolHint')}
+              aria-label={t('ui.reader.symbolHint')}
+              value={symbolPick}
+              onChange={(e) => setSymbolPick(e.target.value)}
+              placeholder={activeWord || t('ui.reader.symbolPlaceholder')}
+            />
+            <button
+              type="button"
+              className="clew-btn-xs"
+              data-testid="clew-ask-custom"
+              onClick={onAskCustom}
+            >
+              {t('ui.reader.askCustom')}
+            </button>
+            <button
+              type="button"
+              className="clew-btn-xs"
+              onClick={() => onAnnotate(selectedRange.start, selectedRange.end)}
+              title={t('ui.annotations.bodyPlaceholder')}
+              data-testid="clew-annotate-selection"
+            >
+              {t('ui.reader.annotate')}
+            </button>
+            <button
+              type="button"
+              className="clew-btn-xs"
+              disabled={!activeWord}
+              title={t('ui.reader.definitionHint')}
+              onClick={() => onGotoDefinition(selectedRange.start, activeWord)}
+              data-testid="clew-goto-def-btn"
+            >
+              {t('ui.reader.definition')}
+            </button>
+            <select
+              aria-label={t('ui.reader.more')}
+              className="clew-select-xs"
+              value=""
+              data-testid="clew-reader-more"
+              onChange={(e) => {
+                switch (e.target.value) {
+                  case 'peek':
+                    onPeekSymbol(selectedRange.start, activeWord);
+                    break;
+                  case 'references':
+                    onFindReferences(activeWord);
+                    break;
+                  case 'pin':
+                    onPinToTrail(selectedRange.start, activeWord || undefined);
+                    break;
+                }
+              }}
+            >
+              <option disabled value="">
+                {t('ui.reader.more')}
+              </option>
+              <option disabled={!activeWord} value="peek">
+                {t('ui.reader.peek')}
+              </option>
+              <option disabled={!activeWord} value="references">
+                {t('ui.reader.references')}
+              </option>
+              <option value="pin">{t('ui.reader.pin')}</option>
+            </select>
+          </div>
+        )
       )}
 
       {/* Non-blocking Data Structure / Symbol Peek Card */}
@@ -461,7 +531,8 @@ export function CodeReader({
           className="clew-code-scroll"
           onScroll={(e) => {
             if (!totalLines) return;
-            const top = Math.round(e.currentTarget.scrollTop / rowHeight);
+            const top =
+              rowVirtualizer.getVirtualItemForOffset(e.currentTarget.scrollTop)?.index ?? 0;
             remember(
               activeTab.file,
               Math.min(totalLines, top === 0 ? Math.min(focusedLine ?? 1, 5) : top + 5),
@@ -496,9 +567,9 @@ export function CodeReader({
                 (h) => line.number >= h.startLine && line.number <= h.endLine,
               );
               const lineAnns = annotatedLines.get(line.number);
-              const note = lineAnns?.find(
-                (a) => a.startLine === line.number && a.status === 'open',
-              );
+              const quick = lineComment(lineAnns, line.number);
+              const note =
+                quick ?? lineAnns?.find((a) => a.startLine === line.number && a.status === 'open');
               const tokens = tokenizeCodeLine(line.text, activeTab.language);
 
               return (
@@ -539,6 +610,19 @@ export function CodeReader({
                   }}
                 >
                   <span className="clew-gutter-dot">
+                    {!comment && (
+                      <button
+                        className="clew-add-line"
+                        title={t('ui.quick.comment') + ' L' + line.number}
+                        aria-label={t('ui.quick.comment') + ' L' + line.number}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          startComment(line.number);
+                        }}
+                      >
+                        +
+                      </button>
+                    )}
                     {lineAnns?.length ? (
                       <button
                         type="button"
@@ -568,15 +652,16 @@ export function CodeReader({
                   {note && (
                     <button
                       type="button"
-                      className="clew-inline-note"
+                      className={'clew-inline-note' + (quick ? ' clew-quick' : '')}
                       data-testid="clew-inline-note"
                       title={note.body}
                       onClick={(e) => {
                         e.stopPropagation();
-                        onOpenNote(note.id);
+                        if (quick && !comment) startComment(line.number);
+                        else onOpenNote(note.id);
                       }}
                     >
-                      {note.tags.includes('AI') ? '✦ AI' : '✎'} ·{' '}
+                      {quick ? '//' : note.tags.includes('AI') ? '✦ AI ·' : '✎ ·'}{' '}
                       {note.title || note.body.split('\n', 1)[0]?.replace(/^#{1,6}\s+/, '')}
                     </button>
                   )}

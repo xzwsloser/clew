@@ -24,6 +24,28 @@ interface Palette {
 }
 
 export const themes = {
+  ink: {
+    scheme: 'dark',
+    canvas: '#101a1b',
+    surface: '#172426',
+    elevated: '#243538',
+    code: '#111e20',
+    line: '#2c4041',
+    border: '#476062',
+    text: '#eff5f0',
+    secondary: '#bfd1cc',
+    muted: '#9eb4b0',
+    accent: '#f5bd86',
+    verified: '#78debe',
+    inferred: '#f1c789',
+    danger: '#ff9999',
+    keyword: '#ffab85',
+    string: '#b5db94',
+    comment: '#97b5b0',
+    number: '#efcd85',
+    type: '#88cddd',
+    call: '#f2dcac',
+  },
   paper: {
     scheme: 'light',
     canvas: '#f3eddf',

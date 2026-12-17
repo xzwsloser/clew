@@ -144,3 +144,7 @@ DSH Web、Chromium、DeepSeek Flash，vLLM 4e2e45f。同一问题可产生不同
 ## M19–20 · DSH Web / Chromium · 2026-12-17
 
 1440 × 900，vLLM 4e2e45f，DeepSeek Flash。[学习报告](screenshots/report-zh.png)包含 9 个落点和 4 个职责。块大小 4，位置 5，物理块号 7，对应槽位 29。CPU 与 XPU 案例需分开读。架构初版有两个孤立组件。[学习笔记](screenshots/book-zh.png)实测 Markdown 表格、插入选区、点击预览链接返回 block_table.cpp L63。
+
+## M21 · DSH Web / Chromium · 2026-12-17
+
+[1920 × 1080 墨绿](screenshots/inline-zh.png)。实际保存 block_table.cpp 第 63 和 64 行的注释，Enter 前进、Esc 关闭，刷新后复查。修复了空行号栏中加号高度为零和窄屏下行尾注释超出视区的问题。用加号打开第 65 行，选区提问填入逐行讲解草稿，学习笔记插入历史报告后显示 9 个源码链接。

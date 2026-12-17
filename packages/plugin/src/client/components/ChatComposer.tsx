@@ -86,6 +86,29 @@ export function ChatComposer({
           {expanded ? '↙' : '↗'}
         </button>
       </div>
+      <div className="clew-quick-asks">
+        {(clear ? ['learn', 'explain', 'example', 'annotate'] : ['learn', 'example']).map((k) => (
+          <button
+            type="button"
+            className="clew-btn-xs"
+            key={k}
+            title={t('ui.quick.' + k + 'Text')}
+            onClick={() => {
+              if (k === 'learn') clear?.();
+              const prompt = t('ui.quick.' + k + 'Text');
+              change(
+                (k === 'learn' ? prompt + text : [text, prompt].filter(Boolean).join('\n')).slice(
+                  0,
+                  4000,
+                ),
+              );
+              input.current?.focus();
+            }}
+          >
+            {t('ui.quick.' + k)}
+          </button>
+        ))}
+      </div>
       <textarea
         ref={input}
         rows={2}

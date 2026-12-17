@@ -159,3 +159,6 @@ The Flow view puts an action and function name above a short explanation. The lo
 Keep the selection removable and model visible beside the composer. Keep prior questions and answers together, with retrieval statistics behind a disclosure. The bell shows unread activity for the active repository. Require confirmation to clear history and name the data that survives.
 
 Use an expanding field for short questions. Transfer the selection and text into a modal for longer input. Enter sends only in compact mode outside composition. Esc returns to the rail. Markdown notes use the same expansion pattern with an adjacent live preview when space permits. Keep wide tables horizontally scrollable within the preview.
+
+### Reading surfaces
+Ink uses deep teal surfaces and mint links. Reader typography follows the size menu. Each open line comment reserves a second virtual row below the original line. A line number remains a source coordinate. Use Annotations for discussions and Notebook for long-form writing.

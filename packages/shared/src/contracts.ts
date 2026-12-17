@@ -557,7 +557,7 @@ export const SelectionColumnsSchema = z
   .strict();
 export type SelectionColumns = z.infer<typeof SelectionColumnsSchema>;
 
-export const UiThemeSchema = z.enum(['host', 'paper', 'sakura', 'fjord', 'graphite']);
+export const UiThemeSchema = z.enum(['host', 'paper', 'sakura', 'fjord', 'ink', 'graphite']);
 export type UiTheme = z.infer<typeof UiThemeSchema>;
 
 export const AnalysisUpdateSchema = z.discriminatedUnion('type', [

@@ -1,4 +1,16 @@
 export const readingStyles = `
+.clew-root{--clew-font-code:"JetBrains Mono","Cascadia Code","Noto Sans Mono CJK SC",ui-monospace,monospace;--clew-font-sans:system-ui,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;}
+.clew-root :is(.clew-study-list,.clew-study-list h3,.clew-map-modes button,.clew-tab-btn){font-size:var(--clew-reading-size);line-height:1.65;}
+.clew-quick-asks,.clew-line-form{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.clew-line-form{background:var(--clew-bg-elevated);padding:6px 10px;color:var(--clew-accent-verified)}
+.clew-line-form input{flex:1;min-width:100px;font:var(--clew-reading-size)/1.6 var(--clew-font-code);border:none;background:var(--clew-bg-code);color:var(--clew-text-primary);padding:4px 8px}
+.clew-code-scroll .clew-gutter-dot{height:var(--clew-row-height)}
+.clew-add-line{opacity:0;position:absolute;inset:0;cursor:pointer;color:var(--clew-accent-verified);background:var(--clew-bg-surface);border:0;font-size:18px;padding:0}
+.clew-code-line:hover .clew-add-line,.clew-add-line:focus-visible{opacity:1}
+.clew-code-line:has(.clew-note-pin) .clew-add-line{display:none}
+.clew-root .clew-quick{position:absolute;top:var(--clew-row-height);left:calc(6ch + 36px);font-size:var(--clew-reading-size);max-width:calc(100% - 120px);background:none;color:var(--clew-accent-verified);height:var(--clew-row-height)}
+.clew-code-line:has(.clew-quick){align-items:flex-start}
+
 .clew-root {--clew-ui-size:clamp(13px,calc(var(--clew-reading-size) - 1px),16px);}
 .clew-root .clew-code-scroll,.clew-root .clew-compare-scroll{font-size:var(--clew-reading-size); line-height:var(--clew-row-height);}
 .clew-code-scroll :is(.clew-gutter-dot,.clew-line-num){position:sticky;z-index:1;left:0;background:var(--clew-bg-code);}

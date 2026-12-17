@@ -1,5 +1,5 @@
 import { it, expect } from 'vitest';
-import { filterNotes, notesMarkdown } from '../src/client/notebook.js';
+import { lineComment, filterNotes, notesMarkdown } from '../src/client/notebook.js';
 import type { AnnotationRecord } from '@clew/shared/contracts';
 const note: AnnotationRecord = {
   repoId: 'r',
@@ -41,4 +41,18 @@ it('preserves Markdown formatting in exported notes and replies', () => {
   expect(doc).toContain('\n\n## Plan\n\n- **read**\n\n');
   expect(doc).toContain('\n\n> quote\n');
   expect(doc).not.toContain('###\n## Plan');
+});
+it('edits only a dedicated open one-line comment', () => {
+  const comment = { ...note, endLine: 3, body: 'offset', tags: ['inline'] };
+  expect(lineComment([note, comment], 3)).toBe(comment);
+  expect(
+    lineComment(
+      [
+        { ...comment, status: 'stale' },
+        { ...comment, body: 'a\nb' },
+        { ...comment, endLine: 4 },
+      ],
+      3,
+    ),
+  ).toBeUndefined();
 });

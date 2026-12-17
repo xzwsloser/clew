@@ -2,7 +2,7 @@ import type { Notebook } from '@clew/shared/contracts';
 import { Book } from './components/Book.js';
 import { useJournal } from './hooks/useJournal.js';
 import { observeImport, importFailure } from './import-progress.js';
-import { isStudyGoal, JobStateSchema } from '@clew/shared/contracts';
+import { JobStateSchema } from '@clew/shared/contracts';
 import { useReading } from './hooks/useReading.js';
 import { readAnalysis, type PendingAnswer } from './analysis-stream.js';
 import { usePanels } from './hooks/usePanels.js';
@@ -626,6 +626,22 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
     [activeRepoId, showRight],
   );
 
+  async function persistAnnotation(payload: Record<string, unknown>) {
+    const epoch = generation.current;
+    const res = await callClewRpc<{ annotation: AnnotationRecord }>(
+      payload.id ? 'annotations/update' : 'annotations/create',
+      payload,
+    );
+    if (epoch !== generation.current) return;
+    if (!res.ok) {
+      setErrorBanner(res.error.message);
+      return;
+    }
+    void journal.sync();
+    const saved = res.value.annotation;
+    setAnnotations((prev) => [saved, ...prev.filter((a) => a.id !== saved.id)]);
+    return saved;
+  }
   function present(next: TraceGraph) {
     setGuideMode(null);
     setTrace(next);
@@ -653,15 +669,9 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
     showRight();
     setPending({ question, stage: 'starting', claims: [] });
     const range = selectedRange ?? { start: focusedLine ?? 1, end: focusedLine ?? 1 };
-    // A navigation highlight is not an explicit selection. A new learning request
-    // should be able to leave the last opened function.
-    const wholeTopic =
-      focusedLine !== null &&
-      isStudyGoal(question) &&
-      !/这段|这里|当前|选中|this (?:code|function|selection)/i.test(question);
-    const file = !wholeTopic && activeFile && selectedRange ? activeFile : '';
+    const file = activeFile && selectedRange ? activeFile : '';
     const context = { language, modelRoute, repoId: activeRepoId, remember: true };
-    const history = qaHistory
+    const history = conversations
       .slice(-3)
       .map((q) => (q.question + '\n' + q.trace.narrative).slice(0, 1200));
     const res = await callClewRpc<{ trace: TraceGraph; historySaved?: boolean }>(
@@ -967,6 +977,20 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
           {activeRepoId && (viewMode === 'split' || viewMode === 'code') && (
             <div className={viewMode === 'code' ? 'clew-center-full' : 'clew-center-bottom'}>
               <CodeReader
+                saveLine={async (line, body, id) =>
+                  !!(await persistAnnotation(
+                    id
+                      ? { id, body }
+                      : {
+                          repoId: activeRepoId,
+                          file: activeFile,
+                          startLine: line,
+                          endLine: line,
+                          body,
+                          tags: ['inline'],
+                        },
+                  ))
+                }
                 rowHeight={reading.rowHeight}
                 resume={reading.resume}
                 remember={reading.remember}
@@ -1109,25 +1133,14 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
                 clearDraft={() => setDraftPrompt(null)}
                 clearContext={selectedRange ? () => setSelectedRange(null) : undefined}
                 saveNote={async (note) => {
-                  const repoId = activeRepoId;
-                  if (!repoId) return;
-                  const epoch = generation.current;
-                  const res = await callClewRpc<{ annotation: AnnotationRecord }>(
-                    'annotations/create',
-                    {
-                      repoId,
-                      file: note.file,
-                      startLine: note.line,
-                      endLine: note.line,
-                      body: note.text,
-                      tags: ['AI'],
-                    },
-                  );
-                  if (epoch !== generation.current) return;
-                  if (res.ok) {
-                    void journal.sync();
-                    setAnnotations((prev) => [res.value.annotation, ...prev]);
-                  } else setErrorBanner(res.error.message);
+                  await persistAnnotation({
+                    repoId: activeRepoId,
+                    file: note.file,
+                    startLine: note.line,
+                    endLine: note.line,
+                    body: note.text,
+                    tags: ['AI'],
+                  });
                 }}
                 qaHistory={conversations}
                 activity={{
@@ -1170,40 +1183,20 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
                   draftAnnotationRange: draftAnnRange,
                   onCreateAnnotation: async (body, title) => {
                     if (!activeRepoId || !draftAnnRange) return false;
-                    const epoch = generation.current;
-                    const res = await callClewRpc<{ annotation: AnnotationRecord }>(
-                      'annotations/create',
-                      { repoId: activeRepoId, ...draftAnnRange, body, title },
-                    );
-                    if (epoch !== generation.current) return false;
-                    if (!res.ok) {
-                      setErrorBanner(res.error.message);
-                      return false;
-                    }
-                    void journal.sync();
-                    setAnnotations((prev) => [res.value.annotation, ...prev]);
+                    const saved = await persistAnnotation({
+                      repoId: activeRepoId,
+                      ...draftAnnRange,
+                      body,
+                      title,
+                    });
+                    if (!saved) return false;
                     setDraftAnnRange((prev) => (prev === draftAnnRange ? null : prev));
-                    setNoteFocus({ id: res.value.annotation.id });
+                    setNoteFocus({ id: saved.id });
                     return true;
                   },
                   onCancelDraftAnnotation: () => setDraftAnnRange(null),
-                  onUpdateAnnotation: async (id, patch) => {
-                    const epoch = generation.current;
-                    const res = await callClewRpc<{ annotation: AnnotationRecord }>(
-                      'annotations/update',
-                      { id, ...patch },
-                    );
-                    if (epoch !== generation.current) return false;
-                    if (!res.ok) {
-                      setErrorBanner(res.error.message);
-                      return false;
-                    }
-                    void journal.sync();
-                    setAnnotations((prev) =>
-                      prev.map((a) => (a.id === id ? res.value.annotation : a)),
-                    );
-                    return true;
-                  },
+                  onUpdateAnnotation: async (id, patch) =>
+                    !!(await persistAnnotation({ id, ...patch })),
                   onDeleteAnnotation: async (id) => {
                     const epoch = generation.current;
                     const res = await callClewRpc('annotations/delete', { id });
