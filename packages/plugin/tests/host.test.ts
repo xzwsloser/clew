@@ -131,7 +131,7 @@ function createStubHostContext() {
 }
 
 describe('@clew/dsh-plugin host services, tools & runtime skills', () => {
-  it('registers all 7 tools, 4 runtime skills, RPC routes, SSE, and full repo->trace->annotation workflow', async () => {
+  it('registers all 8 tools, 4 runtime skills, RPC routes, SSE, and full repo->trace->annotation workflow', async () => {
     const base = mkdtempSync(join(tmpdir(), 'clew-plugin-test-'));
     const dshHome = join(base, 'dsh-home');
     const repo = join(base, 'sample-repo');
@@ -153,7 +153,7 @@ describe('@clew/dsh-plugin host services, tools & runtime skills', () => {
     try {
       await apply(stub.ctx);
 
-      expect(stub.tools.size).toBe(7);
+      expect(stub.tools.size).toBe(8);
       expect(stub.skills.size).toBe(4);
       expect(stub.skills.has('clew-implementation-trace')).toBe(true);
 
@@ -182,6 +182,18 @@ describe('@clew/dsh-plugin host services, tools & runtime skills', () => {
       expect(
         await stub.callRpc('repo/atlas-page', { repoId, mode: 'imports', offset: -1 }),
       ).toMatchObject({ ok: false });
+      const atlasTool = stub.tools.get('clew_atlas')!;
+      const exec = { signal: new AbortController().signal };
+      expect(await atlasTool.execute({ repoId, mode: 'modules' }, exec)).toMatchObject({
+        coverage: { truncated: false },
+        rows: [{ id: 'src' }],
+      });
+      expect(
+        await atlasTool.execute({ repoId, mode: 'files', search: 'queryUser' }, exec),
+      ).toMatchObject({ rows: [{ file: 'src/db.ts', line: 1 }] });
+      await expect(
+        atlasTool.execute({ repoId, mode: 'files', offset: -1 }, exec),
+      ).rejects.toThrow();
       const book = {
         repoId,
         revision: 0,

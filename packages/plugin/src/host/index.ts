@@ -213,6 +213,7 @@ export async function apply(ctx: DshHostContext): Promise<void> {
     hasStorage: () => true,
     hasAgents: () => Boolean(liveAgents),
     bumpPing,
+    atlas,
     projects,
     traces,
   });
