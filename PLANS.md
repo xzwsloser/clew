@@ -1,4 +1,5 @@
 # PLANS.md — Clew Execution Plan & Milestones
+- M22 · 架构依赖与报告追问已实现。
 - M21 · 连续行注释与统一问答已实现。
 - M20 · 学习笔记与源码互链已实现。
 - M19 · 专题架构与学习报告已实现。

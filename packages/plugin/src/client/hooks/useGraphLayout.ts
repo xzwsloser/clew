@@ -1,6 +1,6 @@
 import { NODE_WIDTH, NODE_HEIGHT } from '../trace-view.js';
 import { useEffect, useRef, useState } from 'react';
-type TraceNode = { id: string; role: string };
+type TraceNode = { id: string; role: string; width?: number; height?: number };
 type TraceEdge = { id: string; source: string; target: string };
 
 export interface GraphLayoutResult {
@@ -11,6 +11,8 @@ export interface GraphLayoutResult {
 }
 
 function computeFallbackLayout(nodes: TraceNode[], edges: TraceEdge[]): GraphLayoutResult {
+  const width = Math.max(NODE_WIDTH, ...nodes.map((n) => n.width ?? 0));
+  const height = Math.max(NODE_HEIGHT, ...nodes.map((n) => n.height ?? 0));
   const depthMap = new Map<string, number>();
   for (const n of nodes) {
     depthMap.set(n.id, n.role === 'entry' ? 0 : 1);
@@ -42,8 +44,8 @@ function computeFallbackLayout(nodes: TraceNode[], edges: TraceEdge[]): GraphLay
     list.forEach((node, rowIdx) => {
       maxRow = Math.max(maxRow, rowIdx);
       positions[node.id] = {
-        x: 12 + col * (NODE_WIDTH + 34),
-        y: 12 + rowIdx * (NODE_HEIGHT + 28),
+        x: 12 + col * (width + 34),
+        y: 12 + rowIdx * (height + 28),
       };
     });
   }
@@ -53,10 +55,10 @@ function computeFallbackLayout(nodes: TraceNode[], edges: TraceEdge[]): GraphLay
     const src = positions[e.source];
     const dst = positions[e.target];
     if (!src || !dst) continue;
-    const x1 = src.x + NODE_WIDTH;
-    const y1 = src.y + NODE_HEIGHT / 2;
+    const x1 = src.x + width;
+    const y1 = src.y + (nodes.find((n) => n.id === e.source)?.height ?? NODE_HEIGHT) / 2;
     const x2 = dst.x;
-    const y2 = dst.y + NODE_HEIGHT / 2;
+    const y2 = dst.y + (nodes.find((n) => n.id === e.target)?.height ?? NODE_HEIGHT) / 2;
     const midX = (x1 + x2) / 2;
     edgeRoutes[e.id] = [
       { x: x1, y: y1 },
@@ -67,8 +69,8 @@ function computeFallbackLayout(nodes: TraceNode[], edges: TraceEdge[]): GraphLay
   }
 
   return {
-    width: maxCol * (NODE_WIDTH + 34) + NODE_WIDTH + 24,
-    height: maxRow * (NODE_HEIGHT + 28) + NODE_HEIGHT + 24,
+    width: maxCol * (width + 34) + width + 24,
+    height: maxRow * (height + 28) + height + 24,
     positions,
     edgeRoutes,
   };
@@ -109,7 +111,11 @@ export function useGraphLayout(nodes: TraceNode[], edges: TraceEdge[]): GraphLay
       worker.addEventListener('error', onError);
       worker.postMessage({
         requestId: reqId,
-        nodes: nodes.map((n) => ({ id: n.id, width: NODE_WIDTH, height: NODE_HEIGHT })),
+        nodes: nodes.map((n) => ({
+          id: n.id,
+          width: n.width ?? NODE_WIDTH,
+          height: n.height ?? NODE_HEIGHT,
+        })),
         edges: edges.map((e) => ({ id: e.id, source: e.source, target: e.target })),
       });
       return () => {

@@ -955,6 +955,12 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
           {activeRepoId && (viewMode === 'split' || viewMode === 'graph') && (
             <div className={viewMode === 'graph' ? 'clew-center-full' : 'clew-center-top'}>
               <TraceGraphCanvas
+                ask={(text) => {
+                  setSelectedRange(null);
+                  setRightTab('qa');
+                  showRight();
+                  setDraftPrompt({ text });
+                }}
                 t={t}
                 trace={processTrace}
                 key={processTrace?.traceId}

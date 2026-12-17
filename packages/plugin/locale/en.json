@@ -89,9 +89,12 @@
       "learnText": "Teach me the motivation, architecture, data flow and key code with a worked example. My topic is "
     },
     "study": {
+      "ask": "Ask about module",
+      "why": "How does this design work? Walk through its inputs, constraints and output with a concrete example.",
+      "gaps": "Open questions · Select one to draft a follow-up",
       "architecture": "Architecture",
       "modules": "Report",
-      "inspect": "AI-inferred dependencies · Select a module for data flow, then a title for source",
+      "inspect": "AI overview · Solid arrows show handoffs, dashed arrows show structural dependencies. Select a row for source.",
       "flow": "Flow",
       "calls": "Calls",
       "sequence": "Sequence",

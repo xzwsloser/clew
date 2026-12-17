@@ -148,3 +148,8 @@ DSH Web、Chromium、DeepSeek Flash，vLLM 4e2e45f。同一问题可产生不同
 ## M21 · DSH Web / Chromium · 2026-12-17
 
 [1920 × 1080 墨绿](screenshots/inline-zh.png)。实际保存 block_table.cpp 第 63 和 64 行的注释，Enter 前进、Esc 关闭，刷新后复查。修复了空行号栏中加号高度为零和窄屏下行尾注释超出视区的问题。用加号打开第 65 行，选区提问填入逐行讲解草稿，学习笔记插入历史报告后显示 9 个源码链接。
+
+## M22 · Chromium · 2026-12-17
+
+- [Ink, Chinese](screenshots/architecture-zh.png) and [Paper, English UI](screenshots/architecture-en.png). Reopened the vLLM result after reload. Nine anchored rows across four groups. Verified a jump to L63 and a module follow-up draft with the correct symbol. No new request was sent by the draft action.
+- The model left CPU NEON isolated and did not cover all allocation policy. Its slot_mapping label on an XPU dependency needs review because read and write metadata differ. The prompt now asks for a consumer check and open questions. Parser tests cover suggestions. This last prompt revision has not been evaluated against another live generation.

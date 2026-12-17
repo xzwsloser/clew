@@ -77,3 +77,14 @@ it('folds repeated responsibilities, retaining transfers without introducing sel
     [1, 0, 'slot'],
   ]);
 });
+
+it('keeps structural dependencies separate from handoffs and runtime order', () => {
+  const graph = architecture({
+    ...trace,
+    logicSteps: [
+      { ...step, uses: [{ provider: 1, reason: 'lookup layout' }] },
+      { ...step, module: 'Table' },
+    ],
+  });
+  expect(graph.links).toMatchObject([{ from: 1, to: 0, label: 'lookup layout', structural: true }]);
+});

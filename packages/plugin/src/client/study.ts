@@ -97,6 +97,20 @@ export function architecture(trace: TraceGraph) {
         : [],
     ),
   }));
-  const links = events.filter((e) => e.from !== e.to);
+  const links = events.filter((e) => e.from !== e.to).map((e) => ({ ...e, structural: false }));
+  const owner = (index: number) => groups.findIndex((g) => g.indices.includes(index));
+  trace.logicSteps.forEach((step, target) => {
+    for (const { provider: source, reason: label } of step.uses ?? []) {
+      const from = owner(source),
+        to = owner(target);
+      if (
+        from >= 0 &&
+        from !== to &&
+        !links.some((l) => l.from === from && l.to === to && l.label === label)
+      )
+        links.push({ source, target, from, to, label, structural: true });
+    }
+  });
+
   return { groups, links };
 }

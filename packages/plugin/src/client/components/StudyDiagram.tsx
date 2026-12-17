@@ -27,6 +27,9 @@ type DiagramProps = StudyProps & {
   open: (p: Place) => void;
   selectEdge: (i: number) => void;
 };
+function layoutHeight(map: ReturnType<typeof architecture>, id: string, count: number) {
+  return 52 + count * 45 + map.links.filter((l) => String(l.to) === id).length * 26;
+}
 export function Diagram({
   trace,
   t,
@@ -50,15 +53,17 @@ export function Diagram({
         nodes: map.groups.map(({ id, name, indices }) => ({
           id,
           role: 'stage',
+          width: 236,
+          height: layoutHeight(map, id, indices.length),
           title: name,
           sub: indices.map((i) => '§' + (i + 1)).join(' · '),
           place: locations(trace, indices[0]!)[0],
         })),
-        edges: map.links.map(({ from, to }, i) => ({
+        edges: map.links.map(({ from, to, structural }, i) => ({
           id: String(i),
           source: String(from),
           target: String(to),
-          dashed: false,
+          dashed: structural,
         })),
       };
     if (callMode) {
@@ -220,40 +225,94 @@ export function Diagram({
                 </g>
               );
             })}
-            {nodes.map(({ id, title, sub, place }, i) => (
-              <foreignObject
-                key={id}
-                {...layout.positions[id]}
-                width={NODE_WIDTH}
-                height={NODE_HEIGHT}
-              >
-                <button
-                  type="button"
-                  role="button"
-                  className="clew-process"
-                  aria-pressed={id === selected}
-                  data-testid={callMode ? 'clew-call-node' : 'clew-logic-step'}
-                  title={map ? title : title + ' · ' + (place?.node.file ?? '')}
-                  onClick={() => {
-                    if (map) inspect(map.groups[i]!.indices[0]!);
-                    else if (callMode && place) {
-                      const chosen = relations[activeEdge];
-                      if (chosen?.src.id !== id && chosen?.dst.id !== id)
-                        selectEdge(relations.findIndex((r) => r.src.id === id || r.dst.id === id));
-                      open(place);
-                    } else visit(i);
-                  }}
-                >
-                  <small>{sub}</small>
-                  <strong>{title}</strong>
-                  <small>
-                    {map
-                      ? trace.logicSteps[map.groups[i]!.indices[0]!]!.title
-                      : place && (callMode ? span(place.node) : 'L' + place.line) + ' ↗'}
-                  </small>
-                </button>
-              </foreignObject>
-            ))}
+            {map
+              ? map.groups.map(({ id, name, indices }, n) => (
+                  <foreignObject
+                    key={id}
+                    {...layout.positions[id]}
+                    width={236}
+                    height={layoutHeight(map, id, indices.length)}
+                  >
+                    <div className="clew-component" data-current={selected === id}>
+                      <button
+                        type="button"
+                        role="button"
+                        title={name}
+                        onClick={() => inspect(indices[0]!)}
+                      >
+                        <b>{String(n + 1).padStart(2, '0')}</b> {name}
+                      </button>
+                      {indices.map((k) => {
+                        const step = trace.logicSteps[k]!,
+                          place = locations(trace, k)[0];
+                        return (
+                          <button
+                            role="button"
+                            type="button"
+                            key={k}
+                            data-testid="clew-component-step"
+                            aria-pressed={active === k}
+                            onClick={() => visit(k)}
+                            title={step.insight ?? step.text}
+                          >
+                            {step.title}
+                            <small>
+                              {place && base(place.node)} · L{step.line} ↗
+                            </small>
+                          </button>
+                        );
+                      })}
+                      {map.links
+                        .filter((l) => String(l.to) === id)
+                        .map((l, k) => (
+                          <button
+                            role="button"
+                            type="button"
+                            className="clew-payload"
+                            key={k}
+                            title={map.groups[l.from]!.name + ' → ' + name + ' · ' + l.label}
+                            onClick={() => inspect(l.source)}
+                          >
+                            {l.structural ? '⇠' : '←'} {String(l.from + 1).padStart(2, '0')} ·{' '}
+                            {l.label}
+                          </button>
+                        ))}
+                    </div>
+                  </foreignObject>
+                ))
+              : nodes.map(({ id, title, sub, place }, i) => (
+                  <foreignObject
+                    key={id}
+                    {...layout.positions[id]}
+                    width={NODE_WIDTH}
+                    height={NODE_HEIGHT}
+                  >
+                    <button
+                      type="button"
+                      role="button"
+                      className="clew-process"
+                      aria-pressed={id === selected}
+                      data-testid={callMode ? 'clew-call-node' : 'clew-logic-step'}
+                      title={title + ' · ' + (place?.node.file ?? '')}
+                      onClick={() => {
+                        if (callMode && place) {
+                          const chosen = relations[activeEdge];
+                          if (chosen?.src.id !== id && chosen?.dst.id !== id)
+                            selectEdge(
+                              relations.findIndex((r) => r.src.id === id || r.dst.id === id),
+                            );
+                          open(place);
+                        } else visit(i);
+                      }}
+                    >
+                      <small>{sub}</small>
+                      <strong>{title}</strong>
+                      <small>
+                        {place && (callMode ? span(place.node) : 'L' + place.line) + ' ↗'}
+                      </small>
+                    </button>
+                  </foreignObject>
+                ))}
           </g>
         </svg>
       </div>

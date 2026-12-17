@@ -8,7 +8,13 @@ export interface StudyProps {
   active: number;
   visit: (index: number, place?: Place) => void;
 }
-export function Modules({ trace, t, active, visit }: StudyProps) {
+export function Modules({
+  trace,
+  t,
+  active,
+  visit,
+  ask,
+}: StudyProps & { ask: (text: string) => void }) {
   const groups = new Map<string, number[]>();
   trace.logicSteps.forEach((step, i) => {
     const node = locations(trace, i)[0]?.node;
@@ -23,6 +29,16 @@ export function Modules({ trace, t, active, visit }: StudyProps) {
           {t('ui.study.course')} · {groups.size} {t('ui.study.parts')}
         </small>
         <h2>{trace.goal}</h2>
+        {trace.questions?.length ? (
+          <div className="clew-gaps">
+            <strong>{t('ui.study.gaps')}</strong>
+            {trace.questions.map((q, i) => (
+              <button key={i} type="button" className="clew-prompt" onClick={() => ask(q)}>
+                {q} ↗
+              </button>
+            ))}
+          </div>
+        ) : null}
       </header>
       {[...groups].map(([name, indices]) => (
         <article key={name}>

@@ -8,20 +8,26 @@ import { Modules, Sequence } from './StudyViews.js';
 interface Props {
   trace: TraceGraph | null;
   t: (key: string) => string;
+  ask: (text: string) => void;
   isLoading: boolean;
   onJump: (file: string, line: number, symbol: string, start: number, end: number) => void;
 }
 type Mode = 'architecture' | 'modules' | 'flow' | 'calls' | 'sequence';
-export function TraceGraphCanvas({ trace, t, isLoading, onJump }: Props) {
+export function TraceGraphCanvas({ trace, t, isLoading, onJump, ask }: Props) {
   if (!trace || (!trace.logicSteps.length && !(trace.study && trace.nodes.length)))
     return (
       <div className="clew-graph-empty" data-testid="clew-graph-empty">
         {t(isLoading ? 'ui.graph.loading' : 'ui.graph.emptyDesc')}
       </div>
     );
-  return <Study trace={trace} t={t} onJump={onJump} />;
+  return <Study ask={ask} trace={trace} t={t} onJump={onJump} />;
 }
-function Study({ trace, t, onJump }: Omit<Props, 'trace' | 'isLoading'> & { trace: TraceGraph }) {
+function Study({
+  trace,
+  t,
+  onJump,
+  ask,
+}: Omit<Props, 'trace' | 'isLoading'> & { trace: TraceGraph }) {
   const [mode, setMode] = useState<Mode>(
     !trace.logicSteps.length ? 'calls' : trace.study ? 'architecture' : 'flow',
   );
@@ -93,7 +99,15 @@ function Study({ trace, t, onJump }: Omit<Props, 'trace' | 'isLoading'> & { trac
           {expanded ? '↙' : '↗'}
         </button>
       </div>
-      {mode === 'modules' && <Modules {...props} />}
+      {mode === 'modules' && (
+        <Modules
+          {...props}
+          ask={(text) => {
+            expand(false);
+            ask(text);
+          }}
+        />
+      )}
       {mode === 'sequence' && (
         <>
           <div className="clew-study-hint">{t('ui.study.inferred')}</div>
@@ -175,6 +189,24 @@ function Study({ trace, t, onJump }: Omit<Props, 'trace' | 'isLoading'> & { trac
       )}
       {mode === 'architecture' && group && step && (
         <div className="clew-process-info clew-contract">
+          <button
+            className="clew-btn-xs"
+            type="button"
+            onClick={() => {
+              expand(false);
+              ask(
+                group.name +
+                  ' · ' +
+                  step.title +
+                  ' (' +
+                  sources[0]?.node.qualifiedName +
+                  ') ' +
+                  t('ui.study.why'),
+              );
+            }}
+          >
+            {t('ui.study.ask')}
+          </button>{' '}
           <strong>{group.name}</strong> · {renderInline(step.insight ?? step.text)}
           <div>
             {group.indices.map((i) => (

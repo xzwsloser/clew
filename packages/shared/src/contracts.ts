@@ -324,6 +324,15 @@ export function isStudyGoal(goal: string) {
 
 export const AnalysisIntentSchema = z.enum(['flow', 'explain', 'annotate']);
 export const LogicStepSchema = z.object({
+  uses: z
+    .array(
+      z.object({
+        provider: z.number().int().nonnegative(),
+        reason: z.string().trim().min(1).max(80),
+      }),
+    )
+    .max(5)
+    .optional(),
   insight: z.string().trim().min(1).max(600).optional(),
   sourceLine: z.string().max(500).optional(),
   module: z.string().trim().min(1).max(48).optional(),
@@ -346,6 +355,7 @@ export const LogicStepSchema = z.object({
 });
 export type LogicStep = z.infer<typeof LogicStepSchema>;
 export const TraceGraphSchema = z.object({
+  questions: z.array(z.string().trim().min(1).max(200)).max(3).optional(),
   study: z.boolean().optional(),
   partial: z.boolean().optional(),
   intent: AnalysisIntentSchema.optional(),

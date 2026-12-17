@@ -235,6 +235,7 @@ export class TraceService {
           modelRoute: model && { provider: model.provider, model: model.model },
           retrievalTerms,
           pathEdgeIds: analysis?.pathEdgeIds ?? [],
+          questions: analysis?.questions,
           partial: analysis?.partial,
           intent: analysis?.intent,
           notes: analysis?.intent === 'annotate' ? analysis.claims : undefined,

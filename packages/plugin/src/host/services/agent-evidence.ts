@@ -1,4 +1,5 @@
 import {
+  TraceGraphSchema,
   AnalysisIntentSchema,
   LogicStepSchema,
   type LogicStep,
@@ -119,6 +120,8 @@ const guidedClaims = z.object({
         watch: LogicStepSchema.shape.text.optional().catch(undefined),
         after: LogicStepSchema.shape.after.catch(undefined),
         messages: z.array(z.string().trim().min(1).max(70)).max(10).optional().catch(undefined),
+        uses: z.array(z.number().int().nonnegative()).max(5).optional().catch(undefined),
+        reasons: z.array(z.string().trim().min(1).max(80)).max(5).optional().catch(undefined),
         related: z.array(z.number().int().nonnegative()).max(5).optional().catch(undefined),
       }),
     )
@@ -139,6 +142,7 @@ export function parseAnalysis(
   const guided = study ? guidedClaims.safeParse(raw) : undefined;
   const result = z
     .object({
+      questions: TraceGraphSchema.shape.questions.catch(undefined),
       intent: AnalysisIntentSchema.optional(),
       claims: claimsSchema,
       steps: z.array(z.unknown()).max(10).catch([]),
@@ -184,11 +188,13 @@ export function parseAnalysis(
               .slice(0, 500),
       };
   }
+  const guidedSteps =
+    guided?.success && guided.data.claims.some((c) => c.title) ? guided.data.claims : undefined;
   const proposed =
     result.data.intent && result.data.intent !== 'flow'
       ? []
-      : guided?.success && guided.data.claims.some((c) => c.title)
-        ? guided.data.claims.map((claim, i) => {
+      : guidedSteps
+        ? guidedSteps.map((claim, i) => {
             const { file, line, text } = result.data.claims[i]!;
             const after = claim.after ?? [];
             return {
@@ -218,10 +224,9 @@ export function parseAnalysis(
     positions.set(index, steps.length);
     steps.push({
       ...primary,
-      insight:
-        guided?.success && guided.data.claims[index]?.watch
-          ? result.data.claims[index]?.text.slice(0, 600)
-          : undefined,
+      insight: guidedSteps?.[index]?.watch
+        ? result.data.claims[index]?.text.slice(0, 600)
+        : undefined,
       inputs,
       module: parsed.data.module,
       message: parsed.data.message,
@@ -231,9 +236,20 @@ export function parseAnalysis(
       locations: locations?.flatMap((l) => resolve(l) ?? []),
     });
   }
+  // Structural dependencies can point forward. Resolve only after all anchors are known.
+  for (const [original, target] of positions) {
+    const claim = guidedSteps?.[original];
+    if (!claim?.uses) continue;
+    steps[target]!.uses = claim.uses.flatMap((n, i) => {
+      const provider = positions.get(n),
+        reason = claim.reasons?.[i];
+      return provider !== undefined && provider !== target && reason ? [{ provider, reason }] : [];
+    });
+  }
   const answer = {
     partial:
       claims.length < result.data.claims.length || steps.length < proposed.length || undefined,
+    questions: study ? result.data.questions : undefined,
     intent: result.data.intent,
     claims,
     steps: steps.length ? steps : undefined,

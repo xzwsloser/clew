@@ -228,7 +228,14 @@ it('projects guided claims into stages with one shared source anchor', () => {
       claims: [
         claim,
         { ...claim, line: 5 },
-        { ...claim, line: 3, after: [0, 1], messages: ['page', 'missing'] },
+        {
+          ...claim,
+          line: 3,
+          after: [0, 1],
+          messages: ['page', 'missing'],
+          uses: [0, 1, 2, 9],
+          reasons: ['layout', 'lost', 'self', 'invalid'],
+        },
       ],
     }),
     [{ id: 'table', file: 'page.py', content: '2: map()\n3: lookup()' }],
@@ -242,7 +249,21 @@ it('projects guided claims into stages with one shared source anchor', () => {
     after: [0],
     text: 'Inspect the index',
     insight: 'Select a page',
+    uses: [{ provider: 0, reason: 'layout' }],
     sourceLine: 'lookup()',
     inputs: [{ from: 0, label: 'page' }],
   });
+});
+
+it('keeps open questions separate from claims and discards invalid suggestions', () => {
+  const parse = (questions: unknown) =>
+    parseAnalysis(
+      JSON.stringify({ claims: [{ text: 'read', file: 'a', line: 1 }], questions }),
+      [{ file: 'a', content: '1: read()' }],
+      [],
+      new Set(),
+      true,
+    );
+  expect(parse(['Where is this allocated?'])?.questions).toEqual(['Where is this allocated?']);
+  expect(parse([123])?.questions).toBeUndefined();
 });

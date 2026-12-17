@@ -1,4 +1,13 @@
 export const studyStyles = `
+.clew-gaps{display:grid;margin-bottom:12px}.clew-gaps button{text-align:left}
+.clew-component{height:100%;box-sizing:border-box;border:1px solid var(--clew-border-strong);border-radius:10px;background:var(--clew-bg-surface);padding:4px;overflow:hidden}
+.clew-component[data-current=true]{border-color:var(--clew-accent-verified)}
+.clew-component button{display:block;padding:0 9px;background:none;text-align:left;border:0;color:inherit;cursor:pointer;width:100%;height:45px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:14px var(--clew-font-sans);border-radius:5px}
+.clew-component button:first-child{font-weight:650;font-size:16px;height:40px;border-bottom:1px solid var(--clew-border-subtle)}
+.clew-component button:is(:hover,[aria-pressed=true]){background:var(--clew-bg-elevated)}
+.clew-component small{display:block;overflow:hidden;text-overflow:ellipsis;font:12px var(--clew-font-code);color:var(--clew-text-secondary)}
+.clew-component b,.clew-component button.clew-payload{color:var(--clew-accent-verified);font-size:13px;height:26px}
+
 .clew-excerpt{display:block;font:14px/1.6 var(--clew-font-code);padding:6px 10px;margin:6px 0;color:var(--clew-text-primary);background:var(--clew-bg-code);white-space:pre-wrap;}
 .clew-contract .clew-transfer{display:block;background:none;color:var(--clew-text-secondary);padding:5px 0 0;border:none;cursor:pointer;text-align:left;font:inherit;}
 .clew-contract .clew-transfer:hover{text-decoration:underline;color:var(--clew-accent-verified);}
