@@ -23,6 +23,7 @@
     "view": {
       "split": "图谱与源码",
       "graph": "仅图谱",
+      "map": "源码依赖图",
       "code": "仅源码"
     },
     "diagnostics": "诊断",
@@ -137,6 +138,22 @@
       "sources": "处源码",
       "missing": "未找到能定位到源码的流程阶段。请指定入口或选中一段实现后重试。",
       "stages": "个阶段 · 推断流程"
+    },
+    "archMap": {
+      "title": "源码依赖图",
+      "loadFailed": "依赖图加载失败，请重试。",
+      "description": "按目录汇总的静态导入关系；选择连线查看代码证据。",
+      "modules": "模块",
+      "links": "依赖边",
+      "resolved": "已解析导入",
+      "unresolved": "未解析导入",
+      "files": "文件",
+      "symbols": "符号",
+      "imports": "条导入证据",
+      "staticEvidence": "解析到的静态依赖",
+      "selectHint": "选择一个模块或连线",
+      "hint": "点击连线可查看导入语句并跳转到源码。",
+      "caveat": "仅显示解析到的静态导入，不代表运行时调用顺序。"
     },
     "confidence": {
       "source_verified_call": "源码证实",

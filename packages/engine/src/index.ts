@@ -9,6 +9,7 @@ export * from './disk-cache.js';
 export * from './symbol-index.js';
 export * from './navigation.js';
 export * from './overview.js';
+export * from './architecture-map.js';
 export * from './graph.js';
 export * from './token-budget.js';
 export * from './evidence-verifier.js';

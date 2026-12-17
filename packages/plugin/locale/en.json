@@ -23,6 +23,7 @@
     "view": {
       "split": "Map and source",
       "graph": "Map only",
+      "map": "Code dependencies",
       "code": "Source only"
     },
     "diagnostics": "Diagnostics",
@@ -137,6 +138,22 @@
       "sources": "sources",
       "missing": "No stage could be linked to source. Try naming an entry point or selecting its code.",
       "stages": "stages · inferred"
+    },
+    "archMap": {
+      "title": "Code dependency map",
+      "loadFailed": "Could not load the dependency map. Try again.",
+      "description": "Static imports grouped by directory. Select an edge to inspect source evidence.",
+      "modules": "modules",
+      "links": "links",
+      "resolved": "resolved imports",
+      "unresolved": "unresolved imports",
+      "files": "files",
+      "symbols": "symbols",
+      "imports": "import records",
+      "staticEvidence": "resolved static dependencies",
+      "selectHint": "Select a module or edge",
+      "hint": "Select an edge to inspect an import and jump to its source.",
+      "caveat": "Shows resolved static imports only; it does not represent runtime call order."
     },
     "confidence": {
       "source_verified_call": "Verified",

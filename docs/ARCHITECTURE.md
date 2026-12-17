@@ -1,8 +1,9 @@
 # ARCHITECTURE.md — Clew System Architecture
 
-> **Clew** — *Find your way through complex codebases.* / *循着线索，读懂复杂源码。*
+> **Clew** — _Find your way through complex codebases._ / _循着线索，读懂复杂源码。_
 
 ## 1. Architectural Principles
+
 1. **Hexagonal Layering**: Pure core understanding engine (`@clew/engine`) and shared Zod contracts (`@clew/shared`) have zero dependency on DeepSeek Harness (`cordis`), React, or browser APIs.
 2. **Reuse the Harness**: Clew never implements its own LLM gateway, model credentials, or agent loop; it composes `ctx.agents`, `ctx.tools`, `ctx.skills`, `ctx.storageDomain`, `ctx.connection`, and `ctx.slots`.
 3. **Strict Read-Only & Untrusted Data Boundary**: Clew never edits files or executes scripts inside user repositories. All paths undergo traversal + `realpath` symlink-escape checks; source snippets are treated strictly as untrusted data.
@@ -139,6 +140,7 @@ stateDiagram-v2
 ```
 
 ### Storage Split Summary
+
 - **`ctx.storageDomain` (Durable User State)**: Imported repo metadata, saved reading paths, exploration trails, line annotations (with anchor commit/hash), user settings, and compact trace history.
 - **Disposable Local Disk Cache (`$DSH_HOME/cache/clew/`)**: Per-file parsed symbol tables, import graphs, and AST line maps keyed by `(repoRoot, parserVersion)`. Recheck content hashes when HEAD or the dirty fingerprint changes. Rebuild invalid JSONL snapshots. See [progressive imports](LARGE-REPOSITORIES.md).
 
@@ -157,6 +159,12 @@ Each `trace/run` and `qa/ask` takes an optional `language` validated by the shar
 The main reader normalizes a browser Range into one-based lines and optional zero-based UTF-16 columns with an exclusive end. Token wrappers, gutter labels and pins do not contribute to column offsets. The host validates the coordinates, reads the indexed source, checks both boundary lines and derives the exact numbered excerpt. The selected text gets priority over surrounding whole lines in the existing context budget. Model outputs still require line-based citation verification. Without columns, the existing whole-line behavior applies. Annotations stay line-based.
 
 ## Graph views and guided reading
+
+### Static code dependency map
+
+The **Code dependencies** view is separate from the AI-authored logic walkthrough. It groups indexed files by directory, aggregates parser-resolved static imports into module edges, and exposes up to five line-level import records per edge plus a bounded file list per module. Selecting evidence opens the read-only source reader at that location. Unresolved imports are counted so a missing edge is not mistaken for proof of no dependency. The map does not claim runtime order, data flow, or business architecture.
+
+This follows Archify Code Analysis' useful workbench pattern: a module-level Atlas view paired with source-backed findings and navigation. Clew currently borrows the separation between graph and evidence inspector, but uses its own parser facts and directory grouping; it does not yet implement Archify's explicit module rules, cycle/coupling diagnostics, or finding overlays.
 
 The client projects an immutable trace into All, Neighbors or Path before ELK layout. A search keeps one-hop context. The SVG renderer rounds the worker's orthogonal bends and retains original endpoints. Larger results (over six nodes) initially show an available model path, then a direct neighborhood when possible. All remains accessible. Scope affects presentation only.
 
@@ -245,4 +253,5 @@ flowchart LR
 A serialized read-modify-write updates each bounded journal under Zod validation. The latest 20 completed exchanges include source evidence, paths and diagrams. The latest 50 notices hold read state and target IDs. Targets can expire independently. Clearing a journal leaves annotations intact. A failed history write does not discard the returned answer. Transient progress and unsent input stay out of storage. The client keeps replay separate from model context, which uses at most three recent exchanges from the current session. Replayed locations refer to the original analysis and may drift after a repository update.
 
 ### Learning notebooks
+
 The DSH books table holds a revisioned Markdown collection per repository. The host serializes writes and rejects stale revisions. Drafts survive repository changes in the mounted workbench. Fragment links carry a relative path and a bounded line range. The reader applies the existing filesystem checks on navigation. Links follow line numbers in the current checkout and can drift after updates.

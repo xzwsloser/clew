@@ -64,6 +64,8 @@ function resolveImportCandidates(
   fromFile: string,
   specifier: string,
   allFileSet: Set<string>,
+  goModulePath: string,
+  goFilesByDir: Map<string, string>,
 ): string | undefined {
   if (!specifier) return undefined;
   const baseDir = posix.dirname(fromFile);
@@ -71,10 +73,15 @@ function resolveImportCandidates(
 
   const candidates: string[] = [];
   if (specifier.startsWith('.')) {
-    const relJoined = posix.normalize(posix.join(baseDir, cleanSpec));
+    const leadingDots = specifier.match(/^\.+/)?.[0].length ?? 0;
+    const relativeBase = posix.normalize(
+      posix.join(baseDir, '../'.repeat(Math.max(0, leadingDots - 1))),
+    );
+    const relJoined = posix.normalize(posix.join(relativeBase, cleanSpec.replace(/^\.+/, '')));
     for (const ext of ['.ts', '.tsx', '.js', '.jsx', '.py', '.c', '.h', '.cpp', '.hpp', '']) {
       candidates.push(`${relJoined}${ext}`);
       candidates.push(`${relJoined}/index${ext}`);
+      candidates.push(`${relJoined}/__init__${ext}`);
     }
   } else {
     // Python dotted module or C/C++ header relative to repo root / directory
@@ -84,7 +91,14 @@ function resolveImportCandidates(
       posix.join(baseDir, specifier),
       `${slashed}.py`,
       `${slashed}/__init__.py`,
+      `src/${slashed}.py`,
+      `src/${slashed}/__init__.py`,
     );
+    if (goModulePath && (specifier === goModulePath || specifier.startsWith(`${goModulePath}/`))) {
+      const subpath = specifier.slice(goModulePath.length).replace(/^\//, '');
+      const candidate = goFilesByDir.get(subpath);
+      if (candidate) return candidate;
+    }
   }
 
   for (const cand of candidates) {
@@ -127,6 +141,21 @@ export async function buildRepositoryIndex(
   const fileHashes = new Map<string, string>();
   const nextCacheFiles: Record<string, CachedFileEntry> = Object.create(null);
   const allFileSet = new Set(scan.files.map((f) => f.path));
+  const goFilesByDir = new Map<string, string>();
+  for (const file of allFileSet) {
+    if (!file.endsWith('.go')) continue;
+    const dir = posix.dirname(file);
+    if (!goFilesByDir.has(dir)) goFilesByDir.set(dir, file);
+    if (dir !== '.') {
+      const packagePath = dir.startsWith('src/') ? dir.slice(4) : dir;
+      if (!goFilesByDir.has(packagePath)) goFilesByDir.set(packagePath, file);
+    }
+  }
+  let goModulePath = '';
+  const goMod = await readFile(resolveSafeRepoPath(canonicalRoot, 'go.mod'), 'utf8').catch(
+    () => '',
+  );
+  goModulePath = goMod.match(/^module\s+([^\s]+)/m)?.[1] ?? '';
 
   let reusedFiles = 0;
   let parsedFiles = 0;
@@ -225,7 +254,13 @@ export async function buildRepositoryIndex(
     }
 
     const resolvedImports = artifacts.imports.map((imp) => {
-      const resolvedPath = resolveImportCandidates(file.path, imp.specifier, allFileSet);
+      const resolvedPath = resolveImportCandidates(
+        file.path,
+        imp.specifier,
+        allFileSet,
+        goModulePath,
+        goFilesByDir,
+      );
       if (resolvedPath) {
         const revSet = importedByFile.get(resolvedPath) ?? new Set<string>();
         revSet.add(file.path);

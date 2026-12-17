@@ -4,7 +4,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import brandMark from '../../../icon.svg';
 import type { JobState, RepoRecord, UiLanguage, UiTheme } from '@clew/shared/contracts';
 
-export type CenterViewMode = 'split' | 'graph' | 'code';
+export type CenterViewMode = 'split' | 'graph' | 'map' | 'code';
 
 interface TopBarProps {
   openBook: () => void;
@@ -221,7 +221,7 @@ export function TopBar({
               </button>
             </ToolbarMenu>
             <ToolbarMenu label={t('ui.viewMode')}>
-              {(['split', 'graph', 'code'] as const).map((mode) => (
+              {(['split', 'graph', 'map', 'code'] as const).map((mode) => (
                 <button
                   type="button"
                   key={mode}

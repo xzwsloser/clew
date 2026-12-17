@@ -258,6 +258,34 @@ export const RepoOverviewSchema = z.object({
 });
 export type RepoOverview = z.infer<typeof RepoOverviewSchema>;
 
+export const ArchitectureMapSchema = z.object({
+  repoId: z.string(),
+  analyzedFiles: z.number().int().nonnegative(),
+  resolvedImports: z.number().int().nonnegative(),
+  unresolvedImports: z.number().int().nonnegative(),
+  modules: z.array(
+    z.object({
+      id: z.string(),
+      label: z.string(),
+      fileCount: z.number().int().nonnegative(),
+      symbolCount: z.number().int().nonnegative(),
+      files: z.array(z.string()),
+    }),
+  ),
+  edges: z.array(
+    z.object({
+      id: z.string(),
+      source: z.string(),
+      target: z.string(),
+      weight: z.number().int().positive(),
+      evidence: z.array(
+        z.object({ file: z.string(), line: z.number().int().positive(), targetFile: z.string() }),
+      ),
+    }),
+  ),
+});
+export type ArchitectureMap = z.infer<typeof ArchitectureMapSchema>;
+
 export const TraceNodeSchema = z.object({
   id: z.string(),
   label: z.string(),

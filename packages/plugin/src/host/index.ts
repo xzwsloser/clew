@@ -293,6 +293,11 @@ export async function apply(ctx: DshHostContext): Promise<void> {
         return rpcOk({ overview: await projects.getOverview(repoId) });
       }
 
+      case 'repo/architecture-map': {
+        const { repoId } = z.object({ repoId: z.string().min(1) }).parse(payload);
+        return rpcOk({ map: await projects.getArchitectureMap(repoId) });
+      }
+
       case 'repo/tree': {
         const { repoId } = z.object({ repoId: z.string().min(1) }).parse(payload);
         return rpcOk({ tree: await projects.getTree(repoId) });

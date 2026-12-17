@@ -75,6 +75,48 @@ describe('@clew/engine WASM Tree-sitter multi-language parser & incremental cach
     expect(fallback.symbols[0]?.name).toBe('run_job');
   });
 
+  it('resolves Go module imports to source files', async () => {
+    const repo = mkdtempSync(join(tmpdir(), 'clew-go-module-'));
+    try {
+      mkdirSync(join(repo, 'pkg', 'api'), { recursive: true });
+      mkdirSync(join(repo, 'pkg', 'storage'), { recursive: true });
+      writeFileSync(join(repo, 'go.mod'), 'module example.com/demo\n\ngo 1.22\n');
+      writeFileSync(
+        join(repo, 'pkg', 'api', 'server.go'),
+        'package api\nimport "example.com/demo/pkg/storage"\n',
+      );
+      writeFileSync(
+        join(repo, 'pkg', 'storage', 'store.go'),
+        'package storage\ntype Store struct{}\n',
+      );
+      const index = await buildRepositoryIndex(repo);
+      expect(index.importsByFile.get('pkg/api/server.go')?.[0]).toMatchObject({
+        specifier: 'example.com/demo/pkg/storage',
+        resolvedPath: 'pkg/storage/store.go',
+      });
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  });
+
+  it('resolves Python src-layout and package-relative imports', async () => {
+    const repo = mkdtempSync(join(tmpdir(), 'clew-python-src-layout-'));
+    try {
+      mkdirSync(join(repo, 'src', 'acme'), { recursive: true });
+      mkdirSync(join(repo, 'scripts'), { recursive: true });
+      writeFileSync(join(repo, 'src', 'acme', 'core.py'), 'def helper():\n    return 1\n');
+      writeFileSync(join(repo, 'src', 'acme', 'consumer.py'), 'from .core import helper\n');
+      writeFileSync(join(repo, 'scripts', 'cli.py'), 'from acme.core import helper\n');
+      const index = await buildRepositoryIndex(repo);
+      expect(index.importsByFile.get('src/acme/consumer.py')?.[0]?.resolvedPath).toBe(
+        'src/acme/core.py',
+      );
+      expect(index.importsByFile.get('scripts/cli.py')?.[0]?.resolvedPath).toBe('src/acme/core.py');
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  });
+
   it('persists incremental disk cache, reuses unchanged files, and handles cache corruption', async () => {
     const base = mkdtempSync(join(tmpdir(), 'clew-cache-test-'));
     const repo = join(base, 'repo');

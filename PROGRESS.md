@@ -1,4 +1,5 @@
 # PROGRESS.md — Session Recovery & Live Status
+
 ## 2026-12-17 · M24
 
 书页 C 标志已同步到插件、README 和介绍页。运行 sh assets/brand/export.sh 可重新导出。68 项测试、类型检查、Lint、构建和打包预检通过。
@@ -22,7 +23,6 @@
 ## 2026-12-17 · M19
 
 按职责聚合专题架构，学习报告保留解释、关键行与观察提示。64 项测试及类型、Lint、构建通过。详见 docs/TOPIC-STUDY.md。
-
 
 ## 2026-12-14 · M18 阅读记录（基于 e5ca225）
 
@@ -70,6 +70,13 @@
 - 主阅读器支持拖选任意连续文本，也保留行号与 Shift 连选。选区提问聚焦输入框，解释选区立即发送。问答历史保存范围，批注仍按行定位。宿主从已索引文件重建片段，越界拒绝。
 - 已验证 Chromium 单行局部与跨行反向拖选、行选、输入框焦点和高亮，真实 Flash 解释 readProfile(id)。跨行测试初版将点号偏移误写为 25，核对原始字符串后更正为 24。
 
+## 2026-12-17 · 静态源码依赖图（main）
+
+- 对照 Archify Code Analysis：它先提取源码事实，再按配置/包边界/目录层级汇总模块依赖，并把模块图、诊断和行号证据放在同一工作台。Clew 新增独立“源码依赖图”，与 AI 学习流程图区分；仅将 Tree-sitter 已解析的静态导入标为边，模块与边均可选中，侧栏可跳到源文件/导入行。明确显示已解析与未解析导入数，避免把静态依赖误读为运行时顺序。
+- 新增 Go module import 路径解析与 Python `src/`、相对 package 初始化文件解析。边最多保留 5 个可点击证据，计数基于全部导入。当前模块边界采用路径分组启发式，未复刻 Archify 的配置文件、耦合诊断与 Atlas 叠加层。
+- 样例：OpenVLA（106 文件、16 模块、34 条模块边、135 个已解析导入）；OpenPI π0.5（139 文件、22 模块、21 条模块边、143 个已解析导入）。Kubernetes（25,000 文件、106 模块、253 条模块边、11,208 个已解析导入）。首次真实仓库尝试发现 `go.mod` 被扫描器正确排除在源文件索引之外，需从安全仓库根路径单独读取模块声明；修复后 Go module 内部路径可以定位到源码。Qwen3-VL 的模型主体依赖外部 Transformers，仓库自身目录主要是评测/微调工具，因此本图不声称呈现模型内部实现。DeepSeek-V3 本地快照仅 18 个可索引文件。
+- 回归：`pnpm test -- packages/engine/tests/parser-index.test.ts packages/engine/tests/graph-verifier.test.ts`（69 项通过）；共享、engine 构建与插件 typecheck 通过。真实浏览器验收环境不可用（CUA 报 browser access host unavailable），因此 UI 暂未截图验收。
+
 ## 2026-12-13 · M11 双语工作台（develop，基于 61f8fd6）
 
 - 已接入 DSH 配置域保存语言，追踪与问答携带语言，缓存分离。双语帮助见 HELP.md。新图标采用 GPT Image 原创像素狐狸。设计依据见 DESIGN.md。
@@ -89,6 +96,7 @@
 - **Last Stable Commit**: `Clew v0.1.0 P0 + P1 release`
 
 ## Completed
+
 - Verified workspace `/home/xzw/projects/clew` is clean and empty.
 - Verified GitHub SSH access (`xzwsloser`) and empty remote `git@github.com:xzwsloser/clew.git`.
 - Probed DeepSeek Harness (`@deepseek-ai/dsh@0.2.1-rc.5`) and Codex CLI (`0.172.0`).
@@ -107,16 +115,20 @@
 - **M9**: Passed clean-environment `dsh plugin add` / `list` / `dsh web` / `remove` lifecycle test; authored bilingual `README.md` & `README.zh-CN.md` (with real screenshots), `CHANGELOG.md`, `CONTRIBUTING.md`, `docs/release/DSH-PLUGIN-SUBMISSION.md`; synced `DESIGN.md` & `docs/ARCHITECTURE.md`; built and visually verified GitHub Pages static homepage (`website/` + `.github/workflows/pages.yml`) at desktop (`1440×900`) and mobile (`390×844`) across Dark/Light & EN/ZH (`0` console/HTTP errors, `0` horizontal overflow).
 
 ## In Progress
+
 - M10 — see the dated entry above.
 
 ## Latest Test Results
+
 - M10 (2026-12-13) · typecheck, lint, 28 tests and build passed. Isolated DSH with intercepted provider SSE serialized three user-role POST requests after the role/id fix. See docs/UI-REVIEW.md.
 - `pnpm run build && pnpm run typecheck && pnpm run lint && pnpm run test`: 8 test files, 14 tests passing (`@clew/shared`, `@clew/engine`, `@clew/dsh-plugin`).
 - Real OSS E2E Validation (`ripgrep`, `gin`, `llama.cpp`): 100% warm cache hit reuse, 0 console/HTTP errors.
 - Round 2 Workbench & Website Browser Verifications: 0 console errors, 0 HTTP 4xx/5xx responses.
 
 ## Blockers & Technical Debt
+
 - Live Flash verified on a small TypeScript fixture. Larger repositories and other providers still need evaluation.
 
 ## Next Actions
+
 1. Maintain `v0.1.0` on `main` and iterate P2 features (optional local LSP augmentation, multi-repo linking) on `develop`.

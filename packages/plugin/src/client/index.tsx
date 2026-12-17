@@ -47,6 +47,7 @@ import {
 import { RightDrawer, type QaExchange, type RightTab } from './components/RightDrawer.js';
 import { ClewBrandMark, TopBar, type CenterViewMode } from './components/TopBar.js';
 import { TraceGraphCanvas } from './components/TraceGraphCanvas.js';
+import { ArchitectureMap } from './components/ArchitectureMap.js';
 import { CLEW_SCOPED_CSS } from './styles.js';
 
 const NS = 'clew';
@@ -976,6 +977,19 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
                   );
                 }}
                 isLoading={!!pending}
+              />
+            </div>
+          )}
+
+          {activeRepoId && viewMode === 'map' && (
+            <div className="clew-center-full">
+              <ArchitectureMap
+                repoId={activeRepoId}
+                t={t}
+                onJump={(file, line) => {
+                  setViewMode('split');
+                  void openFileAt(file, line, 'open');
+                }}
               />
             </div>
           )}
