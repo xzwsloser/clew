@@ -120,6 +120,10 @@ Every data-backed panel must explicitly render:
 - `Error / Cancelled` (explicit reason + Retry action)
 - Full keyboard support (`Cmd/Ctrl+P`, `Cmd/Ctrl+Shift+F`, `Alt+Left/Right` history, `Esc` dismiss, `Tab` focus rings).
 
+## 7. Product Homepage Direction
+
+The static homepage uses an editorial field-notes structure: warm paper canvas, deep pine feature panels, mint source evidence, and a restrained amber thread accent. Lead with the reading practice, then show the evidence model, real repository case notes, actual workbench screenshots, and a copyable install path. Distinguish illustrative diagrams from captured product UI. Parser counts must describe the inspected checkout and parser-visible static imports, not runtime behavior. Keep English and Chinese content, color theme switching, mobile navigation, and visible keyboard focus in parity.
+
 ## Explorer and analysis panels
 
 The repository explorer uses 26 px rows with 16 px indentation guides. Directory chevrons indicate expansion and file marks distinguish languages. A left accent and tinted row identify the open file. Filter matches retain their ancestors. The right composer groups the selection, question, model picker and submit action. Ctrl/Cmd+Enter submits a question. The file palette reserves the right column for paths.

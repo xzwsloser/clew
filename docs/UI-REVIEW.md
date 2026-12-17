@@ -163,3 +163,7 @@ Saved a [two-link notebook page](screenshots/paged-notebook-zh.png) with Ctrl S,
 ## M24 · Clew mark · 2026-12-17
 
 Compared the silhouette and negative space of Git, Linear, Obsidian and Zed using Simple Icons. Chose the open book from four GPT Image sketches and drew a native SVG. Checked PNG exports from 16 to 512 px, the [DSH sidebar and toolbar](screenshots/brand-sidebar.png), [English Paper](screenshots/architecture-en.png) at 1280 × 800, [Chinese Ink](screenshots/inline-zh.png) at 1920 × 1080 and [the homepage](screenshots/home-zh.png) at 1440 × 900. Earlier historical screenshots retain the original artwork.
+
+## M25 · Homepage redesign · 2026-12-17
+
+Rebuilt the static homepage as a bilingual editorial field guide with a deep-pine source-map illustration, a three-part parsing explanation, repository case notes, actual vLLM workbench screenshots, theme switching, and a copyable install path. Checked static serving (HTTP 200), JavaScript syntax, 91 translation keys, in-page anchors, and local image assets. The CUA browser host reported `browser access host unavailable`, so this version has no new visual screenshots and still needs a real viewport review.

@@ -1,218 +1,335 @@
-const DICT = {
+const COPY = {
   en: {
-    'nav.badge': 'READ-ONLY · DSH NATIVE',
-    'nav.features': 'Capabilities',
-    'nav.showcase': 'Workbench',
-    'nav.benchmarks': 'Benchmarks',
-    'nav.install': 'Quick Start',
-    'nav.github': 'GitHub',
-    'hero.eyebrow': '@clew/dsh-plugin · DeepSeek Harness Web',
-    'hero.title': 'Learn a codebase one question at a time.',
+    'nav.badge': 'A READ-ONLY STUDY DESK',
+    'nav.method': 'How it works',
+    'nav.cases': 'Field notes',
+    'nav.workbench': 'Workbench',
+    'nav.start': 'Get started',
+    'hero.eyebrow': 'A field guide for unfamiliar code',
+    'hero.title': 'Read the code\nbehind the idea.',
     'hero.lead':
-      'How does vLLM find a token in the KV cache? Explore the architecture, inspect the lines that calculate its slot and keep a Markdown notebook linked to the code.',
-    'hero.ctaInstall': 'Install from source',
-    'hero.ctaDocs': 'Explore the workbench',
-    'hero.stat1v': '7 Languages',
-    'hero.stat1k': 'WASM Tree-sitter',
-    'hero.stat2v': 'No LSP',
-    'hero.stat2k': 'Local index',
-    'hero.stat3v': 'Read-only',
-    'hero.stat3k': 'Imported source',
-    'features.title': 'Follow a token through PagedAttention',
-    'features.subtitle': 'Start with a question, then check the answer against the implementation.',
-    'features.c1tag': '01 / ARCHITECTURE',
-    'features.c1title': 'Who owns the block table?',
-    'features.c1body':
-      'Select a component to see its responsibilities. Inspect data transfers and shared layout assumptions separately. Both are AI interpretations.',
-    'features.c2tag': '02 / REPORT',
-    'features.c2title': 'Why does position 5 map to slot 29?',
-    'features.c2body':
-      'With block size 4, position 5 is in logical block 1 at offset 1. If that block maps to physical block 7, the slot is 7 × 4 + 1. Open the cited expression to check.',
-    'features.c3tag': '03 / READER',
-    'features.c3title': 'What changes at the next boundary?',
-    'features.c3body':
-      'Select the division and remainder expressions and ask about position 8. Write a comment and press Enter to continue on the next line.',
-    'features.c4tag': '04 / NOTEBOOK',
-    'features.c4title': 'Keep the explanation close to the code',
-    'features.c4body':
-      'Insert a source link or the report into a Markdown page. Preview as you type and return to the exact lines with a click. Imported files stay unchanged.',
-    'showcase.title': 'Inside Clew',
-    'showcase.subtitle':
-      'Real DSH Web sessions with vLLM. Model explanations can vary by query and checkout.',
-    'showcase.t1': 'Architecture',
+      'Follow a feature from the question it raises to the lines that implement it. Clew gives you a map, a grounded explanation and a notebook that remembers where you looked.',
+    'hero.primary': 'Start reading',
+    'hero.secondary': 'Explore real codebases',
+    'hero.languages': 'languages',
+    'hero.noLsp': 'No LSP',
+    'hero.setup': 'zero-config index',
+    'hero.readOnly': 'Read-only',
+    'hero.safe': 'by design',
+    'hero.schematic': 'SCHEMATIC · VLLM STUDY',
+    'hero.legendStatic': 'resolved source import',
+    'hero.legendInferred': 'AI reading path',
+    'hero.mapNote': 'Different questions. Different maps.',
+    'hero.scroll': 'SCROLL TO FOLLOW THE THREAD',
+    'hero.product': 'A native plugin for DeepSeek Harness',
+    'intro.label': 'THE PRACTICE',
+    'intro.title': 'Big repositories don’t explain themselves.\nGood questions make them legible.',
+    'intro.body':
+      'Ask about a feature. See the pieces it touches. Read the implementation with its evidence in view. Then write down what changed in your understanding, linked to the exact source.',
+    'method.label': 'A READING LOOP',
+    'method.title': 'From “what is this?”\nto “I can explain it.”',
+    'method.subtitle': 'One workspace for the steps you already take with an agent.',
+    'method.k1': 'ORIENT',
+    'method.t1': 'Find the right shape',
+    'method.b1':
+      'Start with a feature, not a directory tour. Clew gathers entry points, modules and likely reading paths to give the first question some context.',
+    'method.f1': 'Guided repository overview',
+    'method.k2': 'TRACE',
+    'method.t2': 'Keep kinds of evidence apart',
+    'method.b2':
+      'Browse parser-resolved imports as a code map. Ask for a feature walkthrough as a separate, source-cited learning map. Static structure never pretends to be runtime order.',
+    'method.f2': 'Static edges · cited steps',
+    'method.k3': 'SYNTHESIZE',
+    'method.t3': 'Keep the insight, not just the chat',
+    'method.b3':
+      'Write a long-form Markdown note. Link a claim to a file and line, preview as you write, then return to that exact place when the idea needs checking.',
+    'method.f3': 'Live Markdown · source links',
+    'method.languagesLabel': 'Parser-backed reading for',
+    'cases.label': 'FIELD NOTES',
+    'cases.title': 'Different codebases.\nDifferent things to notice.',
+    'cases.subtitle':
+      'Real local checkouts used to inspect the shape and limits of Clew’s source map.',
+    'cases.model': 'VLA · PYTHON',
+    'cases.files': 'indexed files',
+    'cases.edges': 'module links',
+    'cases.imports': 'resolved imports',
+    'analysis.extractTitle': 'Read source facts',
+    'analysis.extractBody':
+      'Parse imports from supported source files. No project build or script execution.',
+    'analysis.groupTitle': 'Compose module links',
+    'analysis.groupBody':
+      'Aggregate resolved imports by directory. Keep unresolved and external imports visible.',
+    'analysis.inspectTitle': 'Open the evidence',
+    'analysis.inspectBody':
+      'Select a module or edge to jump to the files and import lines behind it.',
+    'cases.openpiTitle': 'Where does an action chunk come from?',
+    'cases.openpiBody':
+      'OpenPI’s policy, model and training packages form a readable route from robot observations to predicted actions. The source map links 22 directory modules through 21 resolved cross-module edges.',
+    'cases.openvlaTitle': 'How is a vision-language model turned into actions?',
+    'cases.openvlaBody':
+      'OpenVLA’s model, training and experiment code split into 16 modules. Follow the 34 links between them, then open the import evidence directly.',
+    'cases.infra': 'INFRA · GO',
+    'cases.k8sTitle': 'What can a map reveal at Kubernetes scale?',
+    'cases.k8sBody':
+      'The 25k-file checkout resolves 11,208 imports into 253 module links. That gives a useful first orientation; external and unresolved imports remain visible in the coverage count.',
+    'cases.inference': 'INFERENCE · PYTHON / CUDA',
+    'cases.vllmVisual': 'PAGED KV CACHE · VLLM',
+    'cases.vllmTitle': 'How does PagedAttention find a token’s slot?',
+    'cases.vllmBody':
+      'Follow logical block and offset through the block table into the physical KV slot. The study report keeps the explanation beside the source lines that support it.',
+    'cases.seeWorkbench': 'See the workbench',
+    'cases.limitTitle': 'A map has a boundary.',
+    'cases.limitBody':
+      'Qwen3-VL’s model implementation is supplied by Transformers in the checkout we inspected; DeepSeek-V3’s local snapshot contains only 18 indexable files. Clew makes these limits visible instead of drawing a complete-looking but unsupported architecture.',
+    'cases.methodNote':
+      'COUNTS ARE FROM LOCAL CHECKOUTS · PARSER-VISIBLE SOURCE · STATIC IMPORTS ONLY · NOT A RUNTIME TRACE',
+    'workbench.label': 'AT THE DESK',
+    'workbench.title': 'The reading surface,\nnot another chat window.',
+    'workbench.subtitle': 'Source, structure and notes stay in reach while the question changes.',
+    'workbench.select': 'SELECT A VIEW',
+    'showcase.t1': 'Learning map',
     'showcase.t2': 'Study report',
     'showcase.t3': 'Line comments',
-    'showcase.t4': 'Notebook',
-    'showcase.t5': 'Paper theme',
+    'showcase.t4': 'Markdown notebook',
     'showcase.c1':
-      'Select a component or go straight to a source line. Arrows are inferred dependencies.',
-    'showcase.c2': 'Read the explanation, the source expression and a prompt for what to check.',
-    'showcase.c3': 'Press Enter to save a comment and advance one line.',
-    'showcase.c4': 'Click a link in the live preview to return to the reader.',
-    'showcase.c5':
-      'English controls with a saved Chinese analysis. Existing answers keep their original language.',
-    'bench.title': 'Validated on Real Multi-Language OSS Codebases',
-    'bench.subtitle':
-      'Measured end-to-end on Node v26.13.1 with SHA-256 incremental disk caching and zero native compilation.',
-    'bench.hRepo': 'Repository',
-    'bench.hStack': 'Languages',
-    'bench.hScale': 'Files / Symbols',
-    'bench.hCold': 'Cold Index',
-    'bench.hWarm': 'Warm Cache Hit',
-    'install.title': 'Install Clew from source',
-    'install.subtitle':
-      'Use Node.js 24+, pnpm 12.15.0, Git, ripgrep and DeepSeek Harness. Tested on DSH Web 0.2.1-rc.5.',
-    'install.s1t': 'Build & Register Plugin',
-    'install.s2t': 'Launch DSH & Import Repo',
-    'install.s2d':
-      'Open Clew from the left navigation rail, click + Import Repo, and point to any local directory or HTTPS/SSH Git URL.',
-    'install.s3t': 'Try a topic',
-    'install.s3a': 'Ask how vLLM maps a token position to a physical KV block.',
-    'install.s3b': 'Select a report entry and check the code.',
-    'install.s3c': 'Insert a source link in Notebook and save with Ctrl / ⌘ + S.',
-    'companion.title': 'Check the evidence',
-    'companion.lead':
-      'A source location is a place to check an explanation. It cannot prove which backend ran. DSH may send snippets and conversation context to the selected model. Check permissions before importing private code.',
-    'companion.mark': 'Clew never runs scripts in imported repositories.',
+      'Choose an element to inspect its responsibilities, then open the source evidence.',
+    'showcase.c2': 'A feature walkthrough, its cited steps and a clear next question.',
+    'showcase.c3': 'A focused code comment attached to the exact line.',
+    'showcase.c4': 'A long-form note with links back to the implementation.',
+    'promise.label': 'THE CONTRACT',
+    'promise.title': 'Stay curious.\nKeep your bearings.',
+    'promise.p1t': 'Your repositories stay read-only.',
+    'promise.p1b': 'Clew reads source and never runs repository scripts.',
+    'promise.p2t': 'Claims point back to code.',
+    'promise.p2b':
+      'Check the cited line yourself. AI interpretation is labeled separately from parser evidence.',
+    'promise.p3t': 'Notes belong to your study.',
+    'promise.p3b': 'Build a Markdown notebook with links to files and exact lines.',
+    'start.label': 'BEGIN A READING SESSION',
+    'start.title': 'Bring a question.\nFind your way in.',
+    'start.body':
+      'Clew runs as a native DeepSeek Harness plugin. Build it once, import a repository, and start wherever your curiosity points.',
+    'start.copy': 'COPY',
+    'start.copied': 'COPIED',
+    'start.failed': 'COPY FAILED',
+    'start.github': 'Read the repository and full setup guide',
+    'footer.tagline': 'Find your way through complex codebases.',
   },
   zh: {
-    'nav.badge': '只读工作台 · DSH 原生插件',
-    'nav.features': '核心能力',
-    'nav.showcase': '真实界面',
-    'nav.benchmarks': '多语言实测',
-    'nav.install': '快速安装',
-    'nav.github': 'GitHub',
-    'hero.eyebrow': '@clew/dsh-plugin · DeepSeek Harness Web',
-    'hero.title': '从问题出发，读懂源码。',
+    'nav.badge': '只读源码学习工作台',
+    'nav.method': '怎么工作',
+    'nav.cases': '项目实读',
+    'nav.workbench': '工作台',
+    'nav.start': '开始使用',
+    'hero.eyebrow': '给陌生代码库的一份阅读地图',
+    'hero.title': '读懂一个想法，\n先读懂它的代码。',
     'hero.lead':
-      'vLLM 怎么在 KV 缓存里找到一个 token？看架构、读槽位计算的关键行，再把推导和源码链接写进学习笔记。',
-    'hero.ctaInstall': '从源码安装',
-    'hero.ctaDocs': '查看工作台',
-    'hero.stat1v': '7 大主流语言',
-    'hero.stat1k': 'WASM Tree-sitter',
-    'hero.stat2v': '无需 LSP',
-    'hero.stat2k': '本地索引',
-    'hero.stat3v': '只读',
-    'hero.stat3k': '导入源码',
-    'features.title': '跟着一个 token 读 PagedAttention',
-    'features.subtitle': '先问清楚它要解决什么问题，再用源码验证解释。',
-    'features.c1tag': '01 / 架构',
-    'features.c1title': '谁维护块表？',
-    'features.c1body': '选择一个模块看职责，区分传递的数据和依赖的布局约定。两类关系都是 AI 解读。',
-    'features.c2tag': '02 / 学习报告',
-    'features.c2title': '位置 5 为什么对应槽位 29？',
-    'features.c2body':
-      '块大小为 4，位置 5 在逻辑块 1 内，偏移为 1。若查表得到物理块 7，槽位便是 7 × 4 + 1。点报告里的代码核对。',
-    'features.c3tag': '03 / 源码',
-    'features.c3title': '跨到下一块会怎样？',
-    'features.c3body':
-      '选中整除和取余的表达式，在同一个对话框追问位置 8 的情况。点行号旁的 ＋ 写注释，按 Enter 继续下一行。',
-    'features.c4tag': '04 / 学习笔记',
-    'features.c4title': '把推导和代码放在一起',
-    'features.c4body':
-      '把源码链接或学习报告插入 Markdown 笔记，边写边预览，点击链接回到相应代码。注释和笔记保存在 DSH 中。',
-    'showcase.title': '工作台实拍',
-    'showcase.subtitle': '截图来自 DSH Web 中的 vLLM 实测。问题和源码版本会影响模型解读。',
-    'showcase.t1': '架构',
+      '从一个功能问题出发，沿着实现它的代码往下读。Clew 帮你建立地图、核对解释依据，并把阅读笔记连回你看过的源码。',
+    'hero.primary': '开始阅读',
+    'hero.secondary': '看看真实项目',
+    'hero.languages': '种语言',
+    'hero.noLsp': '无需 LSP',
+    'hero.setup': '开箱即用索引',
+    'hero.readOnly': '只读',
+    'hero.safe': '从设计上保证',
+    'hero.schematic': '示意图 · VLLM 实读',
+    'hero.legendStatic': '解析到的源码导入',
+    'hero.legendInferred': 'AI 阅读路径',
+    'hero.mapNote': '问题不同，地图也不同。',
+    'hero.scroll': '沿着线索继续往下',
+    'hero.product': 'DeepSeek Harness 原生插件',
+    'intro.label': '阅读这件事',
+    'intro.title': '大仓库不会主动讲清自己。\n好问题能让线索浮现。',
+    'intro.body':
+      '问一个功能，看看它牵涉哪些模块，带着源码证据读实现。等理解发生变化，再把结论写下来，链接到具体文件和行。',
+    'method.label': '一轮源码学习',
+    'method.title': '从“这是什么？”\n到“我能讲清楚了。”',
+    'method.subtitle': '把你平时借助 Agent 学源码的几步，放进一个工作区。',
+    'method.k1': '建立方向',
+    'method.t1': '先看懂整体形状',
+    'method.b1':
+      '从具体功能开始，而不是漫无目的地逛目录。Clew 汇集入口、模块和建议阅读路径，为第一个问题补上上下文。',
+    'method.f1': '仓库导读与阅读路径',
+    'method.k2': '跟进线索',
+    'method.t2': '分清不同证据',
+    'method.b2':
+      '源码依赖图展示解析到的静态导入；功能流程则作为独立的、带源码引用的学习图。静态结构不会冒充运行时顺序。',
+    'method.f2': '静态依赖 · 源码步骤',
+    'method.k3': '写下理解',
+    'method.t3': '留下笔记，而不只是聊天',
+    'method.b3':
+      '用 Markdown 写专题笔记，把观点链接到文件和行号，边写边预览。之后想验证某个想法，可以一键回到那段代码。',
+    'method.f3': '实时渲染 · 源码链接',
+    'method.languagesLabel': '解析器支持',
+    'cases.label': '项目实读札记',
+    'cases.title': '代码库各不相同，\n值得留意的线索也不同。',
+    'cases.subtitle': '这些真实本地项目用于观察 Clew 源码地图呈现出的结构与边界。',
+    'cases.model': '具身智能 · PYTHON',
+    'cases.files': '索引文件',
+    'cases.edges': '模块连线',
+    'cases.imports': '已解析导入',
+    'analysis.extractTitle': '读取源码事实',
+    'analysis.extractBody': '从支持的源文件解析导入，不构建项目，也不执行仓库脚本。',
+    'analysis.groupTitle': '汇总模块依赖',
+    'analysis.groupBody': '按目录聚合已解析导入；未解析和外部导入会单独计数。',
+    'analysis.inspectTitle': '打开证据位置',
+    'analysis.inspectBody': '选择模块或连线，跳转到支持这条关系的文件与导入行。',
+    'cases.openpiTitle': '一个动作块是如何产生的？',
+    'cases.openpiBody':
+      'OpenPI 的策略、模型和训练包，串起从机器人观测到动作预测的路径。源码地图把 22 个目录模块通过 21 条跨模块依赖连在一起。',
+    'cases.openvlaTitle': '视觉语言模型怎样变成动作？',
+    'cases.openvlaBody':
+      'OpenVLA 的模型、训练和实验代码形成 16 个模块。沿着 34 条模块依赖继续读，并可直接打开导入证据。',
+    'cases.infra': '基础设施 · GO',
+    'cases.k8sTitle': 'Kubernetes 这么大，地图能告诉我们什么？',
+    'cases.k8sBody':
+      '这份 2.5 万文件的检出版本解析到 11,208 个导入，并归并为 253 条模块连线。它适合帮助初步定位；外部依赖和未解析导入也会显示出来。',
+    'cases.inference': '大模型推理 · PYTHON / CUDA',
+    'cases.vllmVisual': '分页 KV 缓存 · VLLM',
+    'cases.vllmTitle': 'PagedAttention 怎么找到 token 的槽位？',
+    'cases.vllmBody':
+      '沿着逻辑块与偏移量，经过块表定位物理 KV 槽位。学习报告把推导过程放在支持它的源码行旁边。',
+    'cases.seeWorkbench': '查看工作台',
+    'cases.limitTitle': '地图也有边界。',
+    'cases.limitBody':
+      '我们检查的 Qwen3-VL 检出版本依赖 Transformers 提供模型实现；DeepSeek-V3 本地快照只有 18 个可索引文件。Clew 会展示这些限制，不会画出看似完整、实际没有依据的架构。',
+    'cases.methodNote':
+      '数据来自本地检出版本 · 仅统计解析器可见源码 · 仅代表静态导入 · 不代表运行时调用',
+    'workbench.label': '工作台一瞥',
+    'workbench.title': '这里是阅读源码的地方，\n不只是另一个聊天窗口。',
+    'workbench.subtitle': '问题变化时，源码、结构和笔记始终触手可及。',
+    'workbench.select': '切换阅读视图',
+    'showcase.t1': '专题学习图',
     'showcase.t2': '学习报告',
-    'showcase.t3': '行注释',
-    'showcase.t4': '学习笔记',
-    'showcase.t5': '暖纸主题',
-    'showcase.c1': '选择模块看职责，点击子项直达源码。箭头表示推断的依赖。',
-    'showcase.c2': '把设计解释、关键表达式和观察提示放在一起。',
-    'showcase.c3': 'Enter 保存行注释并继续下一行。',
-    'showcase.c4': '点击实时预览中的源码链接回到阅读器。',
-    'showcase.c5': '切换英文界面后，历史分析保留原有语言。',
-    'bench.title': '真实多语言开源仓库端到端实测',
-    'bench.subtitle': '在 Node v26.13.1 下通过 SHA-256 增量磁盘缓存与零原生编译架构实测验证。',
-    'bench.hRepo': '开源仓库',
-    'bench.hStack': '技术栈',
-    'bench.hScale': '文件 / 符号规模',
-    'bench.hCold': '冷构建索引',
-    'bench.hWarm': '热缓存复用',
-    'install.title': '从源码安装 Clew',
-    'install.subtitle':
-      '准备 Node.js 24+、pnpm 12.15.0、Git、ripgrep 和 DeepSeek Harness。已在 DSH Web 0.2.1-rc.5 验证。',
-    'install.s1t': '构建并注册插件',
-    'install.s2t': '启动 DSH 并导入仓库',
-    'install.s2d':
-      '在左侧栏打开 Clew，点击「导入仓库」，选择任意本地源码路径或 HTTPS/SSH Git 地址。',
-    'install.s3t': '试读一个功能',
-    'install.s3a': '问问 vLLM 如何把 token 位置映射到物理 KV 块。',
-    'install.s3b': '选择报告中的条目，核对源码。',
-    'install.s3c': '在学习笔记中插入源码链接，按 Ctrl / ⌘ + S 保存。',
-    'companion.title': '核对证据',
-    'companion.lead':
-      '定位到某行代码，还需要判断对应后端是否实际运行。提问时 DSH 可能将源码片段和对话上下文发送给所选模型，分析私有代码前请确认权限。',
-    'companion.mark': 'Clew 不会执行导入仓库的脚本。',
+    'showcase.t3': '行内批注',
+    'showcase.t4': 'Markdown 笔记',
+    'showcase.c1': '选中一个模块查看职责，再打开对应的源码依据。',
+    'showcase.c2': '把功能讲解、源码步骤和接下来要观察的问题放在一起。',
+    'showcase.c3': '把代码注释锚定在具体行上。',
+    'showcase.c4': '写下完整专题笔记，并链接回实现代码。',
+    'promise.label': '使用约定',
+    'promise.title': '保持好奇，\n也不迷失方向。',
+    'promise.p1t': '仓库始终只读。',
+    'promise.p1b': 'Clew 读取源码，不会运行仓库脚本。',
+    'promise.p2t': '解释可以追溯到代码。',
+    'promise.p2b': '自己核对引用行。AI 解读会与解析器确认的证据分开标识。',
+    'promise.p3t': '笔记属于你的学习过程。',
+    'promise.p3b': '用 Markdown 记录想法，并链接到文件和具体行。',
+    'start.label': '开始一轮源码学习',
+    'start.title': '带着一个问题来，\n循着线索读进去。',
+    'start.body':
+      'Clew 以 DeepSeek Harness 原生插件运行。构建并注册后，导入仓库，从你最感兴趣的地方开始。',
+    'start.copy': '复制',
+    'start.copied': '已复制',
+    'start.failed': '复制失败',
+    'start.github': '查看源码仓库与完整安装指南',
+    'footer.tagline': '循着线索，读懂复杂源码。',
   },
 };
 
-const SHOT_CAPTION_KEYS = {
+const SHOTS = {
   'allocation-zh': 'showcase.c1',
   'allocation-report-zh': 'showcase.c2',
   'inline-zh': 'showcase.c3',
   'notebook-zh': 'showcase.c4',
-  'architecture-en': 'showcase.c5',
 };
+let language = navigator.language.toLowerCase().startsWith('zh') ? 'zh' : 'en';
 
-let currentLang = 'en';
-let activeShot = 'allocation-zh';
-
-function applyLanguage(lang) {
-  currentLang = lang;
-  document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
-  const dict = DICT[lang];
+function applyLanguage(next) {
+  language = next;
+  const dict = COPY[language];
+  document.documentElement.lang = language === 'zh' ? 'zh-CN' : 'en';
   for (const el of document.querySelectorAll('[data-i18n]')) {
-    const key = el.getAttribute('data-i18n');
-    if (key && dict[key]) {
-      el.textContent = dict[key];
+    const value = dict[el.dataset.i18n];
+    if (!value) continue;
+    if (value.includes('\n') && ['H1', 'H2'].includes(el.tagName)) {
+      const [first, second] = value.split('\n', 2);
+      const emphasis = document.createElement('em');
+      emphasis.textContent = second;
+      el.replaceChildren(document.createTextNode(first), document.createElement('br'), emphasis);
+    } else {
+      el.textContent = value;
     }
   }
-  const captionEl = document.getElementById('showcase-caption');
-  const capKey = SHOT_CAPTION_KEYS[activeShot];
-  if (captionEl && capKey && dict[capKey]) {
-    captionEl.textContent = dict[capKey];
-  }
-  const shot = document.getElementById('showcase-img');
-  if (shot && capKey) shot.alt = dict[capKey];
-  updateThemeLabel();
-  const langBtn = document.getElementById('lang-toggle');
-  if (langBtn) langBtn.textContent = lang === 'en' ? '中文' : 'EN';
+  const title =
+    language === 'zh' ? 'Clew — 读懂想法背后的代码' : 'Clew — Read the code behind the idea';
+  document.title = title;
+  document
+    .querySelector('meta[name="description"]')
+    ?.setAttribute(
+      'content',
+      language === 'zh'
+        ? '只读源码学习工作台：探索架构、核对代码证据，并写下链接到源码的 Markdown 笔记。'
+        : 'A read-only source code learning workbench for tracing architecture, checking evidence, and keeping linked Markdown notes.',
+    );
+  const langButton = document.getElementById('lang-toggle');
+  if (langButton) langButton.textContent = language === 'zh' ? 'EN' : '中文';
+  if (langButton)
+    langButton.setAttribute('aria-label', language === 'zh' ? '切换语言' : 'Switch language');
+  document
+    .getElementById('theme-toggle')
+    ?.setAttribute('aria-label', language === 'zh' ? '切换颜色主题' : 'Toggle color theme');
+  const themeLabel = document.querySelector('[data-theme-label]');
+  if (themeLabel)
+    themeLabel.textContent =
+      language === 'zh'
+        ? document.documentElement.dataset.theme === 'dark'
+          ? '浅色'
+          : '深色'
+        : document.documentElement.dataset.theme === 'dark'
+          ? 'Light'
+          : 'Dark';
+  const activeShot = document.querySelector('.shot-btn.active')?.dataset.shot;
+  if (activeShot) updateCaption(activeShot);
 }
 
-function updateThemeLabel() {
-  const dark = document.documentElement.getAttribute('data-theme') === 'dark';
-  const button = document.getElementById('theme-toggle');
-  if (button)
-    button.textContent = currentLang === 'zh' ? (dark ? '浅色' : '深色') : dark ? 'Light' : 'Dark';
+function updateCaption(shot) {
+  const caption = document.getElementById('showcase-caption');
+  if (caption) caption.textContent = COPY[language][SHOTS[shot]];
+  const image = document.getElementById('showcase-img');
+  if (image)
+    image.alt =
+      language === 'zh'
+        ? 'Clew 中阅读 vLLM PagedAttention 的工作台截图'
+        : 'Clew workbench exploring vLLM PagedAttention';
 }
 
-function toggleTheme() {
-  const html = document.documentElement;
-  const next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-  html.setAttribute('data-theme', next);
-  updateThemeLabel();
-}
-
-document.getElementById('lang-toggle')?.addEventListener('click', () => {
-  applyLanguage(currentLang === 'en' ? 'zh' : 'en');
+document
+  .getElementById('lang-toggle')
+  ?.addEventListener('click', () => applyLanguage(language === 'en' ? 'zh' : 'en'));
+document.getElementById('theme-toggle')?.addEventListener('click', () => {
+  document.documentElement.dataset.theme =
+    document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  applyLanguage(language);
 });
 
-document.getElementById('theme-toggle')?.addEventListener('click', toggleTheme);
-
-for (const btn of document.querySelectorAll('.tab-btn')) {
-  btn.addEventListener('click', () => {
-    const shot = btn.getAttribute('data-shot');
-    if (!shot) return;
-    activeShot = shot;
-    for (const other of document.querySelectorAll('.tab-btn')) {
-      other.classList.toggle('active', other === btn);
-    }
-    const img = document.getElementById('showcase-img');
-    if (img) img.setAttribute('src', `./assets/screenshots/${shot}.png`);
-    applyLanguage(currentLang);
+for (const button of document.querySelectorAll('.shot-btn')) {
+  button.addEventListener('click', () => {
+    const shot = button.dataset.shot;
+    if (!shot || !SHOTS[shot]) return;
+    document.querySelectorAll('.shot-btn').forEach((item) => {
+      item.classList.toggle('active', item === button);
+      item.setAttribute('aria-pressed', item === button ? 'true' : 'false');
+    });
+    const image = document.getElementById('showcase-img');
+    if (image) image.src = `./assets/screenshots/${shot}.png`;
+    updateCaption(shot);
   });
 }
 
-applyLanguage(navigator.language.startsWith('zh') ? 'zh' : 'en');
+document.getElementById('copy-install')?.addEventListener('click', async (event) => {
+  const button = event.currentTarget;
+  const commands =
+    'git clone https://github.com/xzwsloser/clew.git\ncd clew\npnpm install --frozen-lockfile --ignore-scripts\npnpm build\ndsh plugin --profile web add "$(pwd)/packages/plugin"';
+  try {
+    await navigator.clipboard.writeText(commands);
+    button.textContent = COPY[language]['start.copied'];
+    window.setTimeout(() => {
+      button.textContent = COPY[language]['start.copy'];
+    }, 1600);
+  } catch {
+    button.textContent = COPY[language]['start.failed'];
+  }
+});
+
+applyLanguage(language);

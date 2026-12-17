@@ -1,5 +1,9 @@
 # PROGRESS.md — Session Recovery & Live Status
 
+## 2026-12-17 · M25 官网项目实读案例与视觉重设计
+
+重写 GitHub Pages 首页：编辑式深松绿/暖纸视觉、源码阅读工作流、OpenPI π0.5 / OpenVLA / Kubernetes / vLLM 实读札记、中英切换、主题切换与复制安装命令。样例数字标明来自本地检出、仅代表解析器可见源码的静态导入，不等价于运行时架构；页面也说明 Qwen3-VL 与 DeepSeek-V3 的本地样本边界。静态站点 HTTP 200，91 个唯一翻译键、页内锚点和本地资源路径检查无缺失，`node --check website/app.js` 通过。浏览器预览宿主不可用，暂未进行真实截图走查。
+
 ## 2026-12-17 · M24
 
 书页 C 标志已同步到插件、README 和介绍页。运行 sh assets/brand/export.sh 可重新导出。68 项测试、类型检查、Lint、构建和打包预检通过。

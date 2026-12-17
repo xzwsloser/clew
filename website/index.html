@@ -1,12 +1,13 @@
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Clew — Find your way through complex codebases</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f5f3ec" />
+    <title>Clew — Read the code behind the idea</title>
     <meta
       name="description"
-      content="An interactive, strictly read-only source code reading & understanding workbench distributed as a native DeepSeek Harness (dsh) plugin."
+      content="A read-only source code learning workbench for tracing architecture, checking evidence, and keeping linked Markdown notes."
     />
     <link rel="icon" href="./assets/clew-icon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="./styles.css" />
@@ -14,31 +15,30 @@
   <body>
     <header class="site-header">
       <div class="container header-inner">
-        <a href="#top" class="brand-lockup">
-          <img src="./assets/clew-icon.svg" alt="" width="28" height="28" />
-          <span class="brand-name">Clew</span>
-          <span class="badge-readonly" data-i18n="nav.badge">READ-ONLY · DSH NATIVE</span>
+        <a href="#top" class="brand-lockup" aria-label="Clew home">
+          <img src="./assets/clew-icon.svg" alt="" width="32" height="32" />
+          <span class="brand-name">clew<span class="brand-period">.</span></span>
+          <span class="badge-readonly" data-i18n="nav.badge">A READ-ONLY STUDY DESK</span>
         </a>
-        <nav class="header-nav" aria-label="Primary">
-          <a href="#features" data-i18n="nav.features">Capabilities</a>
-          <a href="#showcase" data-i18n="nav.showcase">Workbench</a>
-          <a href="#benchmarks" data-i18n="nav.benchmarks">Benchmarks</a>
-          <a href="#install" data-i18n="nav.install">Quick Start</a>
+        <nav class="header-nav" aria-label="Primary navigation">
+          <a href="#method" data-i18n="nav.method">How it works</a>
+          <a href="#cases" data-i18n="nav.cases">Field notes</a>
+          <a href="#workbench" data-i18n="nav.workbench">Workbench</a>
+          <a href="#install" data-i18n="nav.start">Get started</a>
+        </nav>
+        <div class="header-controls">
           <a
+            class="github-link"
             href="https://github.com/xzwsloser/clew"
             target="_blank"
             rel="noopener noreferrer"
-            data-i18n="nav.github"
+            >GitHub <span aria-hidden="true">↗</span></a
           >
-            GitHub
-          </a>
-        </nav>
-        <div class="header-controls">
-          <button type="button" id="lang-toggle" class="ctrl-btn" aria-label="Switch Language">
+          <button type="button" id="lang-toggle" class="ctrl-btn" aria-label="Switch language">
             中文
           </button>
-          <button type="button" id="theme-toggle" class="ctrl-btn" aria-label="Toggle Color Theme">
-            Light
+          <button type="button" id="theme-toggle" class="theme-btn" aria-label="Toggle color theme">
+            <span aria-hidden="true">◐</span><span data-theme-label>Dark</span>
           </button>
         </div>
       </div>
@@ -46,234 +46,555 @@
 
     <main id="top">
       <section class="hero">
-        <div class="container hero-grid">
+        <div class="container hero-layout">
           <div class="hero-copy">
-            <div class="eyebrow mono" data-i18n="hero.eyebrow">@clew/dsh-plugin · DeepSeek Harness Web</div>
-            <h1 data-i18n="hero.title">Learn a codebase one question at a time.</h1>
-            <p class="hero-lead" data-i18n="hero.lead">How does vLLM find a token in the KV cache? Explore the architecture, inspect the lines that calculate its slot and keep a Markdown notebook linked to the code.</p>
-            <div class="hero-actions">
-              <a href="#install" class="btn-primary" data-i18n="hero.ctaInstall">Install from source</a>
-              <a
-                href="#showcase"
-                class="btn-secondary"
-                data-i18n="hero.ctaDocs"
-              >Explore the workbench</a>
+            <div class="eyebrow">
+              <span class="eyebrow-mark"></span
+              ><span data-i18n="hero.eyebrow">A field guide for unfamiliar code</span>
             </div>
-            <div class="trust-strip">
-              <span class="trust-item"><strong data-i18n="hero.stat1v">7 Languages</strong> <span data-i18n="hero.stat1k">WASM Tree-sitter</span></span>
-              <span class="trust-sep">·</span>
-              <span class="trust-item"><strong data-i18n="hero.stat2v">No LSP</strong> <span data-i18n="hero.stat2k">Local index</span></span>
-              <span class="trust-sep">·</span>
-              <span class="trust-item"><strong data-i18n="hero.stat3v">Read-only</strong> <span data-i18n="hero.stat3k">Imported source</span></span>
-            </div>
-          </div>
-
-          <div class="hero-frame">
-            <img
-              src="./assets/screenshots/allocation-zh.png"
-              alt="PagedAttention architecture in Clew"
-              class="hero-shot"
-            />
-          </div>
-        </div>
-      </section>
-
-      <section id="features" class="section border-top">
-        <div class="container">
-          <div class="section-head">
-            <h2 data-i18n="features.title">Follow a token through PagedAttention</h2>
-            <p data-i18n="features.subtitle">Start with a question, then check the answer against the implementation.</p>
-          </div>
-
-          <div class="feature-grid">
-            <article class="card">
-              <div class="card-tag mono" data-i18n="features.c1tag">01 / ARCHITECTURE</div>
-              <h3 data-i18n="features.c1title">Who owns the block table?</h3>
-              <p data-i18n="features.c1body">Select a component to see its responsibilities. Inspect data transfers and shared layout assumptions separately. Both are AI interpretations.</p>
-            </article>
-
-            <article class="card">
-              <div class="card-tag mono" data-i18n="features.c2tag">02 / REPORT</div>
-              <h3 data-i18n="features.c2title">Why does position 5 map to slot 29?</h3>
-              <p data-i18n="features.c2body">With block size 4, position 5 is in logical block 1 at offset 1. If that block maps to physical block 7, the slot is 7 × 4 + 1. Open the cited expression to check.</p>
-            </article>
-
-            <article class="card">
-              <div class="card-tag mono" data-i18n="features.c3tag">03 / READER</div>
-              <h3 data-i18n="features.c3title">What changes at the next boundary?</h3>
-              <p data-i18n="features.c3body">Select the division and remainder expressions and ask about position 8. Write a comment and press Enter to continue on the next line.</p>
-            </article>
-
-            <article class="card">
-              <div class="card-tag mono" data-i18n="features.c4tag">04 / NOTEBOOK</div>
-              <h3 data-i18n="features.c4title">Keep the explanation close to the code</h3>
-              <p data-i18n="features.c4body">Insert a source link or the report into a Markdown page. Preview as you type and return to the exact lines with a click. Imported files stay unchanged.</p>
-            </article>
-          </div>
-
-          <div class="lang-strip">
-            <span class="lang-pill"><i class="dot py"></i>Python</span>
-            <span class="lang-pill"><i class="dot c"></i>C / C++</span>
-            <span class="lang-pill"><i class="dot go"></i>Go</span>
-            <span class="lang-pill"><i class="dot rs"></i>Rust</span>
-            <span class="lang-pill"><i class="dot ts"></i>TypeScript / TSX</span>
-            <span class="lang-pill"><i class="dot js"></i>JavaScript + ripgrep fallback</span>
-          </div>
-        </div>
-      </section>
-
-      <section id="showcase" class="section border-top">
-        <div class="container">
-          <div class="section-head">
-            <h2 data-i18n="showcase.title">Inside Clew</h2>
-            <p data-i18n="showcase.subtitle">Real DSH Web sessions with vLLM. Model explanations can vary by query and checkout.</p>
-          </div>
-
-          <div class="showcase-tabs" role="tablist" aria-label="Product views">
-            <button type="button" class="tab-btn active" data-shot="allocation-zh" data-i18n="showcase.t1">Architecture</button>
-            <button type="button" class="tab-btn" data-shot="allocation-report-zh" data-i18n="showcase.t2">Study report</button>
-            <button type="button" class="tab-btn" data-shot="inline-zh" data-i18n="showcase.t3">Line comments</button>
-            <button type="button" class="tab-btn" data-shot="notebook-zh" data-i18n="showcase.t4">Notebook</button>
-            <button type="button" class="tab-btn" data-shot="architecture-en" data-i18n="showcase.t5">Paper theme</button>
-          </div>
-
-          <div class="showcase-stage">
-            <img
-              id="showcase-img"
-              src="./assets/screenshots/allocation-zh.png"
-              alt="Clew interactive workbench view"
-            />
-            <p id="showcase-caption" class="showcase-caption" data-i18n="showcase.c1">Select a component or go straight to a source line. Arrows are inferred dependencies.</p>
-          </div>
-        </div>
-      </section>
-
-      <section id="benchmarks" class="section border-top">
-        <div class="container">
-          <div class="section-head">
-            <h2 data-i18n="bench.title">Validated on Real Multi-Language OSS Codebases</h2>
-            <p data-i18n="bench.subtitle">
-              Measured end-to-end on Node v26.13.1 with SHA-256 incremental disk caching and zero native compilation.
+            <h1 data-i18n="hero.title">Read the code<br /><em>behind the idea.</em></h1>
+            <p class="hero-lead" data-i18n="hero.lead">
+              Follow a feature from the question it raises to the lines that implement it. Clew
+              gives you a map, a grounded explanation and a notebook that remembers where you
+              looked.
             </p>
+            <div class="hero-actions">
+              <a href="#install" class="btn-primary"
+                ><span data-i18n="hero.primary">Start reading</span
+                ><span aria-hidden="true">↗</span></a
+              >
+              <a href="#cases" class="text-link"
+                ><span data-i18n="hero.secondary">Explore real codebases</span
+                ><span aria-hidden="true">↓</span></a
+              >
+            </div>
+            <div class="hero-meta">
+              <span><b>07</b><span data-i18n="hero.languages">languages</span></span>
+              <span class="meta-rule"></span>
+              <span
+                ><b data-i18n="hero.noLsp">No LSP</b
+                ><span data-i18n="hero.setup">zero-config index</span></span
+              >
+              <span class="meta-rule"></span>
+              <span
+                ><b data-i18n="hero.readOnly">Read-only</b
+                ><span data-i18n="hero.safe">by design</span></span
+              >
+            </div>
           </div>
 
-          <div class="table-wrap">
-            <table class="bench-table">
-              <thead>
-                <tr>
-                  <th data-i18n="bench.hRepo">Repository</th>
-                  <th data-i18n="bench.hStack">Languages</th>
-                  <th data-i18n="bench.hScale">Files / Symbols</th>
-                  <th data-i18n="bench.hCold">Cold Index</th>
-                  <th data-i18n="bench.hWarm">Warm Cache Hit</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td><strong class="mono">BurntSushi/ripgrep</strong> <span class="muted mono">@ 3e85c6c</span></td>
-                  <td>Rust (Cargo)</td>
-                  <td class="mono">221 / 4,116</td>
-                  <td class="mono">2,613 ms</td>
-                  <td class="mono verified">458 ms (~5.7×)</td>
-                </tr>
-                <tr>
-                  <td><strong class="mono">gin-gonic/gin</strong> <span class="muted mono">@ eb4d4b5</span></td>
-                  <td>Go (Go Modules)</td>
-                  <td class="mono">129 / 1,643</td>
-                  <td class="mono">1,225 ms</td>
-                  <td class="mono verified">162 ms (~7.6×)</td>
-                </tr>
-                <tr>
-                  <td><strong class="mono">ggml-org/llama.cpp</strong> <span class="muted mono">@ 8e23278</span></td>
-                  <td>C++, C, Python, TS, JS</td>
-                  <td class="mono">4,737 / 48,952</td>
-                  <td class="mono">44,577 ms</td>
-                  <td class="mono verified">7,590 ms (~5.9×)</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      <section id="companion" class="section border-top">
-        <div class="container companion-grid">
-          <div class="companion-art">
-            <img
-              src="./assets/clew-icon.svg"
-              alt=""
-              width="144"
-              height="144"
-            />
-          </div>
-          <div class="companion-copy">
-            <h2 data-i18n="companion.title">Check the evidence</h2>
-            <p data-i18n="companion.lead">A source location is a place to check an explanation. It cannot prove which backend ran. DSH may send snippets and conversation context to the selected model. Check permissions before importing private code.</p>
-            <div class="companion-marks">
-              <div class="mark-chip">
-                <span data-i18n="companion.mark">Clew never runs scripts in imported repositories.</span>
+          <div
+            class="hero-visual"
+            role="img"
+            aria-label="Illustrative code map distinguishing static imports and an AI reading path"
+          >
+            <div class="visual-topline">
+              <span class="mono">CLEW / CODE MAP</span
+              ><span class="live-mark"
+                ><i></i><span data-i18n="hero.schematic">SCHEMATIC · VLLM STUDY</span></span
+              >
+            </div>
+            <div class="map-illustration">
+              <svg
+                class="map-lines"
+                viewBox="0 0 640 430"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+              >
+                <path d="M153 111 C230 111 217 197 290 197" />
+                <path d="M153 111 C248 111 252 323 290 323" />
+                <path d="M403 197 C473 197 465 111 520 111" class="line-inferred" />
+                <path d="M403 197 C478 197 470 323 520 323" class="line-inferred" />
+                <path d="M403 323 C476 323 463 323 520 323" />
+                <circle cx="221" cy="111" r="3" />
+                <circle cx="468" cy="197" r="3" />
+              </svg>
+              <div class="map-node node-entry">
+                <span class="node-index">01</span><strong>request</strong
+                ><small>HTTP boundary</small>
               </div>
+              <div class="map-node node-core">
+                <span class="node-index">02</span><strong>scheduler</strong
+                ><small>policy · state</small>
+              </div>
+              <div class="map-node node-kv">
+                <span class="node-index">03</span><strong>block table</strong
+                ><small>KV allocation</small>
+              </div>
+              <div class="map-node node-kernel">
+                <span class="node-index">04</span><strong>attention</strong
+                ><small>kernel dispatch</small>
+              </div>
+              <div class="map-note">
+                <span class="note-pin">↳</span
+                ><span><b>evidence</b><small>scheduler.py : 184</small></span>
+              </div>
+              <div class="map-side-label">MODULE<br />IMPORTS</div>
             </div>
+            <div class="visual-foot">
+              <span
+                ><span class="legend-line"></span
+                ><span data-i18n="hero.legendStatic">resolved source import</span></span
+              ><span
+                ><span class="legend-line inferred"></span
+                ><span data-i18n="hero.legendInferred">AI reading path</span></span
+              ><span class="visual-foot-note" data-i18n="hero.mapNote"
+                >Different questions. Different maps.</span
+              >
+            </div>
+          </div>
+        </div>
+        <div class="hero-bottom-rule">
+          <div class="container">
+            <span data-i18n="hero.scroll">SCROLL TO FOLLOW THE THREAD</span
+            ><span aria-hidden="true">⌄</span
+            ><span class="hero-bottom-right" data-i18n="hero.product"
+              >A native plugin for DeepSeek Harness</span
+            >
           </div>
         </div>
       </section>
 
-      <section id="install" class="section border-top">
+      <section class="intro-band">
+        <div class="container intro-layout">
+          <p class="section-index mono">
+            01 <span>—</span> <span data-i18n="intro.label">THE PRACTICE</span>
+          </p>
+          <h2 data-i18n="intro.title">
+            Big repositories don’t explain themselves.<br /><em
+              >Good questions make them legible.</em
+            >
+          </h2>
+          <p class="intro-copy" data-i18n="intro.body">
+            Ask about a feature. See the pieces it touches. Read the implementation with its
+            evidence in view. Then write down what changed in your understanding, linked to the
+            exact source.
+          </p>
+        </div>
+      </section>
+
+      <section id="method" class="section method-section">
         <div class="container">
-          <div class="section-head">
-            <h2 data-i18n="install.title">Install Clew from source</h2>
-            <p data-i18n="install.subtitle">Use Node.js 24+, pnpm 12.15.0, Git, ripgrep and DeepSeek Harness. Tested on DSH Web 0.2.1-rc.5.</p>
-          </div>
-
-          <div class="steps-grid">
-            <div class="step-card">
-              <div class="step-num mono">01</div>
-              <h3 data-i18n="install.s1t">Build &amp; Register Plugin</h3>
-              <pre class="code-box"><code>git clone https://github.com/xzwsloser/clew.git
-cd clew
-pnpm install --frozen-lockfile --ignore-scripts
-pnpm run build
-dsh plugin --profile web add "$(pwd)/packages/plugin"</code></pre>
-            </div>
-
-            <div class="step-card">
-              <div class="step-num mono">02</div>
-              <h3 data-i18n="install.s2t">Launch DSH &amp; Import Repo</h3>
-              <pre class="code-box"><code>dsh web --port 18765 --host 127.0.0.1</code></pre>
-              <p class="step-note" data-i18n="install.s2d">
-                Open Clew from the left navigation rail, click <strong>+ Import Repo</strong>, and point to any local directory or HTTPS/SSH Git URL.
+          <div class="section-heading">
+            <p class="section-index mono">
+              02 <span>—</span> <span data-i18n="method.label">A READING LOOP</span>
+            </p>
+            <div>
+              <h2 data-i18n="method.title">
+                From “what is this?”<br /><em>to “I can explain it.”</em>
+              </h2>
+              <p data-i18n="method.subtitle">
+                One workspace for the steps you already take with an agent.
               </p>
             </div>
-
-            <div class="step-card">
-              <div class="step-num mono">03</div>
-              <h3 data-i18n="install.s3t">Try a topic</h3>
-              <ul class="step-list">
-                <li data-i18n="install.s3a">Ask how vLLM maps a token position to a physical KV block.</li>
-                <li data-i18n="install.s3b">Select a report entry and check the code.</li>
-                <li data-i18n="install.s3c">Insert a source link in Notebook and save with Ctrl / ⌘ + S.</li>
-              </ul>
+          </div>
+          <div class="method-grid">
+            <article class="method-card">
+              <div class="method-number">01</div>
+              <div class="method-glyph glyph-search">⌕</div>
+              <p class="card-kicker mono" data-i18n="method.k1">ORIENT</p>
+              <h3 data-i18n="method.t1">Find the right shape</h3>
+              <p data-i18n="method.b1">
+                Start with a feature, not a directory tour. Clew gathers entry points, modules and
+                likely reading paths to give the first question some context.
+              </p>
+              <div class="card-bottom">
+                <span data-i18n="method.f1">Guided repository overview</span><span>↗</span>
+              </div>
+            </article>
+            <article class="method-card method-card-dark">
+              <div class="method-number">02</div>
+              <div class="method-glyph glyph-map">⌘</div>
+              <p class="card-kicker mono" data-i18n="method.k2">TRACE</p>
+              <h3 data-i18n="method.t2">Keep kinds of evidence apart</h3>
+              <p data-i18n="method.b2">
+                Browse parser-resolved imports as a code map. Ask for a feature walkthrough as a
+                separate, source-cited learning map. Static structure never pretends to be runtime
+                order.
+              </p>
+              <div class="card-bottom">
+                <span data-i18n="method.f2">Static edges · cited steps</span><span>↗</span>
+              </div>
+            </article>
+            <article class="method-card">
+              <div class="method-number">03</div>
+              <div class="method-glyph glyph-note">✳</div>
+              <p class="card-kicker mono" data-i18n="method.k3">SYNTHESIZE</p>
+              <h3 data-i18n="method.t3">Keep the insight, not just the chat</h3>
+              <p data-i18n="method.b3">
+                Write a long-form Markdown note. Link a claim to a file and line, preview as you
+                write, then return to that exact place when the idea needs checking.
+              </p>
+              <div class="card-bottom">
+                <span data-i18n="method.f3">Live Markdown · source links</span><span>↗</span>
+              </div>
+            </article>
+          </div>
+          <div class="language-row">
+            <span data-i18n="method.languagesLabel">Parser-backed reading for</span>
+            <div class="language-list">
+              <span>Python</span><span>C / C++</span><span>Go</span><span>Rust</span
+              ><span>TypeScript</span><span>JavaScript</span
+              ><span class="fallback">+ text fallback</span>
             </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="cases" class="section cases-section">
+        <div class="container">
+          <div class="section-heading case-heading">
+            <p class="section-index mono">
+              03 <span>—</span> <span data-i18n="cases.label">FIELD NOTES</span>
+            </p>
+            <div>
+              <h2 data-i18n="cases.title">
+                Different codebases.<br /><em>Different things to notice.</em>
+              </h2>
+              <p data-i18n="cases.subtitle">
+                Real local checkouts used to inspect the shape and limits of Clew’s source map.
+              </p>
+            </div>
+          </div>
+          <div class="analysis-method" aria-label="How Clew builds a source map">
+            <article>
+              <span class="analysis-step mono">01 / EXTRACT</span>
+              <h3 data-i18n="analysis.extractTitle">Read source facts</h3>
+              <p data-i18n="analysis.extractBody">
+                Parse imports from supported source files. No project build or script execution.
+              </p>
+            </article>
+            <span class="analysis-connector" aria-hidden="true">→</span>
+            <article>
+              <span class="analysis-step mono">02 / GROUP</span>
+              <h3 data-i18n="analysis.groupTitle">Compose module links</h3>
+              <p data-i18n="analysis.groupBody">
+                Aggregate resolved imports by directory. Keep unresolved and external imports
+                visible.
+              </p>
+            </article>
+            <span class="analysis-connector" aria-hidden="true">→</span>
+            <article>
+              <span class="analysis-step mono">03 / INSPECT</span>
+              <h3 data-i18n="analysis.inspectTitle">Open the evidence</h3>
+              <p data-i18n="analysis.inspectBody">
+                Select a module or edge to jump to the files and import lines behind it.
+              </p>
+            </article>
+          </div>
+          <div class="case-grid">
+            <article class="case-card case-large">
+              <div class="case-visual case-robot" aria-hidden="true">
+                <span class="orbit orbit-a"></span><span class="orbit orbit-b"></span
+                ><span class="orbit-core">π</span><span class="orbit-dot dot-a"></span
+                ><span class="orbit-dot dot-b"></span><span class="orbit-dot dot-c"></span
+                ><span class="visual-caption mono">OBSERVE → ENCODE → ACT</span>
+              </div>
+              <div class="case-content">
+                <div class="case-meta">
+                  <span class="case-kind" data-i18n="cases.model">VLA · PYTHON</span
+                  ><a
+                    href="https://github.com/Physical-Intelligence/openpi"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    >openpi ↗</a
+                  >
+                </div>
+                <h3 data-i18n="cases.openpiTitle">Where does an action chunk come from?</h3>
+                <p data-i18n="cases.openpiBody">
+                  OpenPI’s policy, model and training packages form a readable route from robot
+                  observations to predicted actions. The source map links 22 directory modules
+                  through 21 resolved cross-module edges.
+                </p>
+                <div class="case-stats">
+                  <span><b>139</b><small data-i18n="cases.files">indexed files</small></span
+                  ><span><b>21</b><small data-i18n="cases.edges">module links</small></span
+                  ><span><b>143</b><small data-i18n="cases.imports">resolved imports</small></span>
+                </div>
+              </div>
+            </article>
+            <article class="case-card">
+              <div class="case-visual case-vla" aria-hidden="true">
+                <div class="vla-frame">
+                  <span>IMAGE</span><i>＋</i><span>LANGUAGE</span><b>→</b
+                  ><strong>ACTION<br />TOKENS</strong>
+                </div>
+                <span class="visual-caption mono">VISION · LANGUAGE · ACTION</span>
+              </div>
+              <div class="case-content">
+                <div class="case-meta">
+                  <span class="case-kind" data-i18n="cases.model">VLA · PYTHON</span
+                  ><a
+                    href="https://github.com/openvla/openvla"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    >openvla ↗</a
+                  >
+                </div>
+                <h3 data-i18n="cases.openvlaTitle">
+                  How is a vision-language model turned into actions?
+                </h3>
+                <p data-i18n="cases.openvlaBody">
+                  OpenVLA’s model, training and experiment code split into 16 modules. Follow the 34
+                  links between them, then open the import evidence directly.
+                </p>
+                <div class="case-stats">
+                  <span><b>106</b><small data-i18n="cases.files">indexed files</small></span
+                  ><span><b>34</b><small data-i18n="cases.edges">module links</small></span
+                  ><span><b>135</b><small data-i18n="cases.imports">resolved imports</small></span>
+                </div>
+              </div>
+            </article>
+            <article class="case-card case-k8s">
+              <div class="case-visual case-cluster" aria-hidden="true">
+                <div class="cluster-lines"><i></i><i></i><i></i><i></i><i></i></div>
+                <div class="cluster-core">k8s</div>
+                <span class="cluster-node n1">api</span><span class="cluster-node n2">sched</span
+                ><span class="cluster-node n3">ctrl</span><span class="cluster-node n4">node</span
+                ><span class="visual-caption mono">A LARGE GO REPOSITORY</span>
+              </div>
+              <div class="case-content">
+                <div class="case-meta">
+                  <span class="case-kind" data-i18n="cases.infra">INFRA · GO</span
+                  ><a
+                    href="https://github.com/kubernetes/kubernetes"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    >kubernetes ↗</a
+                  >
+                </div>
+                <h3 data-i18n="cases.k8sTitle">What can a map reveal at Kubernetes scale?</h3>
+                <p data-i18n="cases.k8sBody">
+                  The 25k-file checkout resolves 11,208 imports into 253 module links. That gives a
+                  useful first orientation; external and unresolved imports remain visible in the
+                  coverage count.
+                </p>
+                <div class="case-stats">
+                  <span><b>25k</b><small data-i18n="cases.files">indexed files</small></span
+                  ><span><b>253</b><small data-i18n="cases.edges">module links</small></span
+                  ><span
+                    ><b>11.2k</b><small data-i18n="cases.imports">resolved imports</small></span
+                  >
+                </div>
+              </div>
+            </article>
+            <article class="case-card case-vllm">
+              <div class="case-visual">
+                <img src="./assets/screenshots/allocation-zh.png" alt="" loading="lazy" /><span
+                  class="visual-caption mono"
+                  data-i18n="cases.vllmVisual"
+                  >PAGED KV CACHE · VLLM</span
+                >
+              </div>
+              <div class="case-content">
+                <div class="case-meta">
+                  <span class="case-kind" data-i18n="cases.inference"
+                    >INFERENCE · PYTHON / CUDA</span
+                  ><a
+                    href="https://github.com/vllm-project/vllm"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    >vLLM ↗</a
+                  >
+                </div>
+                <h3 data-i18n="cases.vllmTitle">How does PagedAttention find a token’s slot?</h3>
+                <p data-i18n="cases.vllmBody">
+                  Follow logical block and offset through the block table into the physical KV slot.
+                  The study report keeps the explanation beside the source lines that support it.
+                </p>
+                <a class="case-more" href="#workbench"
+                  ><span data-i18n="cases.seeWorkbench">See the workbench</span><span>↓</span></a
+                >
+              </div>
+            </article>
+          </div>
+          <aside class="coverage-note">
+            <span class="coverage-icon">i</span>
+            <p>
+              <b data-i18n="cases.limitTitle">A map has a boundary.</b>
+              <span data-i18n="cases.limitBody"
+                >Qwen3-VL’s model implementation is supplied by Transformers in the checkout we
+                inspected; DeepSeek-V3’s local snapshot contains only 18 indexable files. Clew makes
+                these limits visible instead of drawing a complete-looking but unsupported
+                architecture.</span
+              >
+            </p>
+          </aside>
+          <p class="case-method-note mono" data-i18n="cases.methodNote">
+            COUNTS ARE FROM LOCAL CHECKOUTS · PARSER-VISIBLE SOURCE · STATIC IMPORTS ONLY · NOT A
+            RUNTIME TRACE
+          </p>
+        </div>
+      </section>
+
+      <section id="workbench" class="section workbench-section">
+        <div class="container">
+          <div class="section-heading">
+            <p class="section-index mono">
+              04 <span>—</span> <span data-i18n="workbench.label">AT THE DESK</span>
+            </p>
+            <div>
+              <h2 data-i18n="workbench.title">
+                The reading surface,<br /><em>not another chat window.</em>
+              </h2>
+              <p data-i18n="workbench.subtitle">
+                Source, structure and notes stay in reach while the question changes.
+              </p>
+            </div>
+          </div>
+          <div class="workbench-showcase">
+            <div class="showcase-rail">
+              <p class="mono" data-i18n="workbench.select">SELECT A VIEW</p>
+              <button
+                type="button"
+                class="shot-btn active"
+                data-shot="allocation-zh"
+                aria-pressed="true"
+              >
+                <span>01</span><b data-i18n="showcase.t1">Learning map</b><i>↗</i>
+              </button>
+              <button
+                type="button"
+                class="shot-btn"
+                data-shot="allocation-report-zh"
+                aria-pressed="false"
+              >
+                <span>02</span><b data-i18n="showcase.t2">Study report</b><i>↗</i>
+              </button>
+              <button type="button" class="shot-btn" data-shot="inline-zh" aria-pressed="false">
+                <span>03</span><b data-i18n="showcase.t3">Line comments</b><i>↗</i>
+              </button>
+              <button type="button" class="shot-btn" data-shot="notebook-zh" aria-pressed="false">
+                <span>04</span><b data-i18n="showcase.t4">Markdown notebook</b><i>↗</i>
+              </button>
+              <div class="showcase-description">
+                <span class="description-mark">✳</span>
+                <p id="showcase-caption" data-i18n="showcase.c1">
+                  Choose an element to inspect its responsibilities, then open the source evidence.
+                </p>
+              </div>
+              <div class="showcase-source mono">
+                <span>vllm/</span> v1/worker/block_table.py<br /><span>LINE</span> 184
+              </div>
+            </div>
+            <div class="showcase-image-wrap">
+              <div class="image-toolbar">
+                <span><i></i><i></i><i></i></span
+                ><span class="mono">CLEW / VLLM / PAGEDATTENTION</span
+                ><span class="image-readonly mono">READ ONLY</span>
+              </div>
+              <img
+                id="showcase-img"
+                src="./assets/screenshots/allocation-zh.png"
+                alt="Clew study view exploring vLLM PagedAttention"
+                loading="lazy"
+              />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section promise-section">
+        <div class="container promise-layout">
+          <p class="section-index mono">
+            05 <span>—</span> <span data-i18n="promise.label">THE CONTRACT</span>
+          </p>
+          <div>
+            <h2 data-i18n="promise.title">Stay curious.<br /><em>Keep your bearings.</em></h2>
+            <div class="promise-list">
+              <p>
+                <span>01</span><b data-i18n="promise.p1t">Your repositories stay read-only.</b
+                ><small data-i18n="promise.p1b"
+                  >Clew reads source and never runs repository scripts.</small
+                >
+              </p>
+              <p>
+                <span>02</span><b data-i18n="promise.p2t">Claims point back to code.</b
+                ><small data-i18n="promise.p2b"
+                  >Check the cited line yourself. AI interpretation is labeled separately from
+                  parser evidence.</small
+                >
+              </p>
+              <p>
+                <span>03</span><b data-i18n="promise.p3t">Notes belong to your study.</b
+                ><small data-i18n="promise.p3b"
+                  >Build a Markdown notebook with links to files and exact lines.</small
+                >
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="install" class="start-section">
+        <div class="container start-layout">
+          <div>
+            <p class="section-index mono">
+              06 <span>—</span> <span data-i18n="start.label">BEGIN A READING SESSION</span>
+            </p>
+            <h2 data-i18n="start.title">Bring a question.<br /><em>Find your way in.</em></h2>
+            <p data-i18n="start.body">
+              Clew runs as a native DeepSeek Harness plugin. Build it once, import a repository, and
+              start wherever your curiosity points.
+            </p>
+          </div>
+          <div class="start-steps">
+            <div class="start-command">
+              <span class="mono">01 / INSTALL</span
+              ><code
+                >git clone https://github.com/xzwsloser/clew.git<br />cd clew<br />pnpm install
+                --frozen-lockfile --ignore-scripts<br />pnpm build<br />dsh plugin --profile web add
+                "$(pwd)/packages/plugin"</code
+              ><button
+                type="button"
+                id="copy-install"
+                class="copy-btn"
+                aria-label="Copy install commands"
+                data-i18n="start.copy"
+              >
+                COPY
+              </button>
+            </div>
+            <div class="start-command">
+              <span class="mono">02 / OPEN</span><code>dsh web --port 18765 --host 127.0.0.1</code>
+            </div>
+            <a
+              class="start-github"
+              href="https://github.com/xzwsloser/clew"
+              target="_blank"
+              rel="noopener noreferrer"
+              ><span data-i18n="start.github">Read the repository and full setup guide</span
+              ><span>↗</span></a
+            >
           </div>
         </div>
       </section>
     </main>
 
-    <footer class="site-footer border-top">
+    <footer class="site-footer">
       <div class="container footer-inner">
-        <div class="footer-brand">
-          <img src="./assets/clew-icon.svg" alt="" width="22" height="22" />
-          <span>Clew — Find your way through complex codebases.</span>
-        </div>
+        <a href="#top" class="footer-brand"
+          ><img src="./assets/clew-icon.svg" alt="" width="25" height="25" /><span>clew.</span></a
+        >
+        <p data-i18n="footer.tagline">Find your way through complex codebases.</p>
         <div class="footer-links">
-          <a href="https://github.com/xzwsloser/clew" target="_blank" rel="noopener noreferrer">GitHub</a>
-          <a href="https://github.com/xzwsloser/clew/blob/main/docs/ARCHITECTURE.md" target="_blank" rel="noopener noreferrer">ARCHITECTURE</a>
-          <a href="https://github.com/xzwsloser/clew/blob/main/DESIGN.md" target="_blank" rel="noopener noreferrer">DESIGN</a>
-          <a href="https://github.com/xzwsloser/clew/blob/main/docs/validation/E2E-REPORT.md" target="_blank" rel="noopener noreferrer">E2E Report</a>
+          <a
+            href="https://github.com/xzwsloser/clew/blob/main/docs/ARCHITECTURE.md"
+            target="_blank"
+            rel="noopener noreferrer"
+            >Architecture</a
+          ><a
+            href="https://github.com/xzwsloser/clew/blob/main/docs/validation/E2E-REPORT.md"
+            target="_blank"
+            rel="noopener noreferrer"
+            >Validation notes</a
+          ><a href="https://github.com/xzwsloser/clew" target="_blank" rel="noopener noreferrer"
+            >GitHub ↗</a
+          >
         </div>
+        <span class="footer-copy">© Clew · DSH plugin</span>
       </div>
     </footer>
-
     <script src="./app.js"></script>
   </body>
 </html>
