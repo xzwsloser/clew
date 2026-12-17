@@ -1,0 +1,11 @@
+# Clew for DeepSeek Harness
+
+[简体中文](https://github.com/xzwsloser/clew/blob/main/README.zh-CN.md) · [Installation and screenshots](https://github.com/xzwsloser/clew#install) · [Help](https://github.com/xzwsloser/clew/blob/main/HELP.md)
+
+Open **Clew** in DSH Web, import a repository and ask how a feature works. Explore component dependencies and select a report entry to read the underlying code. Add line comments or keep Markdown pages with source links in Notebook.
+
+Clew uses DSH model settings and storage. Questions may share source excerpts and conversation context with the selected provider. Architecture diagrams are AI interpretations. Clew does not edit or run imported code.
+
+Tested with Node.js 24+ and DSH Web 0.2.1-rc.5. Git and ripgrep are recommended.
+
+[MIT license](https://github.com/xzwsloser/clew/blob/main/LICENSE)

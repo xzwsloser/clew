@@ -1,4 +1,8 @@
 # PROGRESS.md — Session Recovery & Live Status
+## 2026-12-17 · M23
+
+中英文 README、包说明、帮助和首页已更新。第三次 vLLM 实测见 docs/UI-REVIEW.md。68 项测试、构建与 npm pack 预检通过，未上架。
+
 ## 2026-12-17 · M22
 
 架构节点展示内部职责与数据，单列布局等结构依赖，允许从模块与待查问题继续追问。vLLM 实测仍需人工核对后端边界。

@@ -1,7 +1,7 @@
 {
   "name": "@clew/dsh-plugin",
   "version": "0.1.0",
-  "description": "Clew — Interactive read-only source code reading & understanding workbench for DeepSeek Harness.",
+  "description": "Read source with DeepSeek Harness. Explore architecture, ask about selections and keep Markdown notes linked to code.",
   "private": false,
   "license": "MIT",
   "type": "module",
@@ -70,5 +70,21 @@
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "~4.0.5"
-  }
+  },
+  "homepage": "https://xzwsloser.github.io/clew/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xzwsloser/clew.git",
+    "directory": "packages/plugin"
+  },
+  "bugs": {
+    "url": "https://github.com/xzwsloser/clew/issues"
+  },
+  "keywords": [
+    "dsh-plugin",
+    "deepseek-harness",
+    "source-code",
+    "tree-sitter",
+    "markdown"
+  ]
 }

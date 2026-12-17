@@ -48,38 +48,30 @@
       <section class="hero">
         <div class="container hero-grid">
           <div class="hero-copy">
-            <div class="eyebrow mono" data-i18n="hero.eyebrow">
-              @clew/dsh-plugin v0.1.0 · Zero-LSP · Web Tree-sitter WASM
-            </div>
-            <h1 data-i18n="hero.title">Find your way through complex codebases.</h1>
-            <p class="hero-lead" data-i18n="hero.lead">
-              Clew turns unfamiliar Python, C, C++, Go, Rust, and TypeScript/JavaScript repositories into verified implementation trace graphs, zero-config definition navigation, and persistent reading notes inside DeepSeek Harness.
-            </p>
+            <div class="eyebrow mono" data-i18n="hero.eyebrow">@clew/dsh-plugin · DeepSeek Harness Web</div>
+            <h1 data-i18n="hero.title">Learn a codebase one question at a time.</h1>
+            <p class="hero-lead" data-i18n="hero.lead">How does vLLM find a token in the KV cache? Explore the architecture, inspect the lines that calculate its slot and keep a Markdown notebook linked to the code.</p>
             <div class="hero-actions">
-              <a href="#install" class="btn-primary" data-i18n="hero.ctaInstall">Install in DeepSeek Harness</a>
+              <a href="#install" class="btn-primary" data-i18n="hero.ctaInstall">Install from source</a>
               <a
-                href="https://github.com/xzwsloser/clew/blob/main/docs/ARCHITECTURE.md"
-                target="_blank"
-                rel="noopener noreferrer"
+                href="#showcase"
                 class="btn-secondary"
                 data-i18n="hero.ctaDocs"
-              >
-                Read Architecture Spec
-              </a>
+              >Explore the workbench</a>
             </div>
             <div class="trust-strip">
               <span class="trust-item"><strong data-i18n="hero.stat1v">7 Languages</strong> <span data-i18n="hero.stat1k">WASM Tree-sitter</span></span>
               <span class="trust-sep">·</span>
-              <span class="trust-item"><strong data-i18n="hero.stat2v">0 Native Builds</strong> <span data-i18n="hero.stat2k">No node-gyp / LSP</span></span>
+              <span class="trust-item"><strong data-i18n="hero.stat2v">No LSP</strong> <span data-i18n="hero.stat2k">Local index</span></span>
               <span class="trust-sep">·</span>
-              <span class="trust-item"><strong data-i18n="hero.stat3v">100% Read-Only</strong> <span data-i18n="hero.stat3k">Verified source citations</span></span>
+              <span class="trust-item"><strong data-i18n="hero.stat3v">Read-only</strong> <span data-i18n="hero.stat3k">Imported source</span></span>
             </div>
           </div>
 
           <div class="hero-frame">
             <img
-              src="./assets/screenshots/workbench-dark-en.png"
-              alt="Clew 3-column source reading workbench running inside DeepSeek Harness on Rust ripgrep"
+              src="./assets/screenshots/allocation-zh.png"
+              alt="PagedAttention architecture in Clew"
               class="hero-shot"
             />
           </div>
@@ -89,43 +81,33 @@
       <section id="features" class="section border-top">
         <div class="container">
           <div class="section-head">
-            <h2 data-i18n="features.title">Built for systematic source comprehension</h2>
-            <p data-i18n="features.subtitle">
-              Deterministic indexing first, bounded AI reasoning second — every graph edge and AI citation is cross-checked against real repository lines.
-            </p>
+            <h2 data-i18n="features.title">Follow a token through PagedAttention</h2>
+            <p data-i18n="features.subtitle">Start with a question, then check the answer against the implementation.</p>
           </div>
 
           <div class="feature-grid">
             <article class="card">
-              <div class="card-tag mono" data-i18n="features.c1tag">ZERO-CONFIG NAVIGATION</div>
-              <h3 data-i18n="features.c1title">Go to Definition &amp; AST-Filtered References</h3>
-              <p data-i18n="features.c1body">
-                4-tier symbol ranking (lexical scope, resolved imports, module siblings, global index) plus ripgrep word-boundary search pruned with Tree-sitter AST to drop comment and string false positives.
-              </p>
+              <div class="card-tag mono" data-i18n="features.c1tag">01 / ARCHITECTURE</div>
+              <h3 data-i18n="features.c1title">Who owns the block table?</h3>
+              <p data-i18n="features.c1body">Select a component to see its responsibilities. Inspect data transfers and shared layout assumptions separately. Both are AI interpretations.</p>
             </article>
 
             <article class="card">
-              <div class="card-tag mono" data-i18n="features.c2tag">EVIDENCE VERIFICATION</div>
-              <h3 data-i18n="features.c2title">Trace Graphs That Distinguish Proof from Guess</h3>
-              <p data-i18n="features.c2body">
-                Reading goals trigger bounded subgraph retrieval laid out in an ELK Web Worker, clearly tagging every edge as source-verified call, static dependency, inferred dynamic, or unverified.
-              </p>
+              <div class="card-tag mono" data-i18n="features.c2tag">02 / REPORT</div>
+              <h3 data-i18n="features.c2title">Why does position 5 map to slot 29?</h3>
+              <p data-i18n="features.c2body">With block size 4, position 5 is in logical block 1 at offset 1. If that block maps to physical block 7, the slot is 7 × 4 + 1. Open the cited expression to check.</p>
             </article>
 
             <article class="card">
-              <div class="card-tag mono" data-i18n="features.c3tag">DEEP READING ERGONOMICS</div>
-              <h3 data-i18n="features.c3title">Split Compare, Peek Cards &amp; Git History</h3>
-              <p data-i18n="features.c3body">
-                Compare callers and callees side-by-side in dual-pane view, inspect struct/interface definitions inline via non-blocking Peek Cards, view read-only line commit logs, and track per-file reading statuses.
-              </p>
+              <div class="card-tag mono" data-i18n="features.c3tag">03 / READER</div>
+              <h3 data-i18n="features.c3title">What changes at the next boundary?</h3>
+              <p data-i18n="features.c3body">Select the division and remainder expressions and ask about position 8. Write a comment and press Enter to continue on the next line.</p>
             </article>
 
             <article class="card">
-              <div class="card-tag mono" data-i18n="features.c4tag">SECURITY BOUNDARY</div>
-              <h3 data-i18n="features.c4title">Strict Read-Only &amp; Untrusted Repo Isolation</h3>
-              <p data-i18n="features.c4body">
-                Clew never writes files or executes imported repo scripts (core.hooksPath=/dev/null), enforces symlink containment checks, escapes untrusted output, and anchors persistent notes safely across sessions.
-              </p>
+              <div class="card-tag mono" data-i18n="features.c4tag">04 / NOTEBOOK</div>
+              <h3 data-i18n="features.c4title">Keep the explanation close to the code</h3>
+              <p data-i18n="features.c4body">Insert a source link or the report into a Markdown page. Preview as you type and return to the exact lines with a click. Imported files stay unchanged.</p>
             </article>
           </div>
 
@@ -143,29 +125,25 @@
       <section id="showcase" class="section border-top">
         <div class="container">
           <div class="section-head">
-            <h2 data-i18n="showcase.title">Real DeepSeek Harness Runtime Views</h2>
-            <p data-i18n="showcase.subtitle">
-              Captured directly from live browser verification runs across Dark/Light host themes and English/Simplified Chinese locales.
-            </p>
+            <h2 data-i18n="showcase.title">Inside Clew</h2>
+            <p data-i18n="showcase.subtitle">Real DSH Web sessions with vLLM. Model explanations can vary by query and checkout.</p>
           </div>
 
           <div class="showcase-tabs" role="tablist" aria-label="Product views">
-            <button type="button" class="tab-btn active" data-shot="workbench-dark-en" data-i18n="showcase.t1">3-Column Workbench (Dark)</button>
-            <button type="button" class="tab-btn" data-shot="split-peek-git" data-i18n="showcase.t2">Split Compare + Peek + Git</button>
-            <button type="button" class="tab-btn" data-shot="workbench-light-en" data-i18n="showcase.t3">Light Theme (1280×800)</button>
-            <button type="button" class="tab-btn" data-shot="workbench-dark-zh" data-i18n="showcase.t4">Chinese UI</button>
-            <button type="button" class="tab-btn" data-shot="diagnostics" data-i18n="showcase.t5">Diagnostics &amp; Cache</button>
+            <button type="button" class="tab-btn active" data-shot="allocation-zh" data-i18n="showcase.t1">Architecture</button>
+            <button type="button" class="tab-btn" data-shot="allocation-report-zh" data-i18n="showcase.t2">Study report</button>
+            <button type="button" class="tab-btn" data-shot="inline-zh" data-i18n="showcase.t3">Line comments</button>
+            <button type="button" class="tab-btn" data-shot="notebook-zh" data-i18n="showcase.t4">Notebook</button>
+            <button type="button" class="tab-btn" data-shot="architecture-en" data-i18n="showcase.t5">Paper theme</button>
           </div>
 
           <div class="showcase-stage">
             <img
               id="showcase-img"
-              src="./assets/screenshots/workbench-dark-en.png"
+              src="./assets/screenshots/allocation-zh.png"
               alt="Clew interactive workbench view"
             />
-            <p id="showcase-caption" class="showcase-caption" data-i18n="showcase.c1">
-              Left repository tree &amp; exploration trail, center ELK trace graph + virtualized code reader, right contextual Ask AI with clickable citations.
-            </p>
+            <p id="showcase-caption" class="showcase-caption" data-i18n="showcase.c1">Select a component or go straight to a source line. Arrows are inferred dependencies.</p>
           </div>
         </div>
       </section>
@@ -230,14 +208,12 @@
             />
           </div>
           <div class="companion-copy">
-            <h2 data-i18n="companion.title">Follow one thread, never lost in abstractions</h2>
-            <p data-i18n="companion.lead">
-              Like Ariadne's clew through a labyrinth, Clew anchors every question to real symbols, AST edges, and exact source lines—so you explore with curiosity without drifting into unverified hallucinations.
-            </p>
+            <h2 data-i18n="companion.title">Check the evidence</h2>
+            <p data-i18n="companion.lead">A source location is a place to check an explanation. It cannot prove which backend ran. DSH may send snippets and conversation context to the selected model. Check permissions before importing private code.</p>
             <div class="companion-marks">
               <div class="mark-chip">
                 <img src="./assets/clew-icon.svg" alt="Clew Formal Brand Mark" width="24" height="24" />
-                <span data-i18n="companion.mark">Minimalist labyrinth monogram — engineered crisp down to 16px across light and dark workbenches</span>
+                <span data-i18n="companion.mark">Clew never runs scripts in imported repositories.</span>
               </div>
             </div>
           </div>
@@ -247,10 +223,8 @@
       <section id="install" class="section border-top">
         <div class="container">
           <div class="section-head">
-            <h2 data-i18n="install.title">Install &amp; Start Reading in 60 Seconds</h2>
-            <p data-i18n="install.subtitle">
-              Clew plugs straight into DeepSeek Harness — no separate API gateway or per-repo IDE indexing required.
-            </p>
+            <h2 data-i18n="install.title">Install Clew from source</h2>
+            <p data-i18n="install.subtitle">Use Node.js 24+, pnpm 12.15.0, Git, ripgrep and DeepSeek Harness. Tested on DSH Web 0.2.1-rc.5.</p>
           </div>
 
           <div class="steps-grid">
@@ -259,7 +233,7 @@
               <h3 data-i18n="install.s1t">Build &amp; Register Plugin</h3>
               <pre class="code-box"><code>git clone https://github.com/xzwsloser/clew.git
 cd clew
-pnpm install --ignore-scripts
+pnpm install --frozen-lockfile --ignore-scripts
 pnpm run build
 dsh plugin --profile web add "$(pwd)/packages/plugin"</code></pre>
             </div>
@@ -275,11 +249,11 @@ dsh plugin --profile web add "$(pwd)/packages/plugin"</code></pre>
 
             <div class="step-card">
               <div class="step-num mono">03</div>
-              <h3 data-i18n="install.s3t">Trace, Compare &amp; Annotate</h3>
+              <h3 data-i18n="install.s3t">Try a topic</h3>
               <ul class="step-list">
-                <li data-i18n="install.s3a">Submit a reading goal to generate a verified call/dependency graph.</li>
-                <li data-i18n="install.s3b">Press <kbd>Cmd/Ctrl+P</kbd> for symbol jump or <kbd>Cmd/Ctrl+Shift+F</kbd> for ripgrep search.</li>
-                <li data-i18n="install.s3c">Highlight lines to Peek structs, inspect Git history, Ask AI, or save Reading Paths.</li>
+                <li data-i18n="install.s3a">Ask how vLLM maps a token position to a physical KV block.</li>
+                <li data-i18n="install.s3b">Select a report entry and check the code.</li>
+                <li data-i18n="install.s3c">Insert a source link in Notebook and save with Ctrl / ⌘ + S.</li>
               </ul>
             </div>
           </div>

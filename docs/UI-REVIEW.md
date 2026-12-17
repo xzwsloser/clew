@@ -152,4 +152,10 @@ DSH Web、Chromium、DeepSeek Flash，vLLM 4e2e45f。同一问题可产生不同
 ## M22 · Chromium · 2026-12-17
 
 - [Ink, Chinese](screenshots/architecture-zh.png) and [Paper, English UI](screenshots/architecture-en.png). Reopened the vLLM result after reload. Nine anchored rows across four groups. Verified a jump to L63 and a module follow-up draft with the correct symbol. No new request was sent by the draft action.
-- The model left CPU NEON isolated and did not cover all allocation policy. Its slot_mapping label on an XPU dependency needs review because read and write metadata differ. The prompt now asks for a consumer check and open questions. Parser tests cover suggestions. This last prompt revision has not been evaluated against another live generation.
+- The model left CPU NEON isolated and did not cover all allocation policy. Its slot_mapping label on an XPU dependency needs review because read and write metadata differ. The prompt now asks for a consumer check and open questions. Parser tests cover suggestions.
+
+## M23 · vLLM allocation walkthrough and website
+
+The final prompt was tested on vLLM 4e2e45f using DeepSeek Flash. Asking specifically about KVCacheManager.allocate_slots and BlockPool produced [five modules and ten anchored items](screenshots/allocation-zh.png). [Three follow-up questions](screenshots/allocation-report-zh.png) remained. Selecting the first filled the question box without sending. The actual allocation call at kv_cache_manager.py L676 goes through the coordinator. Check the premise of a suggested question before accepting it.
+
+Saved a [two-link notebook page](screenshots/paged-notebook-zh.png) with Ctrl S, reopened it after reload, then followed a range link back to block_table.cpp L63–68. Checked all five screenshots, language and theme on the [local homepage](screenshots/home-zh.png) and verified the document fits at 390 px. Full offline installation and marketplace acceptance remain untested.

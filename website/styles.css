@@ -577,3 +577,22 @@ kbd {
     display: none;
   }
 }
+
+html[data-theme='dark'] {
+  --bg-canvas: #101a1b;
+  --bg-surface: #172426;
+  --bg-elevated: #243538;
+  --bg-code: #111e20;
+  --border-subtle: #2c4041;
+  --border-strong: #476062;
+  --text-primary: #eff5f0;
+  --text-secondary: #bfd1cc;
+  --text-muted: #9eb4b0;
+  --accent-primary: #f5bd86;
+  --accent-verified: #78debe;
+}
+html[data-theme='dark'] .btn-primary { color: #172426; }
+.hero-lead, .feature-card p, .step-note { font-size: 16px; line-height: 1.75; }
+.hero-grid > *, .steps-grid > *, .companion-grid > * { min-width: 0; }
+html[lang='zh-CN'] h1 { line-height: 1.35; text-wrap: balance; }
+@media (max-width: 860px) { .header-nav { display: none; } }
