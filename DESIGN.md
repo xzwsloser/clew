@@ -168,3 +168,7 @@ Use an expanding field for short questions. Transfer the selection and text into
 
 ### Reading surfaces
 Ink uses deep teal surfaces and mint links. Reader typography follows the size menu. Each open line comment reserves a second virtual row below the original line. A line number remains a source coordinate. Use Annotations for discussions and Notebook for long-form writing.
+
+## Atlas
+
+The wheel starts with side panels hidden. Arcs carry module labels. Ticks indicate file density. A terminal dot marks each import target. Selection widens the focused sector and dims unrelated routes. Show visible and total counts above the wheel. Keep the full list available alongside it, or below in narrow containers. Returning from source keeps the selection and search within the current repository. A selected evidence row can seed the existing question composer.

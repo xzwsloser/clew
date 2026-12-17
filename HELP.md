@@ -15,7 +15,9 @@
 
 ## 学习一个主题
 
-架构图实线表示模型推断的数据传递，虚线表示结构依赖。点击模块内的代码条目可定位源码。「追问模块」把问题草稿送到对话框。
+打开 Atlas 可在文件页搜符号，点连线查静态导入。展开统计查看索引范围。按 Esc 取消聚焦。详见 [Atlas 实读](docs/ATLAS.md)。
+
+专题架构图实线表示模型推断的数据传递，虚线表示结构依赖。点击模块内的代码条目可定位源码。「追问模块」把问题草稿送到对话框。
 
 打开 vLLM 后，在 **AI 对话** 里问“我想学习 PagedAttention”。先从 **学习报告** 看每一步该观察什么，点函数范围打开分屏。**流程图** 看依赖与分支，**时序图** 点消息查看接收端。两者都是模型解读。**调用图** 点节点看定义，点箭头看调用语句。虚线表示推断。选中代码后可以继续追问或写笔记。
 
@@ -92,6 +94,8 @@ The half-circle menu switches between the host theme and Paper, Sakura, Fjord or
 Arrows show inferred dependencies. Numbering identifies stages and does not impose an order on separate branches. Check the actual code before drawing conclusions.
 
 Ask chat to annotate a section. Review and save each suggestion in Clew. Search, edit, reply to or resolve notes from the Annotations tab. Original source remains unchanged.
+
+Use Atlas to browse static dependencies, find symbols in Files and inspect import lines. Expand the counts to check coverage. Esc clears focus.
 
 A verified call has a source location. Dependencies, inferred calls, data flow and unverified links have separate labels. Related calls can be siblings. If a model or citation check fails, look for the static analysis label, try a precise symbol or open diagnostics under Help.
 

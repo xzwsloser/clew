@@ -167,3 +167,9 @@ Compared the silhouette and negative space of Git, Linear, Obsidian and Zed usin
 ## M25 · Homepage redesign · 2026-12-17
 
 Rebuilt the static homepage as a bilingual editorial field guide with a deep-pine source-map illustration, a three-part parsing explanation, repository case notes, actual vLLM workbench screenshots, theme switching, and a copyable install path. Checked static serving (HTTP 200), JavaScript syntax, 91 translation keys, in-page anchors, and local image assets. The CUA browser host reported `browser access host unavailable`, so this version has no new visual screenshots and still needs a real viewport review.
+
+## M26 · Atlas · 2026-12-17
+
+DSH Web 0.2.1-rc.5 ran in temporary profiles. Each of the [six cases](ATLAS.md) passed local import, overview, symbol search, file read at the expected definition and an edge evidence lookup through the authenticated plugin RPC. Kubernetes returned a 1,541,737-byte overview. A server-rendered React test checked sectors, routes and pagination on a 55-module ring. A layout test selected an edge outside the initial 44 sectors.
+
+The browser access host was unavailable. Keyboard focus, wheel interactions, responsive layouts and theme contrast still need a browser walkthrough. These checks did not invoke a live model.

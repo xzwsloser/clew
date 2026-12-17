@@ -255,3 +255,22 @@ A serialized read-modify-write updates each bounded journal under Zod validation
 ### Learning notebooks
 
 The DSH books table holds a revisioned Markdown collection per repository. The host serializes writes and rejects stale revisions. Drafts survive repository changes in the mounted workbench. Fragment links carry a relative path and a bounded line range. The reader applies the existing filesystem checks on navigation. Links follow line numbers in the current checkout and can drift after updates.
+
+## Repository Atlas
+
+```mermaid
+flowchart LR
+  Scanner --> Facts[Parser facts and package markers]
+  Facts --> Index[RepositoryIndex]
+  Index --> Engine[Group sources and resolve imports]
+  Engine --> Graph[Weighted links and findings]
+  Graph --> Host[AtlasService snapshot]
+  Host --> RPC[DSH connection]
+  Host --> Tool[clew_atlas]
+  RPC --> Wheel[SVG wheel and paged inspector]
+  Wheel --> Reader[Source and question draft]
+```
+
+Shared schemas validate compact overview tuples and 30-row evidence pages. The engine retains file and package targets separately. The host memoizes per immutable index with a WeakMap. `repo/atlas` returns array indices local to its snapshot. `repo/atlas-page` uses stable module IDs and an ordered pair encoded as JSON for an edge. The old `repo/architecture-map` route remains available.
+
+The DSH runtime overview skill can call `clew_atlas` with modules, links, files or imports. The isolated analysis agent retains its existing tool restrictions. It receives bounded source excerpts from the host. The client only prepares a draft and waits for the reader to submit it. See [scope, evidence and examples](ATLAS.md).

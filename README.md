@@ -28,6 +28,12 @@ dsh web --host 127.0.0.1 --port 18765
 
 Open the full local URL printed by DSH. Keep the sign-in token private. Choose **Clew → Import Repo** and enter a directory on the DSH host or a Git URL. Browse files after scanning. Topic analysis needs the complete index.
 
+## Find a starting point with Atlas
+
+Open **Atlas → Files** and search for `ScheduleOne` in Kubernetes. Open the definition, compare the group and single-Pod branches, then return to Atlas. Select a module arc to explore its neighbors, or a link to inspect import lines. Atlas works without a model. Expand the coverage row to check exclusions and index limits.
+
+[See six pinned examples and the verification script](docs/ATLAS.md). Static imports describe dependencies. Use **Ask AI** to explore how data moves through a feature.
+
 ## Try it with vLLM
 
 Start in **Ask AI** with a concrete question.
