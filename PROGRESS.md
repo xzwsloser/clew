@@ -1,5 +1,9 @@
 # PROGRESS.md — Session Recovery & Live Status
 
+## 2026-12-17 · M27 官网实测案例
+
+首页 OpenPI 图由 `node docs/validation/export-openpi.mjs <OpenPI 根目录>` 生成，复用引擎与客户端环图布局。图中 11 个模块目录与 15 条依赖的导入行已对照固定版本检查。六个案例链接到指定版本的源码，Kubernetes 明示部分索引。检查了 91 个中英翻译键、站内锚点、本地资源和 SVG 导出效果。完整网页仍待浏览器走查。
+
 ## 2026-12-17 · M26 Atlas
 
 主分支 cdd60fb 加入分组、导入解析和分页服务，adaea9e 接入交互图，96a71b9 改进中英文专题检索和选区提问，6208fd0 增加 DSH 原生工具。见 [代码入口和实测](docs/ATLAS.md)。75 个测试通过。隔离 DSH 的六组 RPC 路径已验证，Kubernetes 达到 25,000 文件上限。首轮 SSH 等待期间另一次推送超时，原推送随后成功。浏览器宿主不可用，改做 SSR 与真实插件接口验收。没有验证实时模型、浏览器布局和插件市场发布。

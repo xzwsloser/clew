@@ -83,64 +83,31 @@
             </div>
           </div>
 
-          <div
-            class="hero-visual"
-            role="img"
-            aria-label="Illustrative code map distinguishing static imports and an AI reading path"
-          >
+          <div class="hero-visual">
             <div class="visual-topline">
-              <span class="mono">CLEW / CODE MAP</span
+              <span class="mono">CLEW / ATLAS</span
               ><span class="live-mark"
-                ><i></i><span data-i18n="hero.schematic">SCHEMATIC · VLLM STUDY</span></span
+                ><i></i><span data-i18n="hero.schematic">OPENPI · 215abfb</span></span
               >
             </div>
-            <div class="map-illustration">
-              <svg
-                class="map-lines"
-                viewBox="0 0 640 430"
-                preserveAspectRatio="none"
-                aria-hidden="true"
-              >
-                <path d="M153 111 C230 111 217 197 290 197" />
-                <path d="M153 111 C248 111 252 323 290 323" />
-                <path d="M403 197 C473 197 465 111 520 111" class="line-inferred" />
-                <path d="M403 197 C478 197 470 323 520 323" class="line-inferred" />
-                <path d="M403 323 C476 323 463 323 520 323" />
-                <circle cx="221" cy="111" r="3" />
-                <circle cx="468" cy="197" r="3" />
-              </svg>
-              <div class="map-node node-entry">
-                <span class="node-index">01</span><strong>request</strong
-                ><small>HTTP boundary</small>
-              </div>
-              <div class="map-node node-core">
-                <span class="node-index">02</span><strong>scheduler</strong
-                ><small>policy · state</small>
-              </div>
-              <div class="map-node node-kv">
-                <span class="node-index">03</span><strong>block table</strong
-                ><small>KV allocation</small>
-              </div>
-              <div class="map-node node-kernel">
-                <span class="node-index">04</span><strong>attention</strong
-                ><small>kernel dispatch</small>
-              </div>
-              <div class="map-note">
-                <span class="note-pin">↳</span
-                ><span><b>evidence</b><small>scheduler.py : 184</small></span>
-              </div>
-              <div class="map-side-label">MODULE<br />IMPORTS</div>
-            </div>
+            <object
+              class="site-atlas"
+              data="./assets/openpi.svg"
+              type="image/svg+xml"
+              aria-label="OpenPI · Atlas"
+            >
+              <a href="./assets/openpi.svg">OpenPI · Atlas ↗</a>
+            </object>
             <div class="visual-foot">
               <span
                 ><span class="legend-line"></span
-                ><span data-i18n="hero.legendStatic">resolved source import</span></span
+                ><span data-i18n="hero.legendStatic">Select an arc to open a module</span></span
               ><span
                 ><span class="legend-line inferred"></span
-                ><span data-i18n="hero.legendInferred">AI reading path</span></span
-              ><span class="visual-foot-note" data-i18n="hero.mapNote"
-                >Different questions. Different maps.</span
-              >
+                ><span data-i18n="hero.legendInferred"
+                  >Select a curve to read the import</span
+                ></span
+              ><span class="visual-foot-note" data-i18n="hero.mapNote">11 modules · 15 links</span>
             </div>
           </div>
         </div>
@@ -269,8 +236,8 @@
               <span class="analysis-step mono">02 / GROUP</span>
               <h3 data-i18n="analysis.groupTitle">Compose module links</h3>
               <p data-i18n="analysis.groupBody">
-                Aggregate resolved imports by directory. Keep unresolved and external imports
-                visible.
+                Group by package and source boundaries. Count excluded files and unresolved imports
+                separately.
               </p>
             </article>
             <span class="analysis-connector" aria-hidden="true">→</span>
@@ -278,7 +245,8 @@
               <span class="analysis-step mono">03 / INSPECT</span>
               <h3 data-i18n="analysis.inspectTitle">Open the evidence</h3>
               <p data-i18n="analysis.inspectBody">
-                Select a module or edge to jump to the files and import lines behind it.
+                Focus an arc in Atlas, follow a dependency to its import line and ask a question
+                with that line selected.
               </p>
             </article>
           </div>
@@ -302,14 +270,19 @@
                 </div>
                 <h3 data-i18n="cases.openpiTitle">Where does an action chunk come from?</h3>
                 <p data-i18n="cases.openpiBody">
-                  OpenPI’s policy, model and training packages form a readable route from robot
-                  observations to predicted actions. The source map links 22 directory modules
-                  through 21 resolved cross-module edges.
+                  For π0.5, start with the pi05 flag in Pi0Config. In Pi0.sample_actions, follow the
+                  noisy action chunk through each denoising step. Look for the time update that ends
+                  the loop.
                 </p>
+                <a
+                  class="case-source mono"
+                  href="https://github.com/Physical-Intelligence/openpi/blob/215abfb217dbac7d5f1273282331b9b1866c0479/src/openpi/models/pi0.py#L217"
+                  >Pi0.sample_actions · L217 ↗</a
+                >
                 <div class="case-stats">
                   <span><b>139</b><small data-i18n="cases.files">indexed files</small></span
-                  ><span><b>21</b><small data-i18n="cases.edges">module links</small></span
-                  ><span><b>143</b><small data-i18n="cases.imports">resolved imports</small></span>
+                  ><span><b>15</b><small data-i18n="cases.edges">module links</small></span
+                  ><span><b>174</b><small data-i18n="cases.imports">local imports</small></span>
                 </div>
               </div>
             </article>
@@ -335,13 +308,18 @@
                   How is a vision-language model turned into actions?
                 </h3>
                 <p data-i18n="cases.openvlaBody">
-                  OpenVLA’s model, training and experiment code split into 16 modules. Follow the 34
-                  links between them, then open the import evidence directly.
+                  Open predict_action. The model generates token IDs. Follow their conversion to
+                  normalized actions, then check which dimensions the dataset statistics rescale.
                 </p>
+                <a
+                  class="case-source mono"
+                  href="https://github.com/openvla/openvla/blob/c8f03f48af692657d3060c19588038c7220e9af9/prismatic/models/vlas/openvla.py#L36-L103"
+                  >predict_action · L36 ↗</a
+                >
                 <div class="case-stats">
                   <span><b>106</b><small data-i18n="cases.files">indexed files</small></span
-                  ><span><b>34</b><small data-i18n="cases.edges">module links</small></span
-                  ><span><b>135</b><small data-i18n="cases.imports">resolved imports</small></span>
+                  ><span><b>72</b><small data-i18n="cases.edges">module links</small></span
+                  ><span><b>175</b><small data-i18n="cases.imports">local imports</small></span>
                 </div>
               </div>
             </article>
@@ -363,18 +341,21 @@
                     >kubernetes ↗</a
                   >
                 </div>
-                <h3 data-i18n="cases.k8sTitle">What can a map reveal at Kubernetes scale?</h3>
+                <h3 data-i18n="cases.k8sTitle">When does a Pod enter binding?</h3>
                 <p data-i18n="cases.k8sBody">
-                  The 25k-file checkout resolves 11,208 imports into 253 module links. That gives a
-                  useful first orientation; external and unresolved imports remain visible in the
-                  coverage count.
+                  Follow ScheduleOne to the single-Pod branch. Compare scheduling at line 135 with
+                  binding at line 142. This index reached the 25,000-file limit. Counts cover a
+                  partial snapshot.
                 </p>
+                <a
+                  class="case-source mono"
+                  href="https://github.com/kubernetes/kubernetes/blob/8cd3ebf09a7fbdaa72abe0d8c60f16dc01ebd6c0/pkg/scheduler/schedule_one.go#L68-L143"
+                  >ScheduleOne · L68 ↗</a
+                >
                 <div class="case-stats">
                   <span><b>25k</b><small data-i18n="cases.files">indexed files</small></span
-                  ><span><b>253</b><small data-i18n="cases.edges">module links</small></span
-                  ><span
-                    ><b>11.2k</b><small data-i18n="cases.imports">resolved imports</small></span
-                  >
+                  ><span><b>19,314</b><small data-i18n="cases.edges">module links</small></span
+                  ><span><b>29,360</b><small data-i18n="cases.imports">local imports</small></span>
                 </div>
               </div>
             </article>
@@ -399,11 +380,14 @@
                 </div>
                 <h3 data-i18n="cases.vllmTitle">How does PagedAttention find a token’s slot?</h3>
                 <p data-i18n="cases.vllmBody">
-                  Follow logical block and offset through the block table into the physical KV slot.
-                  The study report keeps the explanation beside the source lines that support it.
+                  Inspect BlockTables.compute_slot_mappings on the GPU path. Follow the logical
+                  block index into the table, then see how the kernel combines a physical block
+                  number and an offset.
                 </p>
-                <a class="case-more" href="#workbench"
-                  ><span data-i18n="cases.seeWorkbench">See the workbench</span><span>↓</span></a
+                <a
+                  class="case-more"
+                  href="https://github.com/vllm-project/vllm/blob/4e2e45ff4fb6e99394d2206c4c4a41995263830a/vllm/v1/worker/gpu/block_table.py#L347-L427"
+                  ><span data-i18n="cases.seeWorkbench">Read the GPU kernel</span><span>↗</span></a
                 >
               </div>
             </article>
@@ -411,19 +395,30 @@
           <aside class="coverage-note">
             <span class="coverage-icon">i</span>
             <p>
-              <b data-i18n="cases.limitTitle">A map has a boundary.</b>
+              <b data-i18n="cases.limitTitle">Two smaller reading paths</b>
               <span data-i18n="cases.limitBody"
-                >Qwen3-VL’s model implementation is supplied by Transformers in the checkout we
-                inspected; DeepSeek-V3’s local snapshot contains only 18 indexable files. Clew makes
-                these limits visible instead of drawing a complete-looking but unsupported
-                architecture.</span
+                >In DeepSeek-V3, compare the two attention paths in MLA.forward. For Qwen2.5-VL,
+                trace image features inside Transformers. The Qwen sample covers just the five files
+                in that model directory.</span
+              >
+              <br /><a
+                class="case-source mono"
+                href="https://github.com/deepseek-ai/DeepSeek-V3/blob/9b4e9788e4a3a731f7567338ed15d3ec549ce03b/inference/model.py#L446"
+                >MLA.forward · L446 ↗</a
+              >
+              <a
+                class="case-source mono"
+                href="https://github.com/huggingface/transformers/blob/2ee140de2a64a4fcfc9a31a1f8d81422c9343ba7/src/transformers/models/qwen2_5_vl/modeling_qwen2_5_vl.py#L1066"
+                >get_image_features · L1066 ↗</a
               >
             </p>
           </aside>
-          <p class="case-method-note mono" data-i18n="cases.methodNote">
-            COUNTS ARE FROM LOCAL CHECKOUTS · PARSER-VISIBLE SOURCE · STATIC IMPORTS ONLY · NOT A
-            RUNTIME TRACE
-          </p>
+          <a
+            href="https://github.com/xzwsloser/clew/blob/main/docs/ATLAS.md"
+            class="case-method-note mono"
+            data-i18n="cases.methodNote"
+            >Pinned sources · Static imports · Check coverage and reproduce the results ↗</a
+          >
         </div>
       </section>
 
@@ -474,7 +469,7 @@
                 </p>
               </div>
               <div class="showcase-source mono">
-                <span>vllm/</span> v1/worker/block_table.py<br /><span>LINE</span> 184
+                <span>vllm/</span> v1/worker/gpu/block_table.py<br /><span>LINE</span> 242
               </div>
             </div>
             <div class="showcase-image-wrap">
