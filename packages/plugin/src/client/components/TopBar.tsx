@@ -196,6 +196,15 @@ export function TopBar({
           <>
             <button
               type="button"
+              className="clew-btn"
+              aria-pressed={viewMode === 'map'}
+              data-testid="clew-atlas"
+              onClick={() => onChangeViewMode(viewMode === 'map' ? 'code' : 'map')}
+            >
+              {viewMode === 'map' ? t('ui.view.code') : 'Atlas'}
+            </button>
+            <button
+              type="button"
               className="clew-text-btn"
               onClick={openBook}
               data-testid="clew-book"

@@ -16,7 +16,13 @@ export function useGraphCamera(width: number, height: number, key: string | unde
   useEffect(() => {
     const el = viewport.current;
     if (!el) return;
-    const resize = new ResizeObserver(fit);
+    let last = '';
+    const resize = new ResizeObserver(() => {
+      if (!el.clientWidth || !el.clientHeight) return;
+      const size = el.clientWidth + 'x' + el.clientHeight;
+      if (size !== last) fit();
+      last = size;
+    });
     resize.observe(el);
     function wheel(event: WheelEvent) {
       event.preventDefault();

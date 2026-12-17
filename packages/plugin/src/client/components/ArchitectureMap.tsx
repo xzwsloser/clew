@@ -1,169 +1,156 @@
-import { useEffect, useState } from 'react';
-import type { ArchitectureMap as ArchitectureMapData } from '@clew/shared/contracts';
+import { useState, useEffect, useMemo } from 'react';
+import {
+  AtlasOverviewSchema,
+  ImportKindSchema,
+  SupportedLanguageSchema,
+  type AtlasOverview,
+} from '@clew/shared/contracts';
 import { callClewRpc } from '../api.js';
+import { network, type Link, type Finding, type Filter, type Translate } from '../atlas/layout.js';
+import { Wheel } from '../atlas/Wheel.js';
+import { Inspector } from '../atlas/Inspector.js';
 
 interface Props {
   repoId: string;
-  t: (key: string) => string;
+  t: Translate;
   onJump: (file: string, line: number) => void;
+  ask: (question: string) => void;
 }
 
-export function ArchitectureMap({ repoId, t, onJump }: Props) {
-  const [data, setData] = useState<ArchitectureMapData | null>(null);
-  const [error, setError] = useState('');
-  const [selected, setSelected] = useState<string | null>(null);
-  const [retry, setRetry] = useState(0);
+export function ArchitectureMap(props: Props) {
+  const [data, set] = useState<AtlasOverview | null>();
+  const [retry, again] = useState(0);
+  const { repoId } = props;
   useEffect(() => {
-    let active = true;
-    setData(null);
-    setError('');
-    setSelected(null);
-    void callClewRpc<{ map: ArchitectureMapData }>('repo/architecture-map', { repoId })
-      .then((result) => {
-        if (!active) return;
-        if (result.ok) setData(result.value.map);
-        else setError(t('ui.archMap.loadFailed'));
-      })
-      .catch((err: unknown) => {
-        if (active) setError(err instanceof Error ? err.message : String(err));
-      });
-    return () => {
-      active = false;
-    };
-  }, [repoId, retry, t]);
-  if (error)
-    return (
-      <section className="clew-arch-map">
-        <p role="alert">{error}</p>
-        <button onClick={() => setRetry((value) => value + 1)}>{t('ui.retry')}</button>
-      </section>
+    const controller = new AbortController();
+    set(undefined);
+    void callClewRpc<{ map: AtlasOverview }>('repo/atlas', { repoId }, controller.signal).then(
+      (r) => {
+        if (controller.signal.aborted) return;
+        const parsed = AtlasOverviewSchema.safeParse(r.ok && r.value?.map);
+        set(parsed.success && parsed.data.repoId === repoId ? parsed.data : null);
+      },
     );
-  if (!data)
+    return () => controller.abort();
+  }, [repoId, retry]);
+  const t: Translate = (k) => props.t('ui.archMap.' + k);
+  if (data === null)
     return (
-      <section className="clew-arch-map" aria-busy="true">
-        {t('ui.graph.loading')}
-      </section>
+      <p role="alert">
+        {t('loadFailed')}{' '}
+        <button className="clew-btn" onClick={() => again(retry + 1)}>
+          {t('retry')}
+        </button>
+      </p>
     );
+  if (!data) return <p role="status">{t('loading')}</p>;
+  return <Atlas {...props} data={data} t={t} />;
+}
 
-  const columns = Math.max(1, Math.ceil(Math.sqrt(data.modules.length)));
-  const width = columns * 230 + 30;
-  const rows = Math.ceil(data.modules.length / columns);
-  const height = rows * 130 + 30;
-  const positions = new Map(
-    data.modules.map((m, i) => [
-      m.id,
-      { x: 25 + (i % columns) * 230, y: 25 + Math.floor(i / columns) * 130 },
-    ]),
-  );
-  const activeEdge = data.edges.find((e) => e.id === selected);
-  const activeModule = data.modules.find((m) => m.id === selected);
+type Selection = { focus?: string; edge?: Link; finding?: Finding };
+export function Atlas({ data, t, ask, onJump }: Props & { data: AtlasOverview }) {
+  const [expanded, expand] = useState(true);
+  const [filter, update] = useState<Filter>({});
+  const [selection, choose] = useState<Selection>({});
+  const graph = useMemo(() => network(data, filter), [data, filter]);
+  const select = (focus?: string) => choose({ focus });
+  const inspect = (edge: Link) => choose({ edge, focus: edge.source });
+  const change = (f: Filter) => {
+    update(f);
+    select();
+  };
+  const c = data.coverage;
+  const languages = [...new Set(data.modules.flatMap((m) => m.languages))].sort();
   return (
-    <section className="clew-arch-map" data-testid="clew-architecture-map">
-      <header className="clew-arch-map-head">
-        <div>
-          <strong>{t('ui.archMap.title')}</strong>
-          <small>{t('ui.archMap.description')}</small>
-        </div>
-        <div className="clew-arch-map-stats">
-          {data.modules.length} {t('ui.archMap.modules')} · {data.edges.length}{' '}
-          {t('ui.archMap.links')} · {data.resolvedImports} {t('ui.archMap.resolved')} ·{' '}
-          {data.unresolvedImports} {t('ui.archMap.unresolved')}
-        </div>
+    <section
+      className="clew-atlas"
+      data-expanded={expanded}
+      data-testid="clew-architecture-map"
+      onKeyDown={(e) => {
+        if (e.key === 'Escape' && !(e.target instanceof HTMLSelectElement)) {
+          if (selection.focus) select();
+          else expand(false);
+        }
+      }}
+    >
+      <header>
+        <strong>{t('title')}</strong>
+        <select
+          aria-label={t('language')}
+          value={filter.language ?? ''}
+          onChange={(e) =>
+            change({ ...filter, language: SupportedLanguageSchema.safeParse(e.target.value).data })
+          }
+        >
+          <option value="">{t('language')}</option>
+          {languages.map((l) => (
+            <option key={l}>{l}</option>
+          ))}
+        </select>
+        <select
+          aria-label={t('kind')}
+          value={filter.kind ?? ''}
+          onChange={(e) =>
+            change({ ...filter, kind: ImportKindSchema.safeParse(e.target.value).data })
+          }
+        >
+          <option value="">{t('kind')}</option>
+          {ImportKindSchema.options.map((k) => (
+            <option key={k} value={k}>
+              {t(k)}
+            </option>
+          ))}
+        </select>
+        <button onClick={() => expand(!expanded)}>{t(expanded ? 'restore' : 'expand')}</button>
       </header>
-      <div className="clew-arch-map-body">
-        <div className="clew-arch-map-canvas">
-          <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={t('ui.archMap.title')}>
-            <defs>
-              <marker
-                id="clew-arch-arrow"
-                markerWidth="8"
-                markerHeight="8"
-                refX="7"
-                refY="4"
-                orient="auto"
-              >
-                <path d="M0 0L8 4L0 8Z" fill="currentColor" />
-              </marker>
-            </defs>
-            {data.edges.map((edge) => {
-              const a = positions.get(edge.source),
-                b = positions.get(edge.target);
-              if (!a || !b) return null;
-              return (
-                <path
-                  key={edge.id}
-                  className={'clew-arch-edge' + (selected === edge.id ? ' is-selected' : '')}
-                  d={`M${a.x + 190} ${a.y + 43} C${(a.x + b.x) / 2 + 190} ${a.y + 43}, ${(a.x + b.x) / 2} ${b.y + 43}, ${b.x} ${b.y + 43}`}
-                  markerEnd="url(#clew-arch-arrow)"
-                  onClick={() => setSelected(edge.id)}
-                  role="button"
-                  tabIndex={0}
-                  aria-label={`${edge.source} → ${edge.target}`}
-                />
-              );
-            })}
-            {data.modules.map((module) => {
-              const p = positions.get(module.id)!;
-              return (
-                <g
-                  key={module.id}
-                  className={'clew-arch-node' + (selected === module.id ? ' is-selected' : '')}
-                  onClick={() => setSelected(module.id)}
-                  role="button"
-                  tabIndex={0}
-                >
-                  <rect x={p.x} y={p.y} width="190" height="86" rx="7" />
-                  <text x={p.x + 12} y={p.y + 27} className="clew-arch-node-title">
-                    {module.label.length > 24 ? `…${module.label.slice(-21)}` : module.label}
-                  </text>
-                  <text x={p.x + 12} y={p.y + 54}>
-                    {module.fileCount} {t('ui.archMap.files')} · {module.symbolCount}{' '}
-                    {t('ui.archMap.symbols')}
-                  </text>
-                </g>
-              );
-            })}
-          </svg>
-        </div>
-        <aside className="clew-arch-inspector">
-          <strong>
-            {activeEdge
-              ? `${activeEdge.source} → ${activeEdge.target}`
-              : (activeModule?.label ?? t('ui.archMap.selectHint'))}
-          </strong>
-          {activeEdge ? (
-            <>
-              <p>
-                {activeEdge.weight} {t('ui.archMap.imports')} · {t('ui.archMap.staticEvidence')}
-              </p>
-              {activeEdge.evidence.map((e, i) => (
-                <button
-                  className="clew-arch-evidence"
-                  key={`${e.file}:${e.line}:${i}`}
-                  onClick={() => onJump(e.file, e.line)}
-                >
-                  {e.file}:{e.line}
-                  <small>→ {e.targetFile}</small>
-                </button>
-              ))}
-            </>
-          ) : activeModule ? (
-            <>
-              <p>
-                {activeModule.fileCount} {t('ui.archMap.files')} · {activeModule.symbolCount}{' '}
-                {t('ui.archMap.symbols')}
-              </p>
-              {activeModule.files.map((file) => (
-                <button className="clew-arch-evidence" key={file} onClick={() => onJump(file, 1)}>
-                  {file}
-                </button>
-              ))}
-            </>
-          ) : (
-            <p>{t('ui.archMap.hint')}</p>
-          )}
-          <small>{t('ui.archMap.caveat')}</small>
-        </aside>
+      <details className="atlas-coverage">
+        <summary>
+          {data.analyzedFiles} {t('source')} · {data.resolvedImports} {t('local')}
+          {c.truncated && <strong> · {t('truncated')}</strong>}
+          {c.invalidConfig && <strong> · {t('invalidConfig')}</strong>}
+        </summary>
+        <p>
+          {(
+            [
+              'indexed',
+              'skipped',
+              'tests',
+              'generated',
+              'text',
+              'fallback',
+              'standard',
+              'external',
+              'missing',
+              'unknown',
+              'excluded',
+            ] as const
+          )
+            .map((k) => t(k) + ' ' + c[k])
+            .join(' · ')}{' '}
+          · {t('measured')} {c.measured}/{c.functions}
+        </p>
+        {t('method')}
+      </details>
+      <div className="atlas-body">
+        <Wheel {...{ graph, ...selection, t, select, inspect }} />
+        <Inspector
+          key={JSON.stringify([
+            filter,
+            selection.focus,
+            selection.edge?.id,
+            selection.finding?.kind,
+          ])}
+          {...{ data, graph, filter, ...selection, t, select, inspect }}
+          open={onJump}
+          show={(finding) => {
+            update({});
+            choose({ finding, focus: finding.modules[0] });
+          }}
+          ask={(text) => {
+            expand(false);
+            ask(text);
+          }}
+        />
       </div>
     </section>
   );

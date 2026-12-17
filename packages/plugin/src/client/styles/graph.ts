@@ -41,19 +41,4 @@ export const graphStyles = `
 .clew-step text {fill:var(--clew-bg-surface);font-size:13px;font-weight:700;}
 @container(max-width:490px){.clew-edge-key{display:none;}.clew-graph-toolbar strong{display:none;}.clew-map-toggle,.clew-map-modes button{padding:4px 5px;}}
 @container(max-width:355px){.clew-graph-toolbar{gap:2px;padding:4px;}.clew-map-modes button,.clew-map-toggle {padding:3px;font-size:11px;}}
-.clew-arch-map{height:100%;min-height:0;display:flex;flex-direction:column;color:var(--clew-text-primary);background:var(--clew-bg-canvas);}
-.clew-arch-map-head{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px 18px;border-bottom:1px solid var(--clew-border-subtle);}
-.clew-arch-map-head>div:first-child{display:grid;gap:4px}.clew-arch-map-head small,.clew-arch-inspector small{color:var(--clew-text-secondary)}
-.clew-arch-map-stats{font-size:12px;color:var(--clew-text-secondary);text-align:right}
-.clew-arch-map-body{display:flex;flex:1;min-height:0}.clew-arch-map-canvas{flex:1;overflow:auto;padding:14px}
-.clew-arch-map-canvas svg{min-width:100%;min-height:100%;color:var(--clew-text-secondary)}
-.clew-arch-edge{fill:none;stroke:currentColor;stroke-width:1.5;opacity:.45;cursor:pointer;pointer-events:stroke}
-.clew-arch-edge.is-selected{stroke:var(--clew-accent-verified);stroke-width:3;opacity:1}
-.clew-arch-node{cursor:pointer}.clew-arch-node rect{fill:var(--clew-bg-surface);stroke:var(--clew-border-subtle);stroke-width:1.2}
-.clew-arch-node.is-selected rect{stroke:var(--clew-accent-verified);stroke-width:2.5}
-.clew-arch-node text{fill:var(--clew-text-secondary);font-size:12px}.clew-arch-node .clew-arch-node-title{fill:var(--clew-text-primary);font-size:13px;font-weight:600}
-.clew-arch-inspector{width:280px;max-width:32%;overflow:auto;border-left:1px solid var(--clew-border-subtle);padding:16px;display:flex;flex-direction:column;gap:10px}
-.clew-arch-evidence{border:1px solid var(--clew-border-subtle);background:var(--clew-bg-surface);color:var(--clew-text-primary);text-align:left;padding:9px;border-radius:5px;cursor:pointer;font:12px var(--clew-font-code)}
-.clew-arch-evidence small{display:block;margin-top:5px;overflow-wrap:anywhere}
-@media(max-width:760px){.clew-arch-map-body{flex-direction:column}.clew-arch-inspector{width:auto;max-width:none;max-height:35%;border-left:0;border-top:1px solid var(--clew-border-subtle)}.clew-arch-map-head{align-items:flex-start;flex-direction:column}.clew-arch-map-stats{text-align:left}}
 `;

@@ -1,3 +1,4 @@
+import { atlasStyles } from './styles/atlas.js';
 import { bookStyles } from './styles/book.js';
 import { conversationStyles } from './styles/conversation.js';
 import { readingStyles } from './styles/reading.js';
@@ -1130,6 +1131,7 @@ ${explorerStyles}
 ${panelStyles}
 ${toolbarStyles}
 ${graphStyles}
+${atlasStyles}
 ${guideStyles}
 ${themeStyles}
 ${workspaceStyles}

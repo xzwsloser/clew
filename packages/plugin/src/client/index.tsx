@@ -155,6 +155,7 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
     [journal.chats, qaHistory, activeRepoId],
   );
   const reading = useReading(activeRepoId, setErrorBanner);
+  const [atlasMounted, mountAtlas] = useState(false);
   const [viewMode, setViewMode] = useState<CenterViewMode>('code');
   const {
     root,
@@ -340,6 +341,7 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
     setLineCommits([]);
     setTrace(null);
     setViewMode('code');
+    mountAtlas(false);
     generation.current++;
     navigation.current++;
     setQaHistory([]);
@@ -419,6 +421,7 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
       const sequence = ++navigation.current;
       if (!(await loadPage(file, line, true)) || sequence !== navigation.current) return;
 
+      setViewMode((v) => (v === 'map' ? 'code' : v));
       setActiveFile(file);
       setFocusedLine(line);
       setSelectedRange(restoreRange ?? { start: line, end: line });
@@ -831,7 +834,10 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
         onOpenPalette={() => setShowPalette(true)}
         onOpenGlobalSearch={() => setShowGlobalSearch(true)}
         viewMode={viewMode}
-        onChangeViewMode={setViewMode}
+        onChangeViewMode={(mode) => {
+          if (mode === 'map') mountAtlas(true);
+          setViewMode(mode);
+        }}
         onToggleLeftRail={() => toggle('left')}
         onToggleRightDrawer={() => toggle('right')}
       />
@@ -981,15 +987,19 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
             </div>
           )}
 
-          {activeRepoId && viewMode === 'map' && (
-            <div className="clew-center-full">
+          {activeRepoId && atlasMounted && (
+            <div className="clew-center-full" hidden={viewMode !== 'map'}>
               <ArchitectureMap
+                key={activeRepoId + ':' + generation.current}
                 repoId={activeRepoId}
                 t={t}
-                onJump={(file, line) => {
-                  setViewMode('split');
-                  void openFileAt(file, line, 'open');
+                ask={(text) => {
+                  setSelectedRange(null);
+                  setRightTab('qa');
+                  showRight();
+                  setDraftPrompt({ text });
                 }}
+                onJump={(file, line) => void openFileAt(file, line, 'open')}
               />
             </div>
           )}
