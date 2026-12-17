@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="assets/brand/clew-icon-128.png" alt="读书的小狐狸" width="84" height="84" />
+  <img src="assets/brand/clew-icon-128.png" alt="Clew" width="84" height="84" />
   <h1>Clew</h1>
   <p><strong>循着一个问题，读懂一段源码。</strong></p>
   <p><a href="README.md">English</a> · <a href="HELP.md">使用帮助</a> · <a href="https://xzwsloser.github.io/clew/">项目主页</a> · <a href="docs/ARCHITECTURE.md">架构</a></p>

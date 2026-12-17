@@ -1,4 +1,8 @@
 # PROGRESS.md — Session Recovery & Live Status
+## 2026-12-17 · M24
+
+书页 C 标志已同步到插件、README 和介绍页。运行 sh assets/brand/export.sh 可重新导出。68 项测试、类型检查、Lint、构建和打包预检通过。
+
 ## 2026-12-17 · M23
 
 中英文 README、包说明、帮助和首页已更新。第三次 vLLM 实测见 docs/UI-REVIEW.md。68 项测试、构建与 npm pack 预检通过，未上架。

@@ -159,3 +159,7 @@ DSH Web、Chromium、DeepSeek Flash，vLLM 4e2e45f。同一问题可产生不同
 The final prompt was tested on vLLM 4e2e45f using DeepSeek Flash. Asking specifically about KVCacheManager.allocate_slots and BlockPool produced [five modules and ten anchored items](screenshots/allocation-zh.png). [Three follow-up questions](screenshots/allocation-report-zh.png) remained. Selecting the first filled the question box without sending. The actual allocation call at kv_cache_manager.py L676 goes through the coordinator. Check the premise of a suggested question before accepting it.
 
 Saved a [two-link notebook page](screenshots/paged-notebook-zh.png) with Ctrl S, reopened it after reload, then followed a range link back to block_table.cpp L63–68. Checked all five screenshots, language and theme on the [local homepage](screenshots/home-zh.png) and verified the document fits at 390 px. Full offline installation and marketplace acceptance remain untested.
+
+## M24 · Clew mark · 2026-12-17
+
+Compared the silhouette and negative space of Git, Linear, Obsidian and Zed using Simple Icons. Chose the open book from four GPT Image sketches and drew a native SVG. Checked PNG exports from 16 to 512 px, the [DSH sidebar and toolbar](screenshots/brand-sidebar.png), [English Paper](screenshots/architecture-en.png) at 1280 × 800, [Chinese Ink](screenshots/inline-zh.png) at 1920 × 1080 and [the homepage](screenshots/home-zh.png) at 1440 × 900. Earlier historical screenshots retain the original artwork.

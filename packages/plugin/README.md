@@ -1,3 +1,5 @@
+<img src="https://raw.githubusercontent.com/xzwsloser/clew/main/assets/brand/clew-icon-128.png" width="64" height="64" alt="Clew" />
+
 # Clew for DeepSeek Harness
 
 [简体中文](https://github.com/xzwsloser/clew/blob/main/README.zh-CN.md) · [Installation and screenshots](https://github.com/xzwsloser/clew#install) · [Help](https://github.com/xzwsloser/clew/blob/main/HELP.md)

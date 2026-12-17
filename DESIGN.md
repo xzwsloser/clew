@@ -18,15 +18,17 @@
 
 ## 2. Brand Identity & Visual Concept Archive
 
-The product mark is an original GPT Image pixel illustration of an orange fox reading a glowing book against indigo. The PNG master lives in `assets/brand/concepts/clew-reading-fox.png`. The SVG files embed raster exports for host and website compatibility. The earlier Pathfinder Fox remains an editorial illustration. Product screenshots must come from the running application.
+The Clew mark combines an open book with the initial C. The mint cover (#A3F5CF) and amber page (#FFB561) share a fold on dark pine (#082523). Keep the built-in rounded tile on light and dark surfaces. The open right side and the page fold must remain visible at 16 px.
+
+Edit [the SVG master](assets/brand/clew-icon.svg) and run `sh assets/brand/export.sh` with librsvg installed to update every PNG and the SVG copies distributed with the plugin and homepage. The fox illustrations are archived. Product screenshots must come from the running application.
 
 The explorer and right-hand conversation follow the panel placement described in the [VS Code UI guide](https://code.visualstudio.com/docs/getstarted/userinterface). The [Zed project panel and file finder](https://zed.dev/docs/visual-customization) informed the separation between tree filtering and global navigation. Keep the primary trace action visible after import, group search and layout commands under Find and View, and put secondary selection actions under More actions. F1 and Help open the same localized guide.
 
 | Asset | Purpose | Preview |
 |---|---|---|
-| Reading fox | DSH sidebar, workbench and website | ![Clew](assets/brand/clew-icon-64.png) |
+| Open book | DSH sidebar, workbench and website | ![Clew](assets/brand/clew-icon-64.png) |
 | PNG exports | 16, 24, 32, 64, 128, 256 and 512 px | `assets/brand/clew-icon-{size}.png` |
-| **Project Mascot** | Pathfinder Forest Fox holding a yarn clew over an unfolded trail map (README & welcome pages only) | ![Clew Mascot](assets/brand/clew-mascot.png) |
+| Archived mascot | Pathfinder Forest Fox | ![Clew Mascot](assets/brand/clew-mascot.png) |
 | **Brand Concept Archive** | 3 GPT Image formal logo concepts + 2 mascot concepts | `assets/brand/concepts/{logo-concept-1..3,mascot-concept-1..2}.png` |
 | **Workbench Concept** | Original design-phase 3-column workbench moodboard (`1376x768`) | ![Workbench Concept](assets/design/workbench-concept.png) |
 | **Homepage Concept** | Editorial SVG landing wireframe | ![Landing Concept](assets/design/landing-concept.svg) |

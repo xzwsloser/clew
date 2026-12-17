@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="assets/brand/clew-icon-128.png" alt="A fox reading a book" width="84" height="84" />
+  <img src="assets/brand/clew-icon-128.png" alt="Clew" width="84" height="84" />
   <h1>Clew</h1>
   <p><strong>Follow a question through the source.</strong></p>
   <p><a href="README.zh-CN.md">简体中文</a> · <a href="HELP.md#english">Help</a> · <a href="https://xzwsloser.github.io/clew/">Website</a> · <a href="docs/ARCHITECTURE.md">Architecture</a></p>
