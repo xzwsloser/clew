@@ -1,3 +1,4 @@
+import type { Ask } from './layout.js';
 import { useEffect, useState } from 'react';
 import {
   AtlasPageSchema,
@@ -44,7 +45,7 @@ export function Evidence({
   t: Translate;
   open: (file: string, line: number) => void;
   focus: (id: string) => void;
-  ask: (text: string) => void;
+  ask: Ask;
 }) {
   const [offset, set] = useState(0);
   const [resolution, filter] = useState<AtlasQuery['resolution']>();
@@ -114,9 +115,7 @@ export function Evidence({
                   </small>
                 )}
               </button>
-              <button
-                onClick={() => ask(t('prompt') + ' ' + r.file + ':' + r.line + ' ' + r.label)}
-              >
+              <button onClick={() => ask(t('prompt'), { file: r.file, line: r.line })}>
                 {t('ask')}
               </button>
               {!query.module && !query.edge && (

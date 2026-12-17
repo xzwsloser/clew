@@ -23,18 +23,55 @@ function moduleGroupOf(filePath: string): string {
 }
 
 const RETRIEVAL_TERMS: Record<string, string[]> = {
-  '点击': ['onclick', 'onselect'], '图谱': ['graph'], '节点': ['node'],
-  '阅读器': ['reader'], '定位': ['scrollto', 'openfileat'], '缓存': ['cache'],
-  '索引': ['index'], '搜索': ['search'], '请求': ['request'], '分词': ['tokeniz'],
+  调度: ['schedul'],
+  绑定: ['bind'],
+  过滤: ['filter'],
+  打分: ['scor'],
+  解码: ['decod'],
+  投机: ['speculat'],
+  注意力: ['attention'],
+  分页: ['paged'],
+  动作: ['action'],
+  视觉: ['vision'],
+  采样: ['sampl'],
+  预留: ['reserv'],
+  点击: ['onclick', 'onselect'],
+  图谱: ['graph'],
+  节点: ['node'],
+  阅读器: ['reader'],
+  定位: ['scrollto', 'openfileat'],
+  缓存: ['cache'],
+  索引: ['index'],
+  搜索: ['search'],
+  请求: ['request'],
+  分词: ['tokeniz'],
 };
+
+export function conceptTerms(goal: string) {
+  return Object.entries(RETRIEVAL_TERMS).flatMap(([concept, aliases]) =>
+    goal.includes(concept) ? aliases : [],
+  );
+}
 
 function tokenizeQuery(goal: string): string[] {
   const words = goal.toLowerCase().match(/[a-z0-9_]+|[\p{Script=Han}]+/gu) ?? [];
-  const stopWords = new Set(['how', 'does', 'the', 'what', 'is', 'in', 'to', 'of', 'and', 'where', 'are', 'do', 'this']);
-  const tokens = new Set(words.filter(word => word.length >= 2 && !stopWords.has(word)));
-  for (const [concept, aliases] of Object.entries(RETRIEVAL_TERMS)) {
-    if (goal.includes(concept)) aliases.forEach(alias => tokens.add(alias));
-  }
+  const stopWords = new Set([
+    'how',
+    'does',
+    'the',
+    'what',
+    'is',
+    'in',
+    'to',
+    'of',
+    'and',
+    'where',
+    'are',
+    'do',
+    'this',
+  ]);
+  const tokens = new Set(words.filter((word) => word.length >= 2 && !stopWords.has(word)));
+  conceptTerms(goal).forEach((alias) => tokens.add(alias));
   return [...tokens];
 }
 
@@ -49,10 +86,7 @@ function scoreSymbolForGoal(sym: SymbolRecord, tokens: string[]): number {
   return score;
 }
 
-export function toTraceNode(
-  sym: SymbolRecord,
-  role: TraceNode['role'],
-): TraceNode {
+export function toTraceNode(sym: SymbolRecord, role: TraceNode['role']): TraceNode {
   return {
     id: sym.id,
     label: sym.name,
@@ -72,10 +106,7 @@ export function toTraceNode(
 /**
  * Retrieve a bounded call & dependency subgraph grounded in AST symbols and call sites.
  */
-export function retrieveSubgraph(
-  index: RepositoryIndex,
-  query: SubgraphQuery,
-): RetrievedSubgraph {
+export function retrieveSubgraph(index: RepositoryIndex, query: SubgraphQuery): RetrievedSubgraph {
   const maxNodes = query.maxNodes ?? 24;
   const maxDepth = query.maxDepth ?? 3;
   const tokens = tokenizeQuery(query.goal);
@@ -121,33 +152,33 @@ export function retrieveSubgraph(
       });
       const candidates = def.mode === 'jump' ? def.candidates.slice(0, 1) : def.candidates;
       for (const { symbol: target } of candidates) {
-      if (nodeMap.size >= maxNodes) break;
-      if (target.id === sym.id) continue;
+        if (nodeMap.size >= maxNodes) break;
+        if (target.id === sym.id) continue;
 
-      if (!nodeMap.has(target.id)) {
-        const role: TraceNode['role'] =
-          target.kind === 'struct' || target.kind === 'class' || target.kind === 'interface'
-            ? 'data_structure'
-            : depth + 1 >= maxDepth
-              ? 'sink'
-              : 'intermediate';
-        nodeMap.set(target.id, toTraceNode(target, role));
-        queue.push({ sym: target, depth: depth + 1 });
-      }
+        if (!nodeMap.has(target.id)) {
+          const role: TraceNode['role'] =
+            target.kind === 'struct' || target.kind === 'class' || target.kind === 'interface'
+              ? 'data_structure'
+              : depth + 1 >= maxDepth
+                ? 'sink'
+                : 'intermediate';
+          nodeMap.set(target.id, toTraceNode(target, role));
+          queue.push({ sym: target, depth: depth + 1 });
+        }
 
-      const edgeId = `${sym.id}->${target.id}@${call.line}`;
-      if (!edgeMap.has(edgeId)) {
-        edgeMap.set(edgeId, {
-          id: edgeId,
-          source: sym.id,
-          target: target.id,
-          confidence: def.mode === 'jump' ? 'source_verified_call' : 'inferred_dynamic',
-          file: sym.file,
-          line: call.line,
-          evidenceSnippet: call.snippet,
-          label: call.calleeName,
-        });
-      }
+        const edgeId = `${sym.id}->${target.id}@${call.line}`;
+        if (!edgeMap.has(edgeId)) {
+          edgeMap.set(edgeId, {
+            id: edgeId,
+            source: sym.id,
+            target: target.id,
+            confidence: def.mode === 'jump' ? 'source_verified_call' : 'inferred_dynamic',
+            file: sym.file,
+            line: call.line,
+            evidenceSnippet: call.snippet,
+            label: call.calleeName,
+          });
+        }
       }
     }
 

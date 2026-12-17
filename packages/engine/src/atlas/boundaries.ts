@@ -57,5 +57,14 @@ export async function boundaries(root: string, files: ScannedFile[]) {
     const parts = dir.split('/');
     return parts.slice(0, parts[0] === 'src' || parts[0] === 'lib' ? 3 : 2).join('/');
   }
+  // An isolated Python package or script directory has no inter-package links to draw.
+  const sources = files.filter((f) => f.language !== 'text' && roleOf(f.path) === 'source');
+  if (
+    !overrides.size &&
+    sources.length > 1 &&
+    sources.every((f) => f.language === 'python') &&
+    new Set(sources.map(group)).size === 1
+  )
+    return { group: (f: ScannedFile) => f.path, invalidConfig };
   return { group, invalidConfig };
 }

@@ -38,3 +38,28 @@ it('finds the implementation in a long symbol instead of citing its signature', 
   expect(part.length).toBeLessThanOrEqual(24);
   expect(studyWindow([], [], [])).toEqual([]);
 });
+
+it('ranks a Chinese action and its object together, then follows both branches across Go files', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'clew-go-study-'));
+  try {
+    writeFileSync(join(root, 'types.go'), 'package jobs\ntype Task struct {}\n');
+    writeFileSync(
+      join(root, 'entry.go'),
+      'package jobs\nfunc ScheduleTask() {\n score()\n reserve()\n bind()\n notify()\n}\n',
+    );
+    writeFileSync(
+      join(root, 'stages.go'),
+      'package jobs\nfunc score() {}\nfunc reserve() {}\nfunc bind() { commit() }\nfunc notify() {}\nfunc commit() {}\n',
+    );
+    const index = await buildRepositoryIndex(root);
+    const catalog = topicCatalog(index, '一个 Task 如何调度');
+    expect(catalog[0]?.name).toBe('ScheduleTask');
+    const graph = retrieveTopic(index, catalog.slice(0, 1), [], []);
+    expect(graph.nodes.map((n) => n.label)).toEqual(
+      expect.arrayContaining(['score', 'reserve', 'bind', 'notify', 'commit']),
+    );
+    expect(graph.edges.find((e) => e.label === 'bind')?.confidence).toBe('inferred_dynamic');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

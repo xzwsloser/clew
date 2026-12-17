@@ -7,6 +7,7 @@ import {
   buildArchitectureMap,
   scanRepository,
   inspectAtlas,
+  topicCatalog,
 } from '../src/index.js';
 import { ArchitectureMapSchema } from '@clew/shared';
 
@@ -67,6 +68,31 @@ it('ignores escaping module metadata and never resolves a JS import to a Python 
     writeFileSync(join(root, 'tool.py'), 'pass');
     writeFileSync(join(root, 'main.ts'), 'import "tool"');
     expect(buildArchitectureMap('r', await buildRepositoryIndex(root)).edges).toEqual([]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+it('keeps exact identifiers before substrings and shows sibling imports in a script directory', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'clew-scripts-'));
+  try {
+    const dir = join(root, 'inference');
+    mkdirSync(dir);
+    writeFileSync(
+      join(dir, 'generate.py'),
+      'from model import Model\nclass FastModel:\n    def forward(self): pass\n',
+    );
+    writeFileSync(join(dir, 'model.py'), 'class Model:\n    def forward(self): pass\n');
+    const index = await buildRepositoryIndex(root);
+    const map = buildArchitectureMap('r', index);
+    expect(map.edges).toMatchObject([
+      { source: 'inference/generate.py', target: 'inference/model.py' },
+    ]);
+    const q = { repoId: 'r', mode: 'files' as const, search: 'Model.forward', offset: 0 };
+    const result = inspectAtlas(index, map, q);
+    expect(result.total).toBe(2);
+    expect(result.rows[0]).toMatchObject({ label: 'Model.forward', line: 2 });
+    expect(topicCatalog(index, 'Model.forward')[0]?.qualifiedName).toBe('Model.forward');
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

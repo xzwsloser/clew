@@ -441,7 +441,7 @@ export type ModelCatalog = z.infer<typeof ModelCatalogSchema>;
 export function isStudyGoal(goal: string) {
   return (
     !/注释|批注|annotate|add notes/i.test(goal) &&
-    /学习|学会|学一下|入门|深入了解|系统了解|带我读|时序图|调用图|流程图|\b(learn|study|tutorial|teach me|walk me through|sequence diagram|call graph)\b/i.test(
+    /学习|学会|学一下|入门|深入了解|系统了解|带我读|如何|怎么实现|时序图|调用图|流程图|\b(learn|study|tutorial|teach me|walk me through|sequence diagram|call graph)\b/i.test(
       goal,
     )
   );

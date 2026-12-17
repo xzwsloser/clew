@@ -1,3 +1,4 @@
+import type { Ask } from './layout.js';
 import { useState } from 'react';
 import type { AtlasOverview } from '@clew/shared/contracts';
 import type { Link, Finding, Filter, Network, Translate } from './layout.js';
@@ -15,7 +16,7 @@ interface Props {
   inspect: (edge: Link) => void;
   show: (item: Finding) => void;
   open: (file: string, line: number) => void;
-  ask: (text: string) => void;
+  ask: Ask;
 }
 
 type Tab = 'modules' | 'files' | 'imports' | 'links' | 'findings';

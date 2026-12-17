@@ -4,6 +4,7 @@ export type Unit = AtlasOverview['modules'][number];
 export type Finding = AtlasOverview['findings'][number];
 export type Link = { id: string; source: string; target: string; weight: number };
 export type Filter = Pick<AtlasQuery, 'language' | 'kind'>;
+export type Ask = (text: string, source?: { file: string; line: number }) => void;
 export type Translate = (key: string) => string;
 export function network(data: AtlasOverview, filter: Filter) {
   const modules = data.modules.filter(

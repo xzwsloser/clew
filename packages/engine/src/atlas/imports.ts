@@ -101,7 +101,13 @@ export async function importResolver(root: string, files: ScannedFile[]) {
         if (dots > dir.split('/').length || (dots && dir === '.')) return other('missing');
         const key = dots ? posix.join(dir, '../'.repeat(dots - 1), path).replace(/\/$/, '') : path;
         function lookup(k: string) {
-          if (!dots) return py.get(k);
+          if (!dots) {
+            const project = py.get(k);
+            if (project !== undefined || paths.has(posix.join(dir, '__init__.py'))) return project;
+            // A Python script can import siblings when launched from its own directory.
+            const sibling = posix.join(dir, k + '.py');
+            return paths.has(sibling) ? sibling : undefined;
+          }
           return [k + '.py', k + '/__init__.py'].find((p) => paths.has(p));
         }
         const sub =

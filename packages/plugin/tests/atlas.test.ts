@@ -1,3 +1,6 @@
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { Atlas } from '../src/client/components/ArchitectureMap.js';
 import { it, expect } from 'vitest';
 import { network, wheel } from '../src/client/atlas/layout.js';
 import { AtlasOverviewSchema } from '@clew/shared/contracts';
@@ -20,6 +23,18 @@ it('keeps a searched edge visible beyond the canvas limit and returns matching e
     const index = await buildRepositoryIndex(root);
     const service = new AtlasService({ ensureIndex: async () => index });
     const data = AtlasOverviewSchema.parse(await service.overview('test'));
+    const html = renderToStaticMarkup(
+      createElement(Atlas, {
+        data,
+        repoId: 'test',
+        t: (key) => key,
+        ask: () => {},
+        onJump: () => {},
+      }),
+    );
+    expect(html.match(/class="atlas-sector"/g)).toHaveLength(44);
+    expect(html).toContain('class="atlas-route"');
+    expect(html).toContain('class="atlas-pager"');
     const graph = network(data, {});
     const initial = wheel(graph);
     expect(initial.nodes).toHaveLength(44);

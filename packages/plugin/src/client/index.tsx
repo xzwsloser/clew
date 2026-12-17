@@ -448,6 +448,7 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
           },
         ];
       });
+      return true;
     },
     [activeRepoId, loadPage, historyIndex],
   );
@@ -993,8 +994,10 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
                 key={activeRepoId + ':' + generation.current}
                 repoId={activeRepoId}
                 t={t}
-                ask={(text) => {
-                  setSelectedRange(null);
+                ask={async (text, source) => {
+                  if (source) {
+                    if (!(await openFileAt(source.file, source.line, 'open'))) return;
+                  } else setSelectedRange(null);
                   setRightTab('qa');
                   showRight();
                   setDraftPrompt({ text });

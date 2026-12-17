@@ -192,21 +192,41 @@ export function inspectAtlas(
     if (total++ >= q.offset && rows.length < 30) rows.push(row);
   }
   if (q.edge && !edge) return { rows, total };
+  // Keep exact identifiers ahead of substring and path matches across page boundaries.
+  // Only retain page-sized rows, even when a search matches the entire repository.
+  const searchSymbols = q.mode === 'files' && !!search;
+  const exact = (s: { name: string; qualifiedName: string }) =>
+    s.name.toLowerCase() === search || s.qualifiedName.toLowerCase() === search;
+  const matchesScope = ({ file, module }: Source) =>
+    (!q.module || module === q.module) &&
+    (!edge || module === edge.source) &&
+    (!q.language || q.language === file.language);
+  if (searchSymbols) {
+    for (const source of scope.sources.values()) {
+      if (!matchesScope(source)) continue;
+      const { file, module } = source;
+      for (const s of index.symbolsByFile.get(file.path) ?? []) {
+        if (exact(s))
+          add({
+            module,
+            file: file.path,
+            line: s.startLine,
+            label: s.qualifiedName,
+            complexity: s.complexity,
+          });
+      }
+    }
+  }
   for (const source of scope.sources.values()) {
     const { file, module } = source;
-    if (
-      (q.module && module !== q.module) ||
-      (edge && module !== edge.source) ||
-      (q.language && q.language !== file.language)
-    )
-      continue;
+    if (!matchesScope(source)) continue;
     const match = file.path.toLowerCase().includes(search);
     if (q.mode === 'files') {
       const syms = index.symbolsByFile.get(file.path) ?? [];
       if (match) add({ module, file: file.path, line: 1, label: file.path });
       else
         for (const s of syms)
-          if (s.qualifiedName.toLowerCase().includes(search))
+          if (!exact(s) && s.qualifiedName.toLowerCase().includes(search))
             add({
               module,
               file: file.path,

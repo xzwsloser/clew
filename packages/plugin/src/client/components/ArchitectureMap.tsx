@@ -1,3 +1,4 @@
+import type { Ask } from '../atlas/layout.js';
 import { useState, useEffect, useMemo } from 'react';
 import {
   AtlasOverviewSchema,
@@ -14,7 +15,7 @@ interface Props {
   repoId: string;
   t: Translate;
   onJump: (file: string, line: number) => void;
-  ask: (question: string) => void;
+  ask: Ask;
 }
 
 export function ArchitectureMap(props: Props) {
@@ -146,9 +147,9 @@ export function Atlas({ data, t, ask, onJump }: Props & { data: AtlasOverview })
             update({});
             choose({ finding, focus: finding.modules[0] });
           }}
-          ask={(text) => {
+          ask={(text, source) => {
             expand(false);
-            ask(text);
+            ask(text, source);
           }}
         />
       </div>
