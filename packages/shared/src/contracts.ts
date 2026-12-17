@@ -324,6 +324,8 @@ export function isStudyGoal(goal: string) {
 
 export const AnalysisIntentSchema = z.enum(['flow', 'explain', 'annotate']);
 export const LogicStepSchema = z.object({
+  insight: z.string().trim().min(1).max(600).optional(),
+  sourceLine: z.string().max(500).optional(),
   module: z.string().trim().min(1).max(48).optional(),
   message: z.string().trim().min(1).max(96).optional(),
   inputs: z

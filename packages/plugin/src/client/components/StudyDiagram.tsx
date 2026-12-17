@@ -3,11 +3,21 @@ import { useId, useMemo } from 'react';
 import { useGraphCamera } from '../hooks/useGraphCamera.js';
 import { useGraphLayout } from '../hooks/useGraphLayout.js';
 import { NODE_HEIGHT, NODE_WIDTH, roundedRoute } from '../trace-view.js';
-import { neighborhood, type calls, locations, span, base, type Place } from '../study.js';
+import {
+  neighborhood,
+  type architecture,
+  type calls,
+  locations,
+  span,
+  base,
+  type Place,
+} from '../study.js';
 
 import type { StudyProps } from './StudyViews.js';
 
 type DiagramProps = StudyProps & {
+  map?: ReturnType<typeof architecture>;
+  inspect: (index: number) => void;
   callMode: boolean;
   relations: ReturnType<typeof calls>;
   activeEdge: number;
@@ -22,6 +32,8 @@ export function Diagram({
   t,
   active,
   visit,
+  map,
+  inspect,
   callMode,
   relations,
   activeEdge,
@@ -33,6 +45,22 @@ export function Diagram({
 }: DiagramProps) {
   const marker = useId().replace(/:/g, '') + 'arrow';
   const { nodes, edges } = useMemo(() => {
+    if (map)
+      return {
+        nodes: map.groups.map(({ id, name, indices }) => ({
+          id,
+          role: 'stage',
+          title: name,
+          sub: indices.map((i) => '§' + (i + 1)).join(' · '),
+          place: locations(trace, indices[0]!)[0],
+        })),
+        edges: map.links.map(({ from, to }, i) => ({
+          id: String(i),
+          source: String(from),
+          target: String(to),
+          dashed: false,
+        })),
+      };
     if (callMode) {
       const visible = allCalls ? relations : neighborhood(relations, activeEdge);
       const unique = new Map(visible.flatMap(({ src, dst }) => [src, dst]).map((n) => [n.id, n]));
@@ -66,14 +94,18 @@ export function Diagram({
           .map((j) => ({ id: j + '-' + i, source: String(j), target: String(i), dashed: false })),
       ),
     };
-  }, [trace, callMode, relations, activeEdge, allCalls]);
+  }, [map, trace, callMode, relations, activeEdge, allCalls]);
   const layout = useGraphLayout(nodes, edges);
   const { camera, scale, fit, bindings } = useGraphCamera(
     layout.width,
     layout.height,
     trace.traceId,
   );
-  const selected = callMode ? focus?.node.id : String(active);
+  const selected = map
+    ? map.groups.find((g) => g.indices.includes(active))?.id
+    : callMode
+      ? focus?.node.id
+      : String(active);
   return (
     <>
       <div className="clew-study-hint clew-study-zoom">
@@ -88,7 +120,9 @@ export function Diagram({
             {t(allCalls ? 'ui.graph.neighbors' : 'ui.graph.all')} · {relations.length}
           </button>
         )}
-        <span>{t(callMode ? 'ui.study.legend' : 'ui.graph.aiSteps')}</span>
+        <span>
+          {t(map ? 'ui.study.inspect' : callMode ? 'ui.study.legend' : 'ui.graph.aiSteps')}
+        </span>
         {(
           [
             ['zoomOut', '−', () => scale(0.8)],
@@ -113,7 +147,9 @@ export function Diagram({
           width="100%"
           height="100%"
           className="clew-graph-svg"
-          aria-label={t(callMode ? 'ui.study.calls' : 'ui.study.flow')}
+          aria-label={t(
+            map ? 'ui.study.architecture' : callMode ? 'ui.study.calls' : 'ui.study.flow',
+          )}
         >
           <defs>
             <marker id={marker} markerWidth="7" markerHeight="7" refX="7" refY="3.5" orient="auto">
@@ -124,8 +160,10 @@ export function Diagram({
             {edges.map((e) => {
               const i = relations.findIndex((r) => r.edge.id === e.id);
               const d = roundedRoute(layout.edgeRoutes[e.id] ?? []);
+              const link = map?.links[Number(e.id)];
               const rel = callMode ? relations[i] : undefined;
               const click = () => {
+                if (link) inspect(link.target);
                 if (rel) {
                   selectEdge(i);
                   open({ node: rel.src, line: rel.line });
@@ -135,8 +173,8 @@ export function Diagram({
                 <g
                   key={e.id}
                   className="clew-link"
-                  role={rel ? 'button' : undefined}
-                  tabIndex={rel ? 0 : undefined}
+                  role={link || rel ? 'button' : undefined}
+                  tabIndex={link || rel ? 0 : undefined}
                   onClick={click}
                   onKeyDown={(ev) => {
                     if (ev.key === 'Enter' || ev.key === ' ') {
@@ -145,6 +183,12 @@ export function Diagram({
                     }
                   }}
                 >
+                  {link && (
+                    <>
+                      <title>{link.label}</title>
+                      <path d={d} fill="none" stroke="transparent" strokeWidth="16" />
+                    </>
+                  )}
                   {rel && (
                     <>
                       <title>
@@ -189,9 +233,10 @@ export function Diagram({
                   className="clew-process"
                   aria-pressed={id === selected}
                   data-testid={callMode ? 'clew-call-node' : 'clew-logic-step'}
-                  title={title + ' · ' + (place?.node.file ?? '')}
+                  title={map ? title : title + ' · ' + (place?.node.file ?? '')}
                   onClick={() => {
-                    if (callMode && place) {
+                    if (map) inspect(map.groups[i]!.indices[0]!);
+                    else if (callMode && place) {
                       const chosen = relations[activeEdge];
                       if (chosen?.src.id !== id && chosen?.dst.id !== id)
                         selectEdge(relations.findIndex((r) => r.src.id === id || r.dst.id === id));
@@ -201,7 +246,11 @@ export function Diagram({
                 >
                   <small>{sub}</small>
                   <strong>{title}</strong>
-                  <small>{place && (callMode ? span(place.node) : 'L' + place.line) + ' ↗'}</small>
+                  <small>
+                    {map
+                      ? trace.logicSteps[map.groups[i]!.indices[0]!]!.title
+                      : place && (callMode ? span(place.node) : 'L' + place.line) + ' ↗'}
+                  </small>
                 </button>
               </foreignObject>
             ))}

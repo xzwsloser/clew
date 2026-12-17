@@ -1,4 +1,8 @@
 # PROGRESS.md — Session Recovery & Live Status
+## 2026-12-17 · M19
+
+按职责聚合专题架构，学习报告保留解释、关键行与观察提示。64 项测试及类型、Lint、构建通过。详见 docs/TOPIC-STUDY.md。
+
 
 ## 2026-12-14 · M18 阅读记录（基于 e5ca225）
 

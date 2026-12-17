@@ -58,7 +58,9 @@
       "noSaved": "No saved paths yet."
     },
     "study": {
-      "modules": "Modules",
+      "architecture": "Architecture",
+      "modules": "Report",
+      "inspect": "AI-inferred dependencies · Select a module for data flow, then a title for source",
       "flow": "Flow",
       "calls": "Calls",
       "sequence": "Sequence",

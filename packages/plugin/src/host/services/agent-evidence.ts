@@ -170,7 +170,19 @@ export function parseAnalysis(
             ),
       )
       .sort((a, b) => a.content.length - b.content.length)[0];
-    if (source?.id) return { nodeId: source.id, line };
+    if (source?.id)
+      return {
+        nodeId: source.id,
+        line,
+        sourceLine: !study
+          ? undefined
+          : source.content
+              .split('\n')
+              .find((row) => row.startsWith(line + ': '))
+              ?.slice(String(line).length + 2)
+              .trim()
+              .slice(0, 500),
+      };
   }
   const proposed =
     result.data.intent && result.data.intent !== 'flow'
@@ -206,6 +218,10 @@ export function parseAnalysis(
     positions.set(index, steps.length);
     steps.push({
       ...primary,
+      insight:
+        guided?.success && guided.data.claims[index]?.watch
+          ? result.data.claims[index]?.text.slice(0, 600)
+          : undefined,
       inputs,
       module: parsed.data.module,
       message: parsed.data.message,

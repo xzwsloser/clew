@@ -241,6 +241,8 @@ it('projects guided claims into stages with one shared source anchor', () => {
   expect(result?.steps?.[1]).toMatchObject({
     after: [0],
     text: 'Inspect the index',
+    insight: 'Select a page',
+    sourceLine: 'lookup()',
     inputs: [{ from: 0, label: 'page' }],
   });
 });

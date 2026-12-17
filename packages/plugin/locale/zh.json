@@ -58,7 +58,9 @@
       "noSaved": "暂无已保存路径。"
     },
     "study": {
-      "modules": "模块导读",
+      "architecture": "架构",
+      "modules": "学习报告",
+      "inspect": "AI 推断的模块依赖 · 选模块看数据流，点下方标题读源码",
       "flow": "流程图",
       "calls": "调用图",
       "sequence": "时序图",

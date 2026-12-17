@@ -83,3 +83,20 @@ export function neighborhood(relations: ReturnType<typeof calls>, index: number)
   const after = relations.find((r) => r.src.id === current.dst.id && r.dst.id !== current.src.id);
   return [before, current, after].filter((r): r is typeof current => !!r);
 }
+
+// A logical component may consume data later from a component it feeds.
+// Collapse responsibilities only after validating individual stage dependencies.
+export function architecture(trace: TraceGraph) {
+  const { lanes, events } = interactions(trace);
+  const groups = lanes.map((name, id) => ({
+    name,
+    id: String(id),
+    indices: trace.logicSteps.flatMap((s, i) =>
+      (s.module || locations(trace, i)[0]?.node.file.split('/').pop() || s.title) === name
+        ? [i]
+        : [],
+    ),
+  }));
+  const links = events.filter((e) => e.from !== e.to);
+  return { groups, links };
+}

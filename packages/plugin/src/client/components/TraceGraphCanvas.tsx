@@ -1,7 +1,7 @@
 import { Diagram } from './StudyDiagram.js';
 import { useEffect, useMemo, useState } from 'react';
 import type { TraceGraph } from '@clew/shared/contracts';
-import { calls, locations, span, anchor, base, type Place } from '../study.js';
+import { architecture, calls, locations, span, anchor, base, type Place } from '../study.js';
 import { renderInline } from './SimpleMarkdown.js';
 import { Modules, Sequence } from './StudyViews.js';
 
@@ -11,7 +11,7 @@ interface Props {
   isLoading: boolean;
   onJump: (file: string, line: number, symbol: string, start: number, end: number) => void;
 }
-type Mode = 'modules' | 'flow' | 'calls' | 'sequence';
+type Mode = 'architecture' | 'modules' | 'flow' | 'calls' | 'sequence';
 export function TraceGraphCanvas({ trace, t, isLoading, onJump }: Props) {
   if (!trace || (!trace.logicSteps.length && !(trace.study && trace.nodes.length)))
     return (
@@ -23,7 +23,7 @@ export function TraceGraphCanvas({ trace, t, isLoading, onJump }: Props) {
 }
 function Study({ trace, t, onJump }: Omit<Props, 'trace' | 'isLoading'> & { trace: TraceGraph }) {
   const [mode, setMode] = useState<Mode>(
-    !trace.logicSteps.length ? 'calls' : trace.study ? 'modules' : 'flow',
+    !trace.logicSteps.length ? 'calls' : trace.study ? 'architecture' : 'flow',
   );
   const [active, setActive] = useState(0);
   const [allCalls, showAll] = useState(false);
@@ -33,7 +33,9 @@ function Study({ trace, t, onJump }: Omit<Props, 'trace' | 'isLoading'> & { trac
   const relations = useMemo(() => calls(trace), [trace]);
   const current = relations[relation];
   const step = trace.logicSteps[active];
-  const diagram = mode === 'calls' || mode === 'flow';
+  const map = useMemo(() => architecture(trace), [trace]);
+  const group = map.groups.find((g) => g.indices.includes(active));
+  const diagram = mode === 'architecture' || mode === 'calls' || mode === 'flow';
   useEffect(() => {
     const close = (e: KeyboardEvent) => {
       if (e.key === 'Escape') expand(false);
@@ -68,7 +70,7 @@ function Study({ trace, t, onJump }: Omit<Props, 'trace' | 'isLoading'> & { trac
     <section className="clew-graph-shell" data-expanded={expanded} data-testid="clew-graph-canvas">
       <div className="clew-graph-toolbar clew-study-tabs">
         <div className="clew-map-modes">
-          {(['modules', 'flow', 'calls', 'sequence'] as const).map((key) => (
+          {(['architecture', 'modules', 'flow', 'calls', 'sequence'] as const).map((key) => (
             <button
               type="button"
               key={key}
@@ -123,6 +125,8 @@ function Study({ trace, t, onJump }: Omit<Props, 'trace' | 'isLoading'> & { trac
           <Diagram
             {...props}
             key={mode}
+            map={mode === 'architecture' ? map : undefined}
+            inspect={setActive}
             callMode={mode === 'calls'}
             relations={relations}
             activeEdge={relation}
@@ -169,7 +173,31 @@ function Study({ trace, t, onJump }: Omit<Props, 'trace' | 'isLoading'> & { trac
           </div>
         </div>
       )}
-      {mode !== 'modules' && mode !== 'calls' && step && (
+      {mode === 'architecture' && group && step && (
+        <div className="clew-process-info clew-contract">
+          <strong>{group.name}</strong> · {renderInline(step.insight ?? step.text)}
+          <div>
+            {group.indices.map((i) => (
+              <button type="button" className="clew-btn-xs" key={i} onClick={() => visit(i)}>
+                {trace.logicSteps[i]!.title} · L{trace.logicSteps[i]!.line} ↗
+              </button>
+            ))}
+          </div>
+          {map.links.map((l, i) =>
+            String(l.from) === group.id || String(l.to) === group.id ? (
+              <button
+                type="button"
+                className="clew-transfer"
+                key={i}
+                onClick={() => setActive(String(l.from) === group.id ? l.target : l.source)}
+              >
+                {map.groups[l.from]?.name} → {map.groups[l.to]?.name} · {l.label}
+              </button>
+            ) : null,
+          )}
+        </div>
+      )}
+      {mode !== 'architecture' && mode !== 'modules' && mode !== 'calls' && step && (
         <div className="clew-process-info" data-testid="clew-process-info">
           <strong>{step.title}</strong> {renderInline(step.text)}
           <div>

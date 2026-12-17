@@ -1,6 +1,13 @@
 import { it, expect } from 'vitest';
 import { type TraceGraph, TraceNodeSchema } from '@clew/shared/contracts';
-import { neighborhood, calls, interactions, locations, span } from '../src/client/study.js';
+import {
+  architecture,
+  neighborhood,
+  calls,
+  interactions,
+  locations,
+  span,
+} from '../src/client/study.js';
 const a = TraceNodeSchema.parse({
   id: 'a',
   label: 'read',
@@ -55,4 +62,18 @@ it('labels joins individually and focuses on neighboring calls', () => {
   const unrelated = { ...middle, src: { ...b, id: 'd' }, dst: { ...a, id: 'e' } };
   expect(neighborhood([first!, middle, unrelated], 1)).toEqual([first, middle]);
   expect(neighborhood([], 0)).toEqual([]);
+});
+it('folds repeated responsibilities, retaining transfers without introducing self edges', () => {
+  const graph = architecture({
+    ...trace,
+    logicSteps: [
+      ...trace.logicSteps,
+      { ...step, after: [0, 1], inputs: [{ from: 1, label: 'slot' }] },
+    ],
+  });
+  expect(graph.groups.map((g) => g.indices)).toEqual([[0, 2, 3], [1]]);
+  expect(graph.links.map((l) => [l.from, l.to, l.label])).toEqual([
+    [0, 1, 'offset'],
+    [1, 0, 'slot'],
+  ]);
 });

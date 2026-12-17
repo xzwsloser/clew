@@ -1,4 +1,8 @@
 export const studyStyles = `
+.clew-excerpt{display:block;font:14px/1.6 var(--clew-font-code);padding:6px 10px;margin:6px 0;color:var(--clew-text-primary);background:var(--clew-bg-code);white-space:pre-wrap;}
+.clew-contract .clew-transfer{display:block;background:none;color:var(--clew-text-secondary);padding:5px 0 0;border:none;cursor:pointer;text-align:left;font:inherit;}
+.clew-contract .clew-transfer:hover{text-decoration:underline;color:var(--clew-accent-verified);}
+
 .clew-code-line.selected.focused .clew-line-code{box-shadow:inset 3px 0 var(--clew-accent-verified);background:color-mix(in srgb,var(--clew-accent-verified) 14%,transparent);}
 .clew-study-tabs{flex-wrap:wrap;justify-content:space-between;}
 .clew-study-tabs .clew-map-modes{flex-wrap:wrap;font-size:13px;}

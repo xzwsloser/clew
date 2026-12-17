@@ -35,7 +35,9 @@ export function Modules({ trace, t, active, visit }: StudyProps) {
                 <button type="button" data-testid="clew-module" onClick={() => visit(i)}>
                   <b>{String(i + 1).padStart(2, '0')}</b>
                   <span>
-                    <strong>{s.title}</strong> {renderInline(s.text)}
+                    <strong>{s.title}</strong> {renderInline(s.insight ?? s.text)}
+                    {s.sourceLine && <code className="clew-excerpt">{s.sourceLine}</code>}
+                    {s.insight && <span>{renderInline(s.text)}</span>}
                   </span>
                 </button>
                 <div>
