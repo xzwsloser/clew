@@ -47,7 +47,7 @@ Open **Atlas → Files** and search for `ScheduleOne` in Kubernetes. Open the de
 
 ## Read one step at a time
 
-Open **Guided** in a study with cited steps. Compare the report with the current source, follow an input or a branch, or draft a question about one line. Mark a step **Read** or **Revisit**. Reopening the saved study restores your place. Clearing history also removes its progress.
+Open **Guided** in a study with cited steps. Compare the report with the current source, follow an input or a branch, or draft a question about one line. Mark a step **Read** or **Revisit**. Reopening the saved study restores your place. Use **Studies** in the toolbar to search saved steps by topic, file or symbol. Select **Revisit only** to review marked steps across topics. Clearing history also removes its progress.
 
 ## Try it with vLLM
 

@@ -128,7 +128,12 @@
       "uses": "Uses",
       "usedBy": "Used by",
       "callSites": "Related call sites",
-      "noSave": "This study is outside saved history. Progress is unavailable."
+      "noSave": "This study is outside saved history. Progress is unavailable.",
+      "library": "Studies",
+      "find": "Search studies, steps, files or symbols",
+      "reviewOnly": "Revisit only",
+      "noMatches": "No matching steps. Clear the search or filter.",
+      "close": "Close"
     },
     "graph": {
       "noResults": "No matching nodes",

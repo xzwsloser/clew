@@ -144,3 +144,17 @@ it('shows step progress and safely renders a saved source excerpt with its call 
   expect(html).toContain('&lt;script&gt;');
   expect(html).not.toContain('<script>');
 });
+
+import { studyMatches } from '../src/client/study.js';
+it('finds saved steps by source symbol, path or goal and restricts review to marked steps', () => {
+  const checkpoint = {
+    active: 1,
+    marks: ['read', 'review', 'unread'] as ('read' | 'review' | 'unread')[],
+    updatedAt: 1,
+  };
+  const study = { ...trace, goal: 'Accounts' };
+  expect(studyMatches(study, checkpoint, ' query.py ', false)).toEqual([1]);
+  expect(studyMatches(study, checkpoint, 'ACCOUNTS', true)).toEqual([1]);
+  expect(studyMatches(study, undefined, '', true)).toEqual([]);
+  expect(studyMatches(study, checkpoint, 'read.py', true)).toEqual([]);
+});

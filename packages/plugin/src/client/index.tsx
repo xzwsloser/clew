@@ -47,6 +47,7 @@ import {
 import { RightDrawer, type QaExchange, type RightTab } from './components/RightDrawer.js';
 import { ClewBrandMark, TopBar, type CenterViewMode } from './components/TopBar.js';
 import { TraceGraphCanvas } from './components/TraceGraphCanvas.js';
+import { StudyLibrary } from './components/StudyLibrary.js';
 import { ArchitectureMap } from './components/ArchitectureMap.js';
 import { CLEW_SCOPED_CSS } from './styles.js';
 
@@ -120,6 +121,8 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
 
   const [modelRoute, setModelRoute] = useState<ModelRoute>();
   const [pending, setPending] = useState<PendingAnswer | null>(null);
+  const [library, showLibrary] = useState(false);
+  const [entry, setEntry] = useState<{ index: number; id: string }>();
   const [processTrace, setProcessTrace] = useState<TraceGraph | null>(null);
   const [draftPrompt, setDraftPrompt] = useState<{ text: string } | null>(null);
   const [trace, setTrace] = useState<TraceGraph | null>(null);
@@ -320,6 +323,8 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
   const pendingPages = useRef(new Map<string, Promise<PageData | null>>());
   const analysisRequest = useRef(0);
   function resetReader() {
+    showLibrary(false);
+    setEntry(undefined);
     showBook(false);
     workspaceRequest.current++;
     setTree(null);
@@ -651,6 +656,7 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
     setGuideMode(null);
     setTrace(next);
     if (next.logicSteps.length || (next.study && next.nodes.length)) {
+      setEntry(undefined);
       setProcessTrace(next);
       if (next.study) {
         if (leftOpen && !overlay) toggle('left');
@@ -806,6 +812,11 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
         />
       )}
       <TopBar
+        openLibrary={
+          journal.chats.some((c) => c.trace.repoId === activeRepoId && c.trace.logicSteps.length)
+            ? () => showLibrary(true)
+            : undefined
+        }
         openBook={() => showBook(true)}
         readingSize={reading.size}
         savingSize={reading.busy}
@@ -986,8 +997,10 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
                 save={
                   processTrace &&
                   journal.chats.some((c) => c.trace.traceId === processTrace.traceId)
-                    ? (active, mark) =>
-                        journal.checkpoint({ traceId: processTrace.traceId, active, mark })
+                    ? (active, mark) => {
+                        setEntry((prev) => (prev ? { ...prev, index: active } : prev));
+                        journal.checkpoint({ traceId: processTrace.traceId, active, mark });
+                      }
                     : undefined
                 }
                 stale={
@@ -1002,7 +1015,8 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
                   setDraftPrompt({ text });
                 }}
                 trace={processTrace}
-                key={processTrace?.traceId}
+                initialStep={entry?.index}
+                key={JSON.stringify([processTrace?.traceId, entry?.id])}
                 onJump={(file, line, symbol, start, end) => {
                   setViewMode('split');
                   void openFileAt(
@@ -1309,6 +1323,21 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
         />
       )}
 
+      {library && activeRepoId && (
+        <StudyLibrary
+          items={journal.chats.filter((c) => c.trace.repoId === activeRepoId)}
+          t={t}
+          close={() => showLibrary(false)}
+          choose={(item, index) => {
+            showLibrary(false);
+            present(item.trace);
+            setSelectedRange(null);
+            setViewMode('graph');
+            setEntry({ index, id: crypto.randomUUID() });
+            journal.checkpoint({ traceId: item.trace.traceId, active: index });
+          }}
+        />
+      )}
       {showPalette && activeRepoId && (
         <CommandPaletteModal
           t={t}

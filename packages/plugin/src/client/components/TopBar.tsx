@@ -7,6 +7,7 @@ import type { JobState, RepoRecord, UiLanguage, UiTheme } from '@clew/shared/con
 export type CenterViewMode = 'split' | 'graph' | 'map' | 'code';
 
 interface TopBarProps {
+  openLibrary?: () => void;
   openBook: () => void;
   readingSize: number;
   savingSize: boolean;
@@ -112,6 +113,7 @@ function ToolbarMenu({
 
 export function TopBar({
   readingSize,
+  openLibrary,
   openBook,
   savingSize,
   onSize,
@@ -203,6 +205,11 @@ export function TopBar({
             >
               {viewMode === 'map' ? t('ui.view.code') : 'Atlas'}
             </button>
+            {openLibrary && (
+              <button className="clew-text-btn" onClick={openLibrary}>
+                {t('ui.study.library')}
+              </button>
+            )}
             <button
               type="button"
               className="clew-text-btn"

@@ -33,4 +33,17 @@ export const closeReadingStyles = `
  .clew-close-reading nav progress{display:none}
  .clew-close-reading article{padding-top:10px}
 }
+
+.clew-library{width:min(720px,92vw);max-height:80dvh;overflow:auto;padding:0;background:var(--clew-bg-surface);color:var(--clew-text-primary);border:1px solid var(--clew-border-strong);border-radius:12px;font-size:14px;overscroll-behavior:contain}
+.clew-library::backdrop{background:rgb(8 17 21 / 45%)}
+.clew-library header{position:sticky;top:0;background:var(--clew-bg-surface);display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:14px;border-bottom:1px solid var(--clew-border-subtle)}
+.clew-library header strong,.clew-library-row span{flex:1}
+.clew-library header input{font-size:14px;padding:9px}
+.clew-library header button[aria-pressed=true]{border-color:currentColor;color:var(--clew-accent-verified)}
+.clew-library section,.clew-library p{padding:10px;border-bottom:1px solid var(--clew-border-subtle)}
+.clew-library section button{display:flex;width:100%;align-items:baseline;gap:10px;justify-content:space-between;border:none;background:none;color:inherit;cursor:pointer;text-align:left;padding:8px;font:inherit;overflow-wrap:anywhere}
+.clew-library section button:hover{background:var(--clew-bg-elevated)}
+.clew-library-goal span,.clew-library-row b{color:var(--clew-accent-verified);white-space:nowrap}
+.clew-library-row small{display:block;color:var(--clew-text-secondary);font-size:12px}
+.clew-library-row span small{font-family:var(--clew-font-code);margin-top:4px}
 `;

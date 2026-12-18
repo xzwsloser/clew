@@ -7,6 +7,7 @@ import { renderInline } from './SimpleMarkdown.js';
 import { Modules, Sequence } from './StudyViews.js';
 
 interface Props extends ReadingProps {
+  initialStep?: number;
   trace: TraceGraph | null;
   t: (key: string) => string;
   ask: (text: string) => void;
@@ -33,13 +34,13 @@ function Study({
   const [mode, setMode] = useState<Mode>(
     !trace.logicSteps.length
       ? 'calls'
-      : reading.checkpoint
+      : reading.initialStep !== undefined || reading.checkpoint
         ? 'closeReading'
         : trace.study
           ? 'architecture'
           : 'flow',
   );
-  const [active, setActive] = useState(reading.checkpoint?.active ?? 0);
+  const [active, setActive] = useState(reading.initialStep ?? reading.checkpoint?.active ?? 0);
   const [allCalls, showAll] = useState(false);
   const [expanded, expand] = useState(false);
   const [focus, setFocus] = useState<Place>();

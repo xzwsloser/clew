@@ -1,4 +1,4 @@
-import type { TraceGraph, TraceNode } from '@clew/shared/contracts';
+import type { Checkpoint, TraceGraph, TraceNode } from '@clew/shared/contracts';
 
 export type Place = { node: TraceNode; line: number };
 export function locations(trace: TraceGraph, index: number) {
@@ -136,4 +136,26 @@ export function nextUnread(marks: string[], active: number) {
     const i = (active + n) % marks.length;
     if (marks[i] === 'unread') return i;
   }
+}
+
+export function studyMatches(
+  trace: TraceGraph,
+  checkpoint: Checkpoint | undefined,
+  query: string,
+  review: boolean,
+) {
+  const needle = query.trim().toLowerCase();
+  return trace.logicSteps.flatMap((s, i) => {
+    if (review && checkpoint?.marks[i] !== 'review') return [];
+    if (!needle) return [i];
+    const fields = [
+      trace.goal,
+      s.module,
+      s.title,
+      s.text,
+      s.insight,
+      ...locations(trace, i).flatMap((p) => [p.node.file, p.node.qualifiedName]),
+    ];
+    return fields.some((text) => text?.toLowerCase().includes(needle)) ? [i] : [];
+  });
 }

@@ -173,3 +173,7 @@ Rebuilt the static homepage as a bilingual editorial field guide with a deep-pin
 DSH Web 0.2.1-rc.5 ran in temporary profiles. Each of the [six cases](ATLAS.md) passed local import, overview, symbol search, file read at the expected definition and an edge evidence lookup through the authenticated plugin RPC. Kubernetes returned a 1,541,737-byte overview. A server-rendered React test checked sectors, routes and pagination on a 55-module ring. A layout test selected an edge outside the initial 44 sectors.
 
 The browser access host was unavailable. Keyboard focus, wheel interactions, responsive layouts and theme contrast still need a browser walkthrough. These checks did not invoke a live model.
+
+## M28–M30 · Guided reading and review
+
+Verified source escaping and saved excerpts through React server rendering. Exercised journal RPC validation, concurrent marks, removal with history, per-step search and the revisit filter. Browser access was unavailable. Live dialog focus, narrow layouts and clipboard behavior remain unverified. An isolated DSH 0.2.1-rc.5 profile passed install and runtime verification, failed verification as expected after removal, and passed again after relinking.
