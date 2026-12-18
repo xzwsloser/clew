@@ -1,5 +1,9 @@
 # PROGRESS.md — Session Recovery & Live Status
 
+## 2026-12-18 · Pages 部署
+
+35e5636 的 CI 通过。Pages 运行 50086370564 上传成功约 250 毫秒后查询到零个产物，后续 API 确认 github-pages 存在且未过期。将上传和部署分为两个有依赖关系的任务，让部署可独立重试。只有部署任务需要 Pages 写权限。
+
 ## 2026-12-17 · M27 官网实测案例
 
 首页 OpenPI 图由 `node docs/validation/export-openpi.mjs <OpenPI 根目录>` 生成，复用引擎与客户端环图布局。图中 11 个模块目录与 15 条依赖的导入行已对照固定版本检查。六个案例链接到指定版本的源码，Kubernetes 明示部分索引。检查了 91 个中英翻译键、站内锚点、本地资源和 SVG 导出效果。完整网页仍待浏览器走查。
