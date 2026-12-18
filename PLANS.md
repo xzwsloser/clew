@@ -1,4 +1,5 @@
 # PLANS.md — Clew Execution Plan & Milestones
+- M29 · Agent 安装入口和隔离环境加载验证通过。
 - M28 · 专题精读与进度恢复已实现。
 - M27 · 官网展示 OpenPI 可点击依赖图和六个固定版本的代码入口。
 - M26 · Atlas 解析、交互环图、DSH 工具和六组固定版本检查已完成。浏览器视觉与交互走查待补。

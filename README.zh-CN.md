@@ -15,6 +15,16 @@ Clew 是 DeepSeek Harness Web 的只读源码学习插件。把一个功能讲�
 
 ## 安装
 
+### 让 Agent 安装
+
+把下面这段话复制给能操作 DSH 所在机器的 Codex 等编程助手。[查看安装文档](INSTALL.md)
+
+```text
+请按照 https://raw.githubusercontent.com/xzwsloser/clew/main/INSTALL.md 为我安装 Clew 到 DeepSeek Harness 的 web 配置，验证插件已加载并告诉我如何打开。保留已有配置和本地改动，不要输出密钥或登录链接。
+```
+
+### 手动安装
+
 当前提供源码安装，已在 DSH Web `0.2.1-rc.5` 验证。请先安装 Node.js 24+、pnpm 12.15.0、Git、ripgrep 和 DeepSeek Harness。无需配置 LSP。
 
 ```bash
@@ -23,6 +33,7 @@ cd clew
 pnpm install --frozen-lockfile --ignore-scripts
 pnpm run build
 dsh plugin --profile web add "$(pwd)/packages/plugin"
+node docs/validation/verify-install.mjs
 dsh web --host 127.0.0.1 --port 18765
 ```
 

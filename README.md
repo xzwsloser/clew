@@ -15,6 +15,16 @@ Clew is a read-only source reader for DeepSeek Harness Web. Ask how a feature wo
 
 ## Install
 
+### Install with an agent
+
+Paste this prompt into a coding agent on the machine running DSH Web. [Review the installation guide](INSTALL.md).
+
+```text
+Install Clew in my DeepSeek Harness web profile using https://raw.githubusercontent.com/xzwsloser/clew/main/INSTALL.md and verify that it loads. Tell me how to open it. Preserve existing settings and local changes. Never print secrets or login URLs.
+```
+
+### Manual setup
+
 Build from source with Node.js 24+, pnpm 12.15.0, Git, ripgrep and DeepSeek Harness. Tested with DSH Web `0.2.1-rc.5`. No language server is required.
 
 ```bash
@@ -23,6 +33,7 @@ cd clew
 pnpm install --frozen-lockfile --ignore-scripts
 pnpm run build
 dsh plugin --profile web add "$(pwd)/packages/plugin"
+node docs/validation/verify-install.mjs
 dsh web --host 127.0.0.1 --port 18765
 ```
 

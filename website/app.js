@@ -105,13 +105,19 @@ const COPY = {
       'Check the cited line yourself. AI interpretation is labeled separately from parser evidence.',
     'promise.p3t': 'Notes belong to your study.',
     'promise.p3b': 'Build a Markdown notebook with links to files and exact lines.',
+    'start.agent': 'INSTALL WITH YOUR AGENT',
+    'start.manual': '01 / MANUAL INSTALL',
+    'start.prompt':
+      'Install Clew in my DeepSeek Harness web profile using https://raw.githubusercontent.com/xzwsloser/clew/main/INSTALL.md and verify that it loads. Tell me how to open it. Preserve existing settings and local changes. Never print secrets or login URLs.',
+    'start.copyPrompt': 'Copy prompt',
+    'start.guide': 'Review the guide ↗',
     'start.label': 'BEGIN A READING SESSION',
     'start.title': 'Bring a question.\nFind your way in.',
     'start.body':
       'Clew runs as a native DeepSeek Harness plugin. Build it once, import a repository, and start wherever your curiosity points.',
     'start.copy': 'COPY',
     'start.copied': 'COPIED',
-    'start.failed': 'COPY FAILED',
+    'start.failed': 'SELECTED · COPY MANUALLY',
     'start.github': 'Read the repository and full setup guide',
     'footer.tagline': 'Find your way through complex codebases.',
   },
@@ -214,13 +220,19 @@ const COPY = {
     'promise.p2b': '自己核对引用行。AI 解读会与解析器确认的证据分开标识。',
     'promise.p3t': '笔记属于你的学习过程。',
     'promise.p3b': '用 Markdown 记录想法，并链接到文件和具体行。',
+    'start.agent': '交给编程助手安装',
+    'start.manual': '01 / 手动安装',
+    'start.prompt':
+      '请按照 https://raw.githubusercontent.com/xzwsloser/clew/main/INSTALL.md 为我安装 Clew 到 DeepSeek Harness 的 web 配置，验证插件已加载并告诉我如何打开。保留已有配置和本地改动，不要输出密钥或登录链接。',
+    'start.copyPrompt': '复制提示词',
+    'start.guide': '查看安装文档 ↗',
     'start.label': '开始一轮源码学习',
     'start.title': '带着一个问题来，\n循着线索读进去。',
     'start.body':
       'Clew 以 DeepSeek Harness 原生插件运行。构建并注册后，导入仓库，从你最感兴趣的地方开始。',
     'start.copy': '复制',
     'start.copied': '已复制',
-    'start.failed': '复制失败',
+    'start.failed': '已选中，请手动复制',
     'start.github': '查看源码仓库与完整安装指南',
     'footer.tagline': '循着线索，读懂复杂源码。',
   },
@@ -316,19 +328,27 @@ for (const button of document.querySelectorAll('.shot-btn')) {
   });
 }
 
-document.getElementById('copy-install')?.addEventListener('click', async (event) => {
-  const button = event.currentTarget;
-  const commands =
-    'git clone https://github.com/xzwsloser/clew.git\ncd clew\npnpm install --frozen-lockfile --ignore-scripts\npnpm build\ndsh plugin --profile web add "$(pwd)/packages/plugin"';
-  try {
-    await navigator.clipboard.writeText(commands);
-    button.textContent = COPY[language]['start.copied'];
-    window.setTimeout(() => {
-      button.textContent = COPY[language]['start.copy'];
-    }, 1600);
-  } catch {
-    button.textContent = COPY[language]['start.failed'];
-  }
-});
+function bindCopy(buttonId, sourceId) {
+  const button = document.getElementById(buttonId);
+  const source = document.getElementById(sourceId);
+  let timer;
+  button.addEventListener('click', async () => {
+    const text = source.innerText.trim();
+    try {
+      await navigator.clipboard.writeText(text);
+      button.textContent = COPY[language]['start.copied'];
+    } catch {
+      const selection = window.getSelection();
+      selection?.selectAllChildren(source);
+      button.textContent = COPY[language]['start.failed'];
+    }
+    clearTimeout(timer);
+    timer = window.setTimeout(() => {
+      button.textContent = COPY[language][button.dataset.i18n];
+    }, 2000);
+  });
+}
+bindCopy('copy-install', 'install-commands');
+bindCopy('copy-prompt', 'install-prompt');
 
 applyLanguage(language);

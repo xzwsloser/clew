@@ -534,12 +534,29 @@
             </p>
           </div>
           <div class="start-steps">
+            <div class="start-command agent-install">
+              <span class="mono" data-i18n="start.agent">INSTALL WITH YOUR AGENT</span>
+              <p id="install-prompt" data-i18n="start.prompt">
+                Install Clew in my DeepSeek Harness web profile using
+                https://raw.githubusercontent.com/xzwsloser/clew/main/INSTALL.md and verify that it
+                loads and tell me how to open it. Preserve existing settings and local changes.
+                Never print secrets or login URLs.
+              </p>
+              <button type="button" id="copy-prompt" class="copy-btn" data-i18n="start.copyPrompt">
+                Copy prompt
+              </button>
+              <a
+                href="https://github.com/xzwsloser/clew/blob/main/INSTALL.md"
+                data-i18n="start.guide"
+                >Review the guide ↗</a
+              >
+            </div>
             <div class="start-command">
-              <span class="mono">01 / INSTALL</span
-              ><code
+              <span class="mono" data-i18n="start.manual">01 / MANUAL INSTALL</span
+              ><code id="install-commands"
                 >git clone https://github.com/xzwsloser/clew.git<br />cd clew<br />pnpm install
-                --frozen-lockfile --ignore-scripts<br />pnpm build<br />dsh plugin --profile web add
-                "$(pwd)/packages/plugin"</code
+                --frozen-lockfile --ignore-scripts<br />pnpm run build<br />dsh plugin --profile web
+                add "$(pwd)/packages/plugin"<br />node docs/validation/verify-install.mjs</code
               ><button
                 type="button"
                 id="copy-install"
