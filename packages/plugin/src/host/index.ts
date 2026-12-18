@@ -449,6 +449,11 @@ export async function apply(ctx: DshHostContext): Promise<void> {
             : await books.save(NotebookSchema.parse(payload)),
         );
       }
+      case 'journal/checkpoint': {
+        const { repoId } = z.object({ repoId: z.string().min(1) }).parse(payload);
+        projects.getRepo(repoId);
+        return rpcOk(await journal.checkpoint(payload));
+      }
       case 'journal/get':
       case 'journal/read':
       case 'journal/clear': {

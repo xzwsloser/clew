@@ -25,3 +25,58 @@ it('persists bounded per-repository notifications and acknowledges only displaye
   await second.clear('a');
   expect(second.read('a')).toEqual({ chats: [], notices: [] });
 });
+
+import { ExchangeSchema } from '@clew/shared';
+it('merges concurrent stage marks and never revives cleared history', async () => {
+  const data = new Map<string, Journal>();
+  const journal = new JournalService({
+    get: (k) => data.get(k),
+    put: async (k, v) => {
+      data.set(k, v);
+    },
+    delete: async (k) => data.delete(k),
+    entries: () => data.entries(),
+  });
+  const step = { title: 'a', text: 'body', nodeId: 'a', line: 1 };
+  const item = ExchangeSchema.parse({
+    id: 't',
+    question: 'q',
+    file: '',
+    range: { start: 1, end: 1 },
+    trace: {
+      traceId: 't',
+      repoId: 'r',
+      goal: 'g',
+      createdAt: 'date',
+      snapshotSha: null,
+      nodes: [],
+      edges: [],
+      citations: [],
+      narrative: '',
+      logicSteps: [step, step],
+      telemetry: {
+        durationMs: 0,
+        filesRead: 0,
+        cacheHit: false,
+        estimatedTokens: 0,
+        trimmedItems: 0,
+        agentEnhanced: false,
+      },
+    },
+  });
+  await journal.notify('r', 'answer', 't', 'q', item);
+  const change = { repoId: 'r', traceId: 't', active: 0 };
+  await Promise.all([
+    journal.checkpoint({ ...change, mark: 'read' }),
+    journal.checkpoint({ ...change, active: 1, mark: 'review' }),
+  ]);
+  expect(journal.read('r').chats[0]?.checkpoint).toMatchObject({
+    active: 1,
+    marks: ['read', 'review'],
+  });
+  await expect(journal.checkpoint({ ...change, active: 2 })).rejects.toThrow();
+  await expect(journal.checkpoint({ ...change, repoId: 'x' })).rejects.toThrow();
+  await journal.clear('r');
+  await expect(journal.checkpoint(change)).rejects.toThrow();
+  expect(journal.read('r').chats).toEqual([]);
+});

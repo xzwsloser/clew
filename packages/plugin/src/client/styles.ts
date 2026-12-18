@@ -1,3 +1,4 @@
+import { closeReadingStyles } from './styles/close-reading.js';
 import { atlasStyles } from './styles/atlas.js';
 import { bookStyles } from './styles/book.js';
 import { conversationStyles } from './styles/conversation.js';
@@ -1137,6 +1138,7 @@ ${themeStyles}
 ${workspaceStyles}
 ${logicStyles}
 ${studyStyles}
+${closeReadingStyles}
 ${readingStyles}
 ${conversationStyles}
 ${bookStyles}

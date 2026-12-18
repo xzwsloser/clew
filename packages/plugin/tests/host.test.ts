@@ -490,9 +490,13 @@ it('plans a semantic trace without lexical hits and grounds selection answers ac
                   : {
                       claims: [{ text: 'lookup returns 42', file: 'b.ts', line: 1 }],
                       path: [0],
-                      intent: input.content[0]!.text.includes('Please annotate')
-                        ? 'annotate'
-                        : 'explain',
+                      steps: [{ title: 'Lookup', text: 'Read', file: 'b.ts', line: 1 }],
+                      intent:
+                        prompts.length === 2
+                          ? 'flow'
+                          : input.content[0]!.text.includes('Please annotate')
+                            ? 'annotate'
+                            : 'explain',
                     };
               emit?.({ frame: { chunk: { type: 'text-delta', text: JSON.stringify(data) } } });
             },
@@ -521,6 +525,18 @@ it('plans a semantic trace without lexical hits and grounds selection answers ac
         chats: [{ question: '如何查找账户', trace: { repoId } }],
         notices: [{ kind: 'answer', read: false }],
       },
+    });
+    if (!trace.ok) throw Error('missing trace');
+    const mark = { repoId, traceId: trace.value.trace.traceId, active: 0, mark: 'review' };
+    expect(await stub.callRpc('journal/checkpoint', mark)).toMatchObject({
+      ok: true,
+      value: { marks: ['review'] },
+    });
+    expect(await stub.callRpc('journal/checkpoint', { ...mark, active: -1 })).toMatchObject({
+      ok: false,
+    });
+    expect(await stub.callRpc('journal/get', { repoId })).toMatchObject({
+      value: { chats: [{ checkpoint: { active: 0, marks: ['review'] } }] },
     });
     expect(await stub.callRpc('journal/clear', { repoId })).toMatchObject({
       ok: true,

@@ -941,6 +941,16 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
         )}
 
         <main className="clew-center-pane">
+          {viewMode === 'code' && !activeFile && journal.latest && (
+            <button className="clew-resume-study" onClick={() => present(journal.latest!.trace)}>
+              <strong>{t('ui.study.resume')} →</strong>
+              <span>{journal.latest.question}</span>
+              <small>
+                {journal.latest.checkpoint!.marks.filter((m) => m === 'read').length}/
+                {journal.latest.trace.logicSteps.length}
+              </small>
+            </button>
+          )}
           {!activeRepoId && (
             <div className="clew-welcome">
               <ClewBrandMark size={88} />
@@ -970,6 +980,27 @@ function ClewWorkbench({ ctx }: { ctx: DshClientContext }) {
                   setDraftPrompt({ text });
                 }}
                 t={t}
+                checkpoint={
+                  journal.chats.find((c) => c.trace.traceId === processTrace?.traceId)?.checkpoint
+                }
+                save={
+                  processTrace &&
+                  journal.chats.some((c) => c.trace.traceId === processTrace.traceId)
+                    ? (active, mark) =>
+                        journal.checkpoint({ traceId: processTrace.traceId, active, mark })
+                    : undefined
+                }
+                stale={
+                  !!processTrace?.snapshotSha &&
+                  processTrace.snapshotSha !== repos.find((r) => r.id === activeRepoId)?.git.headSha
+                }
+                askLine={async (text, { node, line }) => {
+                  if (!(await openFileAt(node.file, line, 'citation', node.qualifiedName))) return;
+                  setViewMode('split');
+                  setRightTab('qa');
+                  showRight();
+                  setDraftPrompt({ text });
+                }}
                 trace={processTrace}
                 key={processTrace?.traceId}
                 onJump={(file, line, symbol, start, end) => {

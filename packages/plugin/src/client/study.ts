@@ -7,8 +7,8 @@ export function locations(trace: TraceGraph, index: number) {
   if (step)
     for (const loc of [step, ...(step.locations ?? [])]) {
       const node = trace.nodes.find((n) => n.id === loc.nodeId && n.verified);
-      if (node && loc.line >= node.startLine && loc.line <= node.endLine && !found.has(node.id))
-        found.set(node.id, { node, line: loc.line });
+      if (node && loc.line >= node.startLine && loc.line <= node.endLine)
+        found.set(JSON.stringify([node.id, loc.line]), { node, line: loc.line });
     }
   return [...found.values()];
 }
@@ -113,4 +113,27 @@ export function architecture(trace: TraceGraph) {
   });
 
   return { groups, links };
+}
+
+export function connections(trace: TraceGraph, active: number) {
+  const links: { index: number; kind: 'input' | 'output' | 'uses' | 'usedBy'; label: string }[] =
+    [];
+  for (const e of interactions(trace).events) {
+    if (e.target === active) links.push({ index: e.source, kind: 'input', label: e.label });
+    if (e.source === active) links.push({ index: e.target, kind: 'output', label: e.label });
+  }
+  trace.logicSteps.forEach((step, index) => {
+    for (const { provider, reason } of step.uses ?? []) {
+      if (provider === index || !trace.logicSteps[provider]) continue;
+      if (index === active) links.push({ index: provider, kind: 'uses', label: reason });
+      if (provider === active) links.push({ index, kind: 'usedBy', label: reason });
+    }
+  });
+  return links;
+}
+export function nextUnread(marks: string[], active: number) {
+  for (let n = 1; n <= marks.length; n++) {
+    const i = (active + n) % marks.length;
+    if (marks[i] === 'unread') return i;
+  }
 }

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { JournalSchema, type Journal, type Exchange } from '@clew/shared';
+import { CheckpointChangeSchema, JournalSchema, type Journal, type Exchange } from '@clew/shared';
 import type { DshKvTable } from '../../types/dsh.js';
 type Notice = Journal['notices'][number];
 
@@ -13,13 +13,17 @@ export class JournalService {
     return state;
   }
   // Serialize read-modify-write, including simultaneous completions from different tabs.
-  private mutate(repoId: string, change: (state: Journal) => void) {
+  private mutate<T>(repoId: string, change: (state: Journal) => T) {
     const operation = this.tail.then(async () => {
       const state = this.read(repoId);
-      change(state);
+      const result = change(state);
       await this.table.put(repoId, JournalSchema.parse(state));
+      return result;
     });
-    this.tail = operation.catch(() => {});
+    this.tail = operation.then(
+      () => {},
+      () => {},
+    );
     return operation;
   }
   notify(repoId: string, kind: Notice['kind'], target: string, label: string, exchange?: Exchange) {
@@ -42,6 +46,17 @@ export class JournalService {
   ack(repoId: string, ids: string[]) {
     return this.mutate(repoId, (s) => {
       for (const n of s.notices) if (ids.includes(n.id)) n.read = true;
+    });
+  }
+  checkpoint(raw: unknown) {
+    const { repoId, traceId, active, mark } = CheckpointChangeSchema.parse(raw);
+    return this.mutate(repoId, (state) => {
+      const chat = state.chats.find((c) => c.trace.traceId === traceId);
+      if (!chat?.trace.logicSteps[active]) throw Error('Reading step unavailable');
+      const marks = chat.trace.logicSteps.map((_, i) => chat.checkpoint?.marks[i] ?? 'unread');
+      if (mark) marks[active] = mark;
+      chat.checkpoint = { active, marks, updatedAt: Date.now() };
+      return chat.checkpoint;
     });
   }
   clear(repoId: string) {

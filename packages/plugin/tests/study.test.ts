@@ -88,3 +88,59 @@ it('keeps structural dependencies separate from handoffs and runtime order', () 
   });
   expect(graph.links).toMatchObject([{ from: 1, to: 0, label: 'lookup layout', structural: true }]);
 });
+
+import { connections, nextUnread } from '../src/client/study.js';
+it('keeps separate evidence lines within one function and follows only declared branches', () => {
+  const branch = {
+    ...trace,
+    logicSteps: [
+      {
+        ...step,
+        locations: [
+          { nodeId: 'a', line: 6 },
+          { nodeId: 'a', line: 5 },
+        ],
+      },
+      trace.logicSteps[1]!,
+      { ...step, uses: [{ provider: 0, reason: 'layout' }] },
+    ],
+  };
+  expect(locations(branch, 0).map((v) => v.line)).toEqual([5, 6]);
+  expect(connections(branch, 0)).toEqual([
+    { kind: 'output', index: 1, label: 'offset' },
+    { kind: 'usedBy', index: 2, label: 'layout' },
+  ]);
+  expect(nextUnread(['read', 'unread', 'review'], 2)).toBe(1);
+  expect(nextUnread(['read', 'read'], 1)).toBeUndefined();
+});
+
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { CloseReading } from '../src/client/components/CloseReading.js';
+it('shows step progress and safely renders a saved source excerpt with its call site', () => {
+  const html = renderToStaticMarkup(
+    createElement(CloseReading, {
+      trace: {
+        ...trace,
+        logicSteps: [
+          { ...step, sourceLine: '<script>unsafe()</script>' },
+          ...trace.logicSteps.slice(1),
+        ],
+      },
+      stale: true,
+      t: (k) => k,
+      active: 0,
+      select: () => {},
+      save: () => {},
+      open: () => {},
+      visit: () => {},
+      askLine: () => {},
+      checkpoint: { active: 0, marks: ['review', 'read', 'unread'], updatedAt: 0 },
+    }),
+  );
+  expect(html).toContain('ui.study.stale');
+  expect(html).toContain('read.py:9');
+  expect(html).toContain('ui.study.nextUnread');
+  expect(html).toContain('&lt;script&gt;');
+  expect(html).not.toContain('<script>');
+});

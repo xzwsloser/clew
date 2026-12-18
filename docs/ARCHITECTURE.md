@@ -274,3 +274,7 @@ flowchart LR
 Shared schemas validate compact overview tuples and 30-row evidence pages. The engine retains file and package targets separately. The host memoizes per immutable index with a WeakMap. `repo/atlas` returns array indices local to its snapshot. `repo/atlas-page` uses stable module IDs and an ordered pair encoded as JSON for an edge. The old `repo/architecture-map` route remains available.
 
 The DSH runtime overview skill can call `clew_atlas` with modules, links, files or imports. The isolated analysis agent retains its existing tool restrictions. It receives bounded source excerpts from the host. The client only prepares a draft and waits for the reader to submit it. See [scope, evidence and examples](ATLAS.md).
+
+## Guided reading
+
+Guided reading joins verified file locations to the existing logical steps, explicit input edges and structural uses. Source previews use the existing indexed file reader. A changed line keeps the original excerpt visible. The client sends a step number and optional mark through journal/checkpoint. The host validates the index against the saved exchange and serializes changes before returning the checkpoint. Storage stays bounded by the existing 20-exchange history. Clearing or evicting an exchange also removes its progress.

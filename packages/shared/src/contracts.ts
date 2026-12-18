@@ -732,7 +732,25 @@ export const ReadingPositionSchema = z
   .strict();
 export type ReadingPosition = z.infer<typeof ReadingPositionSchema>;
 
+const StageNumber = z.number().int().min(0).max(9);
+const StageMark = z.enum(['read', 'review', 'unread']);
+export const CheckpointSchema = z.object({
+  active: StageNumber,
+  marks: z.array(StageMark).max(10),
+  updatedAt: z.number().int().nonnegative(),
+});
+export type Checkpoint = z.infer<typeof CheckpointSchema>;
+export const CheckpointChangeSchema = z
+  .object({
+    repoId: z.string().min(1),
+    traceId: z.string().min(1),
+    active: StageNumber,
+    mark: StageMark.optional(),
+  })
+  .strict();
+export type CheckpointChange = z.infer<typeof CheckpointChangeSchema>;
 export const ExchangeSchema = z.object({
+  checkpoint: CheckpointSchema.optional(),
   id: z.string().min(1),
   question: z.string().trim().min(1).max(4000),
   file: z.string(),

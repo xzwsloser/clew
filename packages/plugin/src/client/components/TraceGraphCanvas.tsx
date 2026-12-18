@@ -1,3 +1,4 @@
+import { CloseReading, type ReadingProps } from './CloseReading.js';
 import { Diagram } from './StudyDiagram.js';
 import { useEffect, useMemo, useState } from 'react';
 import type { TraceGraph } from '@clew/shared/contracts';
@@ -5,33 +6,40 @@ import { architecture, calls, locations, span, anchor, base, type Place } from '
 import { renderInline } from './SimpleMarkdown.js';
 import { Modules, Sequence } from './StudyViews.js';
 
-interface Props {
+interface Props extends ReadingProps {
   trace: TraceGraph | null;
   t: (key: string) => string;
   ask: (text: string) => void;
   isLoading: boolean;
   onJump: (file: string, line: number, symbol: string, start: number, end: number) => void;
 }
-type Mode = 'architecture' | 'modules' | 'flow' | 'calls' | 'sequence';
-export function TraceGraphCanvas({ trace, t, isLoading, onJump, ask }: Props) {
+type Mode = 'closeReading' | 'architecture' | 'modules' | 'flow' | 'calls' | 'sequence';
+export function TraceGraphCanvas({ trace, t, isLoading, onJump, ask, ...reading }: Props) {
   if (!trace || (!trace.logicSteps.length && !(trace.study && trace.nodes.length)))
     return (
       <div className="clew-graph-empty" data-testid="clew-graph-empty">
         {t(isLoading ? 'ui.graph.loading' : 'ui.graph.emptyDesc')}
       </div>
     );
-  return <Study ask={ask} trace={trace} t={t} onJump={onJump} />;
+  return <Study {...reading} ask={ask} trace={trace} t={t} onJump={onJump} />;
 }
 function Study({
   trace,
   t,
   onJump,
   ask,
+  ...reading
 }: Omit<Props, 'trace' | 'isLoading'> & { trace: TraceGraph }) {
   const [mode, setMode] = useState<Mode>(
-    !trace.logicSteps.length ? 'calls' : trace.study ? 'architecture' : 'flow',
+    !trace.logicSteps.length
+      ? 'calls'
+      : reading.checkpoint
+        ? 'closeReading'
+        : trace.study
+          ? 'architecture'
+          : 'flow',
   );
-  const [active, setActive] = useState(0);
+  const [active, setActive] = useState(reading.checkpoint?.active ?? 0);
   const [allCalls, showAll] = useState(false);
   const [expanded, expand] = useState(false);
   const [focus, setFocus] = useState<Place>();
@@ -76,18 +84,20 @@ function Study({
     <section className="clew-graph-shell" data-expanded={expanded} data-testid="clew-graph-canvas">
       <div className="clew-graph-toolbar clew-study-tabs">
         <div className="clew-map-modes">
-          {(['architecture', 'modules', 'flow', 'calls', 'sequence'] as const).map((key) => (
-            <button
-              type="button"
-              key={key}
-              disabled={key !== 'calls' && !step}
-              data-testid={'clew-view-' + key}
-              aria-pressed={mode === key}
-              onClick={() => setMode(key)}
-            >
-              {t('ui.study.' + key)}
-            </button>
-          ))}
+          {(['architecture', 'closeReading', 'modules', 'flow', 'calls', 'sequence'] as const).map(
+            (key) => (
+              <button
+                type="button"
+                key={key}
+                disabled={key !== 'calls' && !step}
+                data-testid={'clew-view-' + key}
+                aria-pressed={mode === key}
+                onClick={() => setMode(key)}
+              >
+                {t('ui.study.' + key)}
+              </button>
+            ),
+          )}
         </div>
         <button
           type="button"
@@ -99,6 +109,18 @@ function Study({
           {expanded ? '↙' : '↗'}
         </button>
       </div>
+      {mode === 'closeReading' && step && (
+        <CloseReading
+          {...props}
+          {...reading}
+          select={setActive}
+          open={open}
+          askLine={(text, place) => {
+            expand(false);
+            reading.askLine(text, place);
+          }}
+        />
+      )}
       {mode === 'modules' && (
         <Modules
           {...props}
@@ -229,24 +251,28 @@ function Study({
           )}
         </div>
       )}
-      {mode !== 'architecture' && mode !== 'modules' && mode !== 'calls' && step && (
-        <div className="clew-process-info" data-testid="clew-process-info">
-          <strong>{step.title}</strong> {renderInline(step.text)}
-          <div>
-            {sources.map(({ node, line }) => (
-              <button
-                type="button"
-                className="clew-btn-xs"
-                key={node.id + line}
-                title={node.file}
-                onClick={() => visit(active, { node, line })}
-              >
-                {node.qualifiedName} · {base(node)}:{anchor(node, line)} ↗
-              </button>
-            ))}
+      {mode !== 'closeReading' &&
+        mode !== 'architecture' &&
+        mode !== 'modules' &&
+        mode !== 'calls' &&
+        step && (
+          <div className="clew-process-info" data-testid="clew-process-info">
+            <strong>{step.title}</strong> {renderInline(step.text)}
+            <div>
+              {sources.map(({ node, line }) => (
+                <button
+                  type="button"
+                  className="clew-btn-xs"
+                  key={node.id + line}
+                  title={node.file}
+                  onClick={() => visit(active, { node, line })}
+                >
+                  {node.qualifiedName} · {base(node)}:{anchor(node, line)} ↗
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
-      )}
+        )}
     </section>
   );
 }
